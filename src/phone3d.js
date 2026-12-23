@@ -9,7 +9,9 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { siApple, siGoogle, siSamsung, siOneplus, siXiaomi, siFairphone } from 'simple-icons';
 import { outline, sweep, slab, ring, disc, lensDisc, arc, canvasTexture } from './shapes.js';
 import { buildInsideS25, layoutS25 } from './inside-s25.js';
+import { buildInsideA57, layoutA57 } from './inside-a57.js';
 
+const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -19,7 +21,7 @@ const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * 
 /** Rechthoeken per onderdeel in mm: { x, y, w, h } met het midden, y naar beneden vanaf de bovenrand. */
 export function layoutOf(ph) {
   const [W, H] = ph.size;
-  if (ph.inside) return { ...layoutS25(ph.inside, ph.lenses), display: { x: W / 2, y: H * 0.5, w: W - 5, h: H - 6 } };
+  if (ph.inside) return { ...INSIDES[ph.inside][1](ph.inside, ph.lenses), display: { x: W / 2, y: H * 0.5, w: W - 5, h: H - 6 } };
   const L = ph.lenses;
   const cam = {
     x0: Math.min(...L.map((l) => l.x - l.r)), x1: Math.max(...L.map((l) => l.x + l.r)),
@@ -257,6 +259,24 @@ function s25Wall(g, width, height, clockAt) {
   g.fillStyle = 'rgba(22,34,78,.86)'; g.translate(1.5, 1.5); clockAt(g, W - 3, 12.6, 20.6, 8.2);
 }
 
+/** De glazen bol op paars en blauw waarmee de A57 uit de doos komt. Getekend in mm. */
+function a57Wall(g, W, H, clockAt) {
+  g.scale(12, 12); g.translate(-1.5, -1.5);
+  const lin = (y0, y1, st) => { const q = g.createLinearGradient(0, y0, 0, y1); st.forEach(([o, col]) => q.addColorStop(o, col)); return q; };
+  const glow = (x, y, rad, col, sx = 1) => { g.save(); g.translate(x, y); g.scale(sx, 1); const q = g.createRadialGradient(0, 0, 0, 0, 0, rad); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(-W * 2, -H, W * 4, H * 2); g.restore(); };
+  g.fillStyle = lin(0, H, [[0, '#c79cf6'], [0.1, '#b79ff8'], [0.22, '#9ba9fb'], [0.36, '#8fb2fc'], [0.5, '#a3cbfd'], [0.66, '#a9d2fd'], [0.82, '#97bdfd'], [1, '#86aefb']]); g.fillRect(0, 0, W, H);
+  glow(0, 66, 34, 'rgba(178,216,255,.9)', 0.8); glow(W, 66, 34, 'rgba(178,216,255,.9)', 0.8); glow(W / 2, 100, 52, 'rgba(196,232,255,.85)'); glow(W / 2, 148, 34, 'rgba(134,170,250,.8)', 1.5);
+  const [x, y, rad] = [W / 2, 100.5, 33.2];
+  g.save(); g.beginPath(); g.arc(x, y, rad, 0, 7); g.clip();
+  g.fillStyle = lin(y - rad, y + rad, [[0, '#eef5fe'], [0.1, '#c4defc'], [0.26, '#7fb8fd'], [0.44, '#5ea6fe'], [0.58, '#6ea2fb'], [0.7, '#9a93f7'], [0.82, '#bd86f8'], [0.93, '#b58cf6'], [1, '#c39cf6']]); g.fillRect(0, 0, W, H);
+  // Zijkanten lossen op in de gloed, onderin een roze lichtvlek
+  for (const s of [-1, 1]) glow(x + s * rad, y - 3, 19, 'rgba(184,220,255,.95)', 0.7);
+  glow(x, y + 17, 17, 'rgba(206,132,250,.75)', 1.6);
+  g.restore();
+  g.lineWidth = 0.3; g.strokeStyle = lin(y - rad, y + rad, [[0, 'rgba(255,255,255,.95)'], [0.3, 'rgba(255,255,255,0)'], [0.86, 'rgba(255,220,250,0)'], [1, 'rgba(255,214,246,.9)']]); g.beginPath(); g.arc(x, y, rad, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.96)'; g.translate(1.5, 1.5); clockAt(g, W - 3, 17, 34, 15);
+}
+
 function screenTexture(ph, color) {
   const [W, H] = ph.size;
   const k = 9;
@@ -267,6 +287,7 @@ function screenTexture(ph, color) {
     g.font = `600 ${size}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, time);
   };
   if (ph.wall === 's25') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g) => s25Wall(g, W, H, clockAt));
+  if (ph.wall === 'a57') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g) => a57Wall(g, W, H, clockAt));
   return canvasTexture(Math.round((W - 3) * k), Math.round((H - 3) * k), (g, w, h) => {
     const tint = new THREE.Color(color.back), hsl = {}; tint.getHSL(hsl);
     const hue = hsl.s < 0.06 ? 0.55 : hsl.h, s = hsl.s < 0.06 ? 0.3 : Math.max(0.35, Math.min(0.7, hsl.s + 0.15));
@@ -347,7 +368,7 @@ export function buildPhone(ph, color, shared) {
     lensSide: outside({ color: color.frame, metalness: 1, roughness: 0.16 }, 0.8),
     lensTop: outside({ color: '#b4b5ba', map: tex.lathe, metalness: 0.72, roughness: 0.3 }, 0.5),
     lensGap: outside({ color: '#08090b', metalness: 0.2, roughness: 0.6 }, 0.5),
-    logo: ph.logo?.mirror ? outside({ color: V(color.back).multiplyScalar(dark ? 0.9 : 0.66), metalness: 1, roughness: 0.14 }, 0.8) : outside({ color: dark ? V(color.back).lerp(V('#ffffff'), 0.42) : V(color.back).multiplyScalar(0.42), metalness: 0.65, roughness: 0.25 }, 0.8),
+    logo: ph.logo?.tint ? outside({ color: V(color.back).multiplyScalar(dark ? 1.7 : ph.logo.tint), metalness: 0.1, roughness: 0.3 }, 0.8) : ph.logo?.mirror ? outside({ color: V(color.back).multiplyScalar(dark ? 0.9 : 0.66), metalness: 1, roughness: 0.14 }, 0.8) : outside({ color: dark ? V(color.back).lerp(V('#ffffff'), 0.42) : V(color.back).multiplyScalar(0.42), metalness: 0.65, roughness: 0.25 }, 0.8),
     black: outside({ color: '#0b0c0e', metalness: 0.2, roughness: 0.45 }, 0.7),
     optic: (map) => new THREE.MeshPhysicalMaterial({ map, roughness: 0.3, specularIntensity: 0.3, clearcoat: 0.32, clearcoatRoughness: 0.02 }), // ontspiegeld
     lensRing: new THREE.MeshStandardMaterial({ color: color.frame, metalness: 1, roughness: 0.2 }),
@@ -384,7 +405,7 @@ export function buildPhone(ph, color, shared) {
   // Knoppen. In phones.js gezien vanaf de voorkant, dus hier gespiegeld.
   for (const b of ph.buttons) {
     const s = b.side === 'right' ? -1 : 1;
-    const up = b.flush ? 0.12 : 0.55;
+    const up = (b.flush ? 0.12 : 0.55) + (ph.keyIsland?.up ?? 0);
     const w = b.w ?? Math.min(2.7, T - 2.6), dz = b.z ?? 0;
     const rim = slab(w + 0.26, b.len + 0.26, w / 2 + 0.13, 0.02, { soft: 0.01, seg: 8 }); rim.rotateY((s * Math.PI) / 2);
     add(shell, rim, M.seam, s * (W / 2 - 0.005), Y(b.y * H), dz);
@@ -392,8 +413,10 @@ export function buildPhone(ph, color, shared) {
     g.rotateY((s * Math.PI) / 2);
     add(shell, g, M.frame, s * (W / 2 - 0.3), Y(b.y * H), dz);
     if (ph.keyIsland && b === ph.buttons[0]) {
-      const k = slab(T - 2.2, 42, 2.6, 0.75, { soft: 0.7, seg: 8 }); k.rotateY((s * Math.PI) / 2);
-      add(shell, k, M.frame, s * (W / 2 - 0.35), Y(H * 0.31), 0);
+      // Verhoogd vlak waar de knoppen op liggen, met een schuin oplopend begin en eind
+      const { y: ky = H * 0.31, len = 42, w: kw = T - 2.2, up: ku = 0.4 } = ph.keyIsland;
+      const k = slab(kw, len, 2.6, ku + 0.35, { soft: 0.7, seg: 8 }); k.rotateY((s * Math.PI) / 2);
+      add(shell, k, M.frame, s * (W / 2 - 0.35), Y(ky), 0);
     }
   }
 
@@ -452,6 +475,20 @@ export function buildPhone(ph, color, shared) {
   const face = B + (ph.unibody ? 0.16 : 0.12);
 
   for (const i of ph.islands) {
+    if (i.mat === 'tint') {
+      // Doorzichtig getint glas dat naar de zwarte kern met de lenzen toe donkerder wordt
+      const rim = V(color.rim), pill = (g, d) => { g.beginPath(); g.roundRect(d, d, i.w - 2 * d, i.h - 2 * d, i.r - d); };
+      const map = canvasTexture(Math.round(i.w * 16), Math.round(i.h * 16), (g) => {
+        g.scale(16, 16); g.fillStyle = `#${rim.getHexString()}`; g.fillRect(0, 0, i.w, i.h);
+        g.lineWidth = 0.5; g.strokeStyle = 'rgba(255,255,255,.45)'; pill(g, 0.55); g.stroke();
+        for (let k = 0; k < 14; k++) { g.fillStyle = 'rgba(8,14,22,.1)'; pill(g, 1 + k * 0.13); g.fill(); }
+        g.fillStyle = '#07080a'; pill(g, i.inner); g.fill(); g.lineWidth = 0.14; g.strokeStyle = 'rgba(255,255,255,.12)'; pill(g, i.inner); g.stroke();
+      });
+      const geo = slab(i.w, i.h, i.r, i.up, { n: 2, soft: 0.4, seg: 28 }), p = geo.attributes.position, uv = geo.attributes.uv;
+      for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / i.w + 0.5, p.getY(k) / i.h + 0.5);
+      add(exterior, geo, outside({ map, metalness: 0.05, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }, 0.9, true), X(i.x), Y(i.y), B + 0.06);
+      continue;
+    }
     const mat = i.mat === 'glass' ? M.glass : i.mat === 'frame' ? M.frame : i.gloss ? M.islandGloss : M.island;
     add(exterior, slab(i.w, i.h, i.r, i.up, { n: i.r * 2 >= Math.min(i.w, i.h) - 0.1 ? 2 : ph.n, soft: i.soft ?? Math.min(0.55, i.up * 0.6), seg: 22 }), mat, i.center ? 0 : X(i.x), Y(i.y), B + 0.06);
   }
@@ -488,7 +525,7 @@ export function buildPhone(ph, color, shared) {
   }
 
   /* Lenzen horen bij de camera's zelf en blijven dus staan als het glas eraf gaat */
-  const optics = new THREE.Group(); shell.add(optics);
+  const optics = new THREE.Group(); (ph.inside ? exterior : shell).add(optics); // een nagetekend binnenwerk heeft eigen camera's
   for (const l of ph.lenses.filter((q) => q.ring === 'float')) {
     // Galaxy S25: een losse metalen ring die net boven het glas zweeft, met een donker gedraaid bovenvlak
     const x = X(l.x), y = Y(l.y), z = B + 0.12, gap = 0.5, h = 1.5, o = outline(l.r * 2, l.r * 2, l.r, 2, 24), wide = l.r * 0.242;
@@ -507,6 +544,7 @@ export function buildPhone(ph, color, shared) {
     const z = alone ? B + 0.05 : B + l.up + 0.05, rise = alone ? l.up + 0.4 : l.up > 1.4 ? 0.9 : 1.35;
     add(optics, ring(l.r, l.r - (l.ring === 'black' ? 0.55 : 0.8), rise, 0.3), l.ring === 'black' ? M.lensBlack : M.lensRing, x, y, z);
     add(optics, lensDisc(l.r - 0.5), l.eye ? M.optic(tex.eyes[l.eye]) : M.lens, x, y, z + rise - 0.3);
+    if (ph.inside) continue;
     add(internals, slab(l.r * 2.05, l.r * 2.05, 1.6, 1, { soft: 0.3 }), inside({ color: '#2b2e34', metalness: 0.7, roughness: 0.4 }), x, y, -T2 + 2.4).scale.z = T - 2.6;
     add(internals, new THREE.CylinderGeometry(l.r * 0.96, l.r * 0.96, l.up + 0.6, 40).rotateX(Math.PI / 2), M.lensBlack, x, y, B - 0.3 + l.up / 2);
   }
@@ -532,7 +570,7 @@ export function buildPhone(ph, color, shared) {
     flex: inside({ color: '#c4722f', roughness: 0.45, metalness: 0.2 }, 0.8),
     smd: inside({ color: '#8a8175', metalness: 0.4, roughness: 0.5 }),
   };
-  if (ph.inside) buildInsideS25({ kind: ph.inside, lenses: ph.lenses, W, H, T, group: internals, inside, tray: (mat, z) => internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
+  if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, lenses: ph.lenses, W, H, T, group: internals, inside, tray: (mat, z) => internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
   else generic();
   function generic() {
   internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z0] }), I.tray));

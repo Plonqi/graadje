@@ -4,6 +4,7 @@ import { PARTS, partById, readParts, hottest, rampCss, fmt, loadOf, STATES } fro
 import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
 import { glass } from './glass.js';
+import { paintMat } from './mat.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -39,7 +40,7 @@ function current() {
 let stage = null, parts = null, selected = null;
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
-  stage = new Stage($('phone'), { reducedMotion: calm, onFrame: placeDrops, onSlow: () => document.body.classList.add('plain'), onPick: (id) => pick(id === selected ? null : id) });
+  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, onFrame: placeDrops, onSlow: () => document.body.classList.add('plain'), onPick: (id) => pick(id === selected ? null : id) });
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
   $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));
@@ -59,6 +60,7 @@ for (const p of PARTS) {
 }
 glass($('views'), { bezel: 22, bend: 26, blur: 2.6 });
 glass($('open-sheet'), { bezel: 22, bend: 26, blur: 2.6 });
+glass($('open-picker'), { bezel: 18, bend: 20, blur: 2 });
 glass($('flip'), { bezel: 18, bend: 20, blur: 2 });
 glass($('colors'), { bezel: 18, bend: 20, blur: 2.6 });
 glass($('sheet'), { bezel: 26, bend: 34, blur: 16 });
@@ -113,22 +115,28 @@ function placeDrops() {
 
 /** Houd de telefoon vrij van de balken en het paneel. */
 function frame() {
-  if (!stage) return;
   const top = $('top').getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
   const small = low.matches; // liggende telefoon: de balken staan ernaast in plaats van erboven
-  stage.margin = small ? { top: 6, bottom: 12, left: 0, right: 0 } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
-  stage.resize();
-  const { left, right } = stage.margin, size = stage.scale(), pool = $('pool').style;
-  pool.left = `${(left + innerWidth - right) / 2 + size * 0.03}px`; pool.top = `${(stage.margin.top + innerHeight - stage.margin.bottom) / 2 + size * 0.05}px`;
-  pool.transform = `translate(-50%, -50%) scale(${(size * 0.09).toFixed(2)}, ${(size * 0.125).toFixed(2)})`;
+  const margin = small ? { top: 6, bottom: 12, left: 0, right: 0 } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
+  if (stage) { stage.margin = margin; stage.resize(); }
+  // De mat ligt vast; alleen een ander schermformaat vraagt om een nieuwe
+  const w = box.clientWidth, h = box.clientHeight, { left, right } = margin, nav = $('dock').querySelector('nav').getBoundingClientRect();
+  const from = small ? 26 : top.bottom + 4, foot = small ? h - 20 : nav.top - 8, key = [w, h, Math.round(from), Math.round(foot), right].join();
+  if (key === laid || !w || !h) return;
+  laid = key; cancelAnimationFrame(laying);
+  laying = requestAnimationFrame(() => {
+    const size = stage?.scale() ?? h - 220, ph = stage?.phone?.size ?? { W: 72, H: 150 };
+    paintMat($('mat'), w, h, { top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key).catch(() => {}); // zonder foto blijft de effen blauwe mat staan
+  });
 }
+let laid = '', laying = 0;
 
 /* ---------- Tonen ---------- */
 function showPhone() {
   const { phone, name } = current();
   $('model-name').textContent = name;
   const k = Math.min(prefs.color[phone.id] || 0, phone.colors.length - 1), color = phone.colors[k];
-  if (stage) { stage.setPhone(phone, color); $('pool').style.setProperty('--pool', color.back); } else $('photo').src = `thumbs/${phone.id}.webp`;
+  if (stage) stage.setPhone(phone, color); else $('photo').src = `thumbs/${phone.id}.webp`;
   $('colors').replaceChildren(...phone.colors.map((c, i) => {
     const b = el('button', { title: c.name, onclick: () => { prefs.color[phone.id] = i; save(); showPhone(); $('colors').children[i].focus({ preventScroll: true }); } }, el('i'));
     b.setAttribute('role', 'radio'); b.setAttribute('aria-label', c.name); b.setAttribute('aria-checked', i === k);
@@ -231,7 +239,9 @@ function showHow(s) {
   }
   if (source.live && s?.precise) kids.push(el('p', { textContent: 'Uitgebreid meten staat aan. Graadje toont alle sensoren die jouw fabrikant doorgeeft.' }));
   if (!source.live) kids.push(el('p', { textContent: 'In de browser zie je voorbeeldwaarden, want een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel. Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.' }));
-  kids.push(el('p', { textContent: phone.inside
+  kids.push(el('p', { textContent: phone.inside === 'a57'
+    ? 'De Galaxy A57 is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s van een opengemaakte A57. Daar was de luidspreker al uit gehaald: het label wijst naar de opening waar hij zit. Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.'
+    : phone.inside
     ? `De buitenkant van de ${phone.name} is nagemeten op productfoto’s. Het binnenwerk is nagetekend van foto’s van een opengemaakte S25+${phone.inside === 's25' ? ' en op maat gemaakt voor de S25' : ''}. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.' }));
   if (note) kids.push(el('p', { textContent: `${note}.` }));

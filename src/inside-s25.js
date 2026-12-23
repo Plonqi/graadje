@@ -6,8 +6,7 @@
  * toestel zelf: bij het gewone model zijn de onderdelen boven en onder even
  * groot, alleen de batterij ertussen is korter en smaller.
  */
-import * as THREE from 'three';
-import { canvasTexture, disc } from './shapes.js';
+import { setZones, smooth, rect, oct, ribbon, strip, plateOf, rng, paintSockets, atlases, bench } from './inside-kit.js';
 
 const base = (x) => x - 3.4 - (x - 14) * 0.012, plus = (x) => 2.5 + (x - 6.2) * 1.0742;
 const FIT = {
@@ -24,7 +23,7 @@ let ZONE, SHAPES; // van het toestel dat nu gebouwd wordt
 const any = (x, y) => (y < 51 ? ZONE.top(x, y) : y > 132.5 ? ZONE.bot(x, y) : ZONE.mid(x, y)); // kabels lopen door alle zones
 const known = {};
 function use(kind) {
-  ZONE = FIT[kind]; ZONE.any = any;
+  ZONE = FIT[kind]; ZONE.any = any; setZones(ZONE);
   SHAPES = known[kind] ??= makeShapes();
 }
 
@@ -42,36 +41,6 @@ export function layoutS25(kind, lenses) {
 }
 
 /* ---------- Vormen ---------- */
-
-/** Rondt de hoeken van een veelhoek af. Een punt mag een eigen straal hebben: [x, y, r]. */
-function smooth(pts, r, zone) {
-  const f = ZONE[zone], q = pts.map((p) => [...f(p[0], p[1]), p[2] ?? r]), out = [];
-  q.forEach(([x, y, rad], i) => {
-    const a = q[(i + q.length - 1) % q.length], b = q[(i + 1) % q.length];
-    const la = Math.hypot(a[0] - x, a[1] - y), lb = Math.hypot(b[0] - x, b[1] - y);
-    const d = Math.min(rad, la * 0.48, lb * 0.48);
-    if (d < 0.05) { out.push([x, y]); return; }
-    const p0 = [x + ((a[0] - x) / la) * d, y + ((a[1] - y) / la) * d], p1 = [x + ((b[0] - x) / lb) * d, y + ((b[1] - y) / lb) * d];
-    for (let k = 0; k <= 5; k++) { const t = k / 5, s = 1 - t; out.push([s * s * p0[0] + 2 * s * t * x + t * t * p1[0], s * s * p0[1] + 2 * s * t * y + t * t * p1[1]]); }
-  });
-  return out;
-}
-const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-const oct = (x0, y0, x1, y1, c) => [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]];
-
-/** Lint van twee randen: vloeiende lijn door de punten. */
-function ribbon(left, right) {
-  const line = (pts) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(...any(x, y), 0)), false, 'centripetal').getPoints(pts.length * 7).map((v) => [v.x, v.y]);
-  const L = line(left), R = line(right);
-  return Object.assign([...L, ...[...R].reverse()], { L, R });
-}
-/** Lint met vaste breedte langs een middellijn. */
-function strip(mid, w) {
-  const c = new THREE.CatmullRomCurve3(mid.map(([x, y]) => new THREE.Vector3(...any(x, y), 0)), false, 'centripetal');
-  const n = mid.length * 7, a = [], b = [];
-  for (let i = 0; i <= n; i++) { const p = c.getPoint(i / n), t = c.getTangent(i / n); a.push([p.x - (t.y * w) / 2, p.y + (t.x * w) / 2]); b.push([p.x + (t.y * w) / 2, p.y - (t.x * w) / 2]); }
-  return [...a, ...b.reverse()];
-}
 
 const makeShapes = () => ({
   plastic: smooth([[17, 3.6], [34.6, 3.5], [35.2, 3], [43.6, 3], [64.6, 3.2], [65.2, 4], [68, 5], [69.4, 7.6], [71, 9], [71, 15.4], [69.6, 15.8], [70, 16.9], [72, 17.1], [72.2, 29.4], [68.1, 29.4], [67.8, 24.1], [63.6, 24], [63.2, 22.7], [60.5, 23.4], [58.6, 22.8], [58, 20.9], [50.7, 20.8], [49, 20.3], [37.2, 20.3], [36.9, 19.4], [35.3, 19.6], [34.6, 22.6], [32.9, 23.9], [30.9, 24.3], [30.3, 27.1], [25.3, 27.1], [24.9, 19], [24.7, 16], [23.9, 9.4], [23.2, 7.9], [19, 7.6], [17.6, 5.6]], 0.7, 'top'),
@@ -107,7 +76,6 @@ const makeShapes = () => ({
   orangeR1: smooth([[60, 24.7], [62.8, 24.5], [63.9, 25.6], [67.6, 25.7], [67.6, 28.2], [63.9, 28.2], [62.8, 28.7], [59.8, 28.5]], 0.4, 'top'),
   orangeR2: smooth([[63.6, 30.1], [69.7, 30.3], [69.6, 33.7], [66.8, 33.7], [66.5, 34.2], [63.4, 34.2]], 0.3, 'top'),
 });
-const plateOf = (x0, y0, x1, y1, zone, r = 0.4) => smooth(rect(x0, y0, x1, y1), r, zone);
 const SOCKETS = [ // steekverbindingen: x0, y0, x1, y1, zone
   [27.7, 29, 30, 33.8, 'top'], [28.2, 37.8, 32.6, 40, 'top'], [65.3, 43.8, 67.2, 48, 'top'],
   [31.2, 45.9, 42.6, 48.2, 'top'], [50.7, 46.1, 61.9, 48.3, 'top'],
@@ -143,35 +111,6 @@ const SCREWS = [ // x, y, zone, hoogte, schroef of draadbus
   [10.1, 17, 'top', 2.35, 1], [8.8, 38.3, 'top', 1.75, 1], [23.8, 38.1, 'top', 1.4, 0], [23.6, 47.4, 'top', 1.75, 0], [46.1, 48.8, 'top', 0.9, 0], [68.7, 36, 'top', 1.6, 1], [69.3, 41.3, 'top', 0.5, 0],
   [31.4, 145.4, 'bot', 0.75, 1], [44.8, 145.4, 'bot', 0.75, 1], [6, 135.7, 'bot', 0.4, 0], [32.9, 135.2, 'bot', 0.4, 0], [64.1, 134.1, 'bot', 1.1, 1], [66.4, 134.1, 'bot', 1.1, 1], [69.7, 147.6, 'bot', 0.5, 0], [30, 153.1, 'bot', 0.5, 0], [7.4, 143.7, 'bot', 2.7, 1], [27.6, 152.5, 'bot', 2.7, 1],
 ];
-
-/* ---------- Beschildering ---------- */
-
-const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const FONT = '"Geist Variable", sans-serif';
-
-function painter(g, k) {
-  const path = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
-  const p = {
-    g, path,
-    fill(pts, col) { path(pts); g.fillStyle = col; g.fill(); },
-    line(pts, col, w) { path(pts); g.strokeStyle = col; g.lineWidth = w; g.stroke(); },
-    clip(pts, fn) { g.save(); path(pts); g.clip(); fn(); g.restore(); },
-    box(x0, y0, x1, y1, zone, col, r = 0) { p.fill(plateOf(x0, y0, x1, y1, zone, r), col); },
-    dot(x, y, r, zone, col) { const [a, b] = ZONE[zone](x, y); g.beginPath(); g.arc(a, b, r, 0, 7); g.fillStyle = col; g.fill(); },
-    ring(x, y, r, zone, col, w) { const [a, b] = ZONE[zone](x, y); g.beginPath(); g.arc(a, b, r, 0, 7); g.strokeStyle = col; g.lineWidth = w; g.stroke(); },
-    text(s, x, y, size, zone, col, { rot = 0, weight = 500, align = 'center', max } = {}) {
-      const [a, b] = ZONE[zone](x, y); g.save(); g.translate(a, b); g.rotate(rot); g.scale(1 / k, 1 / k);
-      g.font = `${weight} ${size * k}px ${FONT}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, 0, 0, max ? max * k : undefined); g.restore();
-    },
-    grad(x0, y0, x1, y1, stops) { const q = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => q.addColorStop(o, c)); return q; },
-    /** Borstelstreep over een vlak metaal. */
-    brush(pts, from, to, strength, seed = 5) {
-      const r = rng(seed); p.clip(pts, () => { for (let x = from; x < to; x += 0.09) { g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${r() * strength})` : `rgba(60,45,25,${r() * strength})`; g.fillRect(x, 0, 0.09, 150); } });
-    },
-    matrix(x, y, s, zone, n, col, seed) { const r = rng(seed), [a, b] = ZONE[zone](x, y), c = s / n; g.fillStyle = col; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i === 0 || j === n - 1 || ((i === n - 1 || j === 0) && (i + j) % 2) || (i && j && i < n - 1 && j < n - 1 && r() > 0.5)) g.fillRect(a + i * c, b + j * c, c * 1.03, c * 1.03); },
-  };
-  return p;
-}
 
 const BEIGE = '#b7ab9c', STEEL = '#b9b9ba';
 
@@ -342,67 +281,16 @@ function paintTop(p) {
 }
 const LIDS = [[30.8, 44.8, 42.7, 48.2, 'top'], [50.3, 46, 64.2, 49, 'top'], [12.4, 137.6, 24.9, 141.2, 'bot'], [40.4, 135, 54.7, 138.4, 'bot']];
 
-function paintSockets(p) {
-  const { g } = p;
-  for (const [x0, y0, x1, y1, z] of SOCKETS) {
-    const [a, b] = ZONE[z](x0, y0), [c, d] = ZONE[z](x1, y1), w = c - a, h = d - b, tall = h > w;
-    g.fillStyle = '#e3dccd'; g.fillRect(a, b, w, h); g.fillStyle = '#b98a37'; g.fillRect(a + 0.12, b + 0.12, w - 0.24, h - 0.24);
-    g.fillStyle = '#17181b'; tall ? g.fillRect(a + w * 0.34, b + 0.9, w * 0.32, h - 1.8) : g.fillRect(a + 0.9, b + h * 0.34, w - 1.8, h * 0.32);
-    g.fillStyle = '#f0d391'; const n = Math.floor((tall ? h : w) / 0.36);
-    for (let i = 2; i < n - 1; i++) { const q = i * 0.36; if (tall) { g.fillRect(a + 0.2, b + q, w * 0.24, 0.17); g.fillRect(a + w - 0.2 - w * 0.24, b + q, w * 0.24, 0.17); } else { g.fillRect(a + q, b + 0.2, 0.17, h * 0.24); g.fillRect(a + q, b + h - 0.2 - h * 0.24, 0.17, h * 0.24); } }
-  }
-}
-
 /* ---------- Opbouwen ---------- */
-
-const cache = {};
-function atlases(kind, W, H) {
-  const ready = document.fonts?.check?.(`500 20px "Geist Variable"`) ?? true;
-  if (cache.kind === kind && cache.ready === ready) return cache;
-  const k = 15;
-  const make = (draw) => { const t = canvasTexture(Math.round(W * k), Math.round(H * k), (g) => { g.scale(k, k); draw(painter(g, k), k); }); t.userData.keep = true; return t; };
-  cache.base?.dispose(); cache.top?.dispose();
-  Object.assign(cache, { kind, ready, base: make((p, q) => { paintBase(p, q); paintSockets(p); }), top: make(paintTop) });
-  cache.lens ??= Object.assign(canvasTexture(256, 256, (g, s) => {
-    const c = s / 2, circle = (r, f) => { g.beginPath(); g.arc(c, c, r * c, 0, 7); g.fillStyle = f; g.fill(); };
-    circle(1, '#1a1b1e'); for (let r = 0.98; r > 0.62; r -= 0.06) { circle(r, '#0a0b0d'); circle(r - 0.02, '#222429'); }
-    const q = g.createRadialGradient(c * 0.92, c * 0.9, 4, c, c, c * 0.62); q.addColorStop(0, '#4a6fb8'); q.addColorStop(0.3, '#25356f'); q.addColorStop(0.65, '#1a1730'); q.addColorStop(1, '#050507'); circle(0.6, q);
-    circle(0.2, '#040408'); g.fillStyle = 'rgba(210,235,255,.85)'; g.beginPath(); g.ellipse(c * 0.86, c * 0.72, 10, 6, -0.5, 0, 7); g.fill(); g.fillStyle = 'rgba(120,200,255,.5)'; g.beginPath(); g.ellipse(c * 1.14, c * 1.24, 13, 6, -0.5, 0, 7); g.fill();
-  }), { userData: { keep: true } });
-  return cache;
-}
 
 export function buildInsideS25({ kind, lenses, W, H, T, group, inside, tray }) {
   use(kind);
-  const { base, top, lens } = atlases(kind, W, H);
+  const art = atlases(kind, W, H, (p, q) => { paintBase(p, q); paintSockets(p, SOCKETS); }, paintTop);
   const floor = -T / 2 + 1.5; // bodem van de bak
-  const X = (x) => x - W / 2, Y = (y) => H / 2 - y;
 
-  const uv = (g) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5); return g; };
-  const piece = (pts, z0, z1, mat, bevel = 0.12) => {
-    const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), Y(y))).reverse());
-    const b = Math.min(bevel, (z1 - z0) / 2);
-    const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, z1 - z0 - b), bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 1 });
-    g.translate(0, 0, z0); const m = new THREE.Mesh(uv(g), mat); group.add(m); return m;
-  };
-  const M = {
-    tray: inside({ map: base, metalness: 0.25, roughness: 0.6 }),
-    print: inside({ map: base, metalness: 0.15, roughness: 0.42 }),
-    metal: inside({ map: base, metalness: 0.62, roughness: 0.38 }),
-    cell: inside({ map: base, metalness: 0.08, roughness: 0.36 }),
-    cap: inside({ map: top, metalness: 0.05, roughness: 0.58 }),
-    steel: inside({ map: top, metalness: 0.62, roughness: 0.36 }),
-    flex: inside({ map: top, metalness: 0.1, roughness: 0.4 }),
-    white: inside({ map: top, metalness: 0, roughness: 0.4 }),
-    barrel: inside({ color: '#0d0e10', metalness: 0.4, roughness: 0.35 }),
-    lens: new THREE.MeshPhysicalMaterial({ map: lens, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.02 }),
-    smd: inside({ color: '#ffffff', metalness: 0.1, roughness: 0.5 }),
-    tin: inside({ color: '#d7d9da', metalness: 0.75, roughness: 0.35 }),
-    screw: inside({ color: '#c3c5c8', metalness: 0.95, roughness: 0.28 }),
-    slot: inside({ color: '#3a3c40', metalness: 0.6, roughness: 0.5 }),
-  };
-  tray(M.tray, floor);
   const S = SHAPES, board = 0.35;
+  const { M, piece, tube, chips, parts, screws } = bench({ W, H, group, inside, ...art, level: (z) => (z === 'top' ? board : 0.1) });
+  tray(M.tray, floor);
 
   piece(S.board, floor, board, M.print); piece(S.can, board, board + 1.15, M.metal, 0.32); piece(S.fold, board, board + 0.2, M.metal, 0.05);
   piece(S.battery, floor, 1.95, M.cell, 0.55);
@@ -412,10 +300,6 @@ export function buildInsideS25({ kind, lenses, W, H, T, group, inside, tray }) {
   // Camera's: beugel, behuizing en lensbuis
   piece(S.ultra, floor, 1.9, M.metal); piece(S.bridge, floor, 1.5, M.metal); piece(S.tele, floor, 0.9, M.metal);
   piece(S.main, floor, 2.7, M.metal, 0.35); piece(S.teleBox, floor, 2.3, M.metal, 0.3);
-  const tube = (x, y, r, z, len, glass) => {
-    const g = new THREE.CylinderGeometry(r * 0.93, r, len, 48).rotateX(Math.PI / 2); const m = new THREE.Mesh(g, M.barrel); m.position.set(X(x), Y(y), z + len / 2); group.add(m);
-    const d = new THREE.Mesh(disc(glass), M.lens); d.position.set(X(x), Y(y), z + len + 0.02); group.add(d);
-  };
   [[4, 1.8, 1.7, 3.5], [4.9, 2.6, 1.2, 4.3], [3.3, 2.2, 1.1, 2.9]].forEach((q, i) => tube(lenses[i].x, lenses[i].y, ...q));
 
   // Kap met oorspeaker, sensor en flitser
@@ -428,33 +312,7 @@ export function buildInsideS25({ kind, lenses, W, H, T, group, inside, tray }) {
   piece(S.orange, 2.04, 2.22, M.flex, 0.04); piece(S.tape, 1.2, 2.3, M.steel, 0.05); piece(S.orangeR1, board, 1.1, M.flex, 0.05); piece(S.orangeR2, board, 1.1, M.flex, 0.05); piece(S.clip, board, 1.45, M.steel, 0.08);
   for (const [x0, y0, x1, y1, z] of LIDS) piece(plateOf(x0, y0, x1, y1, z, 0.3), 1.4, 2.34, M.steel, 0.12);
 
-  for (const [x0, y0, x1, y1, z, col, h] of CHIPS) {
-    const [a, b] = ZONE[z](x0, y0), [c, d] = ZONE[z](x1, y1), shiny = /c9c4bb|d9b14f/.test(col);
-    const g = new THREE.BoxGeometry(c - a, d - b, h), m = new THREE.Mesh(g, inside({ color: col, metalness: shiny ? 0.8 : 0.1, roughness: shiny ? 0.35 : 0.45 }));
-    m.position.set(X((a + c) / 2), Y((b + d) / 2), (z === 'top' ? board : 0.1) + h / 2); group.add(m);
-  }
-
-  // Weerstandjes en condensatoren
-  const spots = [], rnd = rng(77);
-  for (const [x0, y0, x1, y1, nx, ny, z, len, cols] of FIELDS) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-    const [x, y] = ZONE[z](nx > 1 ? x0 + ((x1 - x0) * i) / (nx - 1) : (x0 + x1) / 2, ny > 1 ? y0 + ((y1 - y0) * j) / (ny - 1) : (y0 + y1) / 2);
-    spots.push([x, y, len, nx > ny ? 1 : 0, cols[Math.floor(rnd() * cols.length)], z === 'top' ? board : 0.1]);
-  }
-  for (let i = 0; i < 9; i++) { const [x, y] = ZONE.bot(10.9 + i * 1.62, 141.1); spots.push([x, y, 0.9, 1, '#c9b79c', -0.2]); }
-  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.smd, spots.length), caps = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.tin, spots.length * 2);
-  const mt = new THREE.Matrix4(), tint = new THREE.Color();
-  spots.forEach(([x, y, len, up, col, z], i) => {
-    const w = len * 0.56, h = len * 0.5;
-    body.setMatrixAt(i, mt.makeScale(up ? w : len * 0.62, up ? len * 0.62 : w, h).setPosition(X(x), Y(y), z + h / 2)); body.setColorAt(i, tint.set(col));
-    for (const s of [-1, 1]) caps.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), mt.makeScale(up ? w : len * 0.2, up ? len * 0.2 : w, h * 1.02).setPosition(X(x) + (up ? 0 : s * len * 0.4), Y(y) + (up ? s * len * 0.4 : 0), z + h / 2));
-  });
-  group.add(body, caps);
-
-  // Schroeven met kruiskop, en lege draadbussen
-  const cross = new THREE.BoxGeometry(1.05, 0.2, 0.04), cross2 = new THREE.BoxGeometry(0.2, 1.05, 0.04);
-  for (const [x, y, z, h, solid] of SCREWS) {
-    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; group.add(m); };
-    if (solid) { put(new THREE.CylinderGeometry(1.02, 1.1, 0.24, 28).rotateX(Math.PI / 2), M.screw, 0.1); put(cross.clone(), M.slot, 0.22); put(cross2.clone(), M.slot, 0.22); }
-    else { put(new THREE.RingGeometry(0.48, 0.95, 28), M.screw, 0.02); put(disc(0.5), M.slot, 0.01); }
-  }
+  chips(CHIPS);
+  parts(FIELDS, Array.from({ length: 9 }, (_, i) => [...ZONE.bot(10.9 + i * 1.62, 141.1), 0.9, 1, '#c9b79c', -0.2]));
+  screws(SCREWS);
 }

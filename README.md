@@ -9,7 +9,7 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. De app meet elk kwartier door als hij dicht is.
 
-De app herkent je toestel vanzelf. Er zitten 40 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 41 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
@@ -17,6 +17,7 @@ De app herkent je toestel vanzelf. Er zitten 40 modellen in van Samsung, Google,
 |---|---|---|
 | Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
 | Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
+| Galaxy A57 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte A57, zonder de luidspreker |
 | Galaxy S25 Ultra, S24, S24 Ultra | nagemeten op productfoto's | bij benadering |
 | Alle andere | officiële maten, details bij benadering | bij benadering |
 
@@ -53,6 +54,8 @@ npm run build     # bundelt en kopieert naar de Android-app
 npm run thumbs    # nieuwe foto's voor de modelkiezer, na een wijziging aan een toestel
 ```
 
+De foto's van de reparatiemat staan klaar in `web/mat/`. Wil je de mat veranderen, dan reken je ze opnieuw door met Blender; hoe dat gaat staat bovenin `tools/mat.py`.
+
 `web/index.html` in een browser openen kan ook; dan zie je voorbeeldwaarden.
 
 ## Een toestel toevoegen
@@ -65,6 +68,10 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/phone3d.js` | bouwt een toestel in 3D |
 | `src/heat.js` | grenzen per onderdeel, sensoren lezen, schatten |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
+| `src/inside-a57.js` | het binnenwerk van de Galaxy A57 |
+| `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
+| `src/mat.js` | legt de reparatiemat en het gereedschap achter de telefoon |
+| `tools/mat.py` | rekent de foto's van de mat door met Blender |
 | `src/glass.js` | het vloeibare glas van de knoppen en labels |
 | `src/stage.js` | licht, draaien, warmtebeeld |
 | `src/main.js` | de interface |

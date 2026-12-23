@@ -3,7 +3,7 @@
 :root {
   color-scheme: light;
   --ink: #0b1220;
-  --soft: #545e70;
+  --soft: #465062;
   --line: rgb(16 28 56 / .1);
   --fill: rgb(16 28 56 / .055);
   --top: env(safe-area-inset-top, 0px);
@@ -12,7 +12,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; height: 100%; }
-body { background: #fff; color: var(--ink); font: 16px/1.5 "Geist Variable", system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+body { background: #229cdf; color: var(--ink); font: 16px/1.5 "Geist Variable", system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 h2, p, dl, dd, ul { margin: 0; padding: 0; }
 h2 { font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
 button, input, select { font: inherit; color: inherit; }
@@ -39,12 +39,12 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 }
 
 /* ---------- Podium ---------- */
-#stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 70% at 50% 36%, #fff 40%, #f1f3f7 100%); }
+#stage { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(160deg, #34abef, #1c93d8); }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -6px; }
 #stage canvas:active { cursor: grabbing; }
 #photo { position: absolute; inset: 90px 20px 130px; width: calc(100% - 40px); height: calc(100% - 220px); object-fit: contain; }
-/* De telefoon kleurt de witte vloer een beetje mee */
-.pool { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, var(--pool, #8fa3c8), transparent); opacity: .34; }
+/* De reparatiemat (zie mat.js) */
+#stage #mat { pointer-events: none; }
 #lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #lines path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
 #lines .under { stroke: rgb(11 18 32 / .4); stroke-width: 3.4; }
@@ -63,13 +63,14 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 #drops .off, #lines .off { opacity: 0; pointer-events: none; }
 
 /* ---------- Bovenbalk ---------- */
-#top { position: fixed; z-index: 10; inset: 0 0 auto; padding: calc(var(--top) + 10px) 14px 0 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
+#top { position: fixed; z-index: 10; inset: 0 0 auto; padding: calc(var(--top) + 10px) 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
 #top > * { pointer-events: auto; }
-.model { display: grid; text-align: left; min-height: 52px; align-content: center; border-radius: 14px; }
+.model { display: grid; text-align: left; min-height: 58px; align-content: center; border-radius: 26px; padding: 5px 16px 7px 18px; }
+.model > * { position: relative; z-index: 3; }
 .name { display: flex; align-items: center; gap: 5px; }
-.name b { font-size: 23px; line-height: 1.2; font-weight: 650; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { font-size: 21px; line-height: 1.2; font-weight: 650; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name svg { flex: none; margin-top: 3px; }
-.status { display: flex; white-space: nowrap; align-items: center; gap: 7px; font-size: 15px; line-height: 1.35; color: var(--soft); }
+.status { display: flex; white-space: nowrap; align-items: center; gap: 7px; font-size: 14px; line-height: 1.35; color: var(--soft); }
 .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--heat, #9aa4b5); flex: none; transition: background-color .8s; }
 .round { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .round svg { position: relative; z-index: 3; }
@@ -190,7 +191,7 @@ dialog::backdrop { background: rgb(200 208 222 / .35); }
   .drop { padding: 6px 15px 7px; } .drop b { font-size: 19px; } .drop span { font-size: 13px; }
   dialog { height: min(860px, 92vh); border-radius: 36px; }
 }
-@media (max-width: 430px) { .is-demo .name b { font-size: 20px; } .is-demo #top { padding-left: 18px; gap: 6px; } }
+@media (max-width: 430px) { .is-demo .name b { font-size: 19px; } .is-demo #top { gap: 6px; } }
 /* Liggende telefoon */
 @media (max-height: 520px) and (min-width: 560px) {
   #dock { inset: auto 14px 12px auto; width: 300px; padding: 0; }

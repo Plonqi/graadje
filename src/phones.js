@@ -75,6 +75,19 @@ const a5 = {
   keyIsland: true,
 };
 
+// Nagemeten op persfoto's, reviewfoto's en demontagefoto's; zie README
+const a57 = {
+  ...a5, size: [76.8, 161.5, 6.9], r: 10, n: 2, edge: 0.55, edgeB: 0.8, seam: 0.2, bezel: 2.6, inside: 'a57', wall: 'a57', marks: true,
+  logo: { icon: 'samsung', w: 23.7, y: 0.808, tint: 0.84 },
+  islands: [{ x: 14.83, y: 29.05, w: 20.75, h: 49.3, r: 10.37, up: 1.6, mat: 'tint', inner: 2.9 }],
+  lenses: [['wide', 14.9], ['main', 29.1], ['tele', 43.3]].map(([eye, y]) => ({ ...lens(14.75, y, 6.58, 1.6, 'black'), eye })),
+  dots: [dot(30.76, 21.96, 2.1)], hole: { kind: 'punch', r: 1.85, y: 6.1 },
+  keyIsland: { y: 47.05, len: 52.3, w: 5.4, up: 0.5 },
+  buttons: [{ side: 'right', y: 0.2211, len: 20.6, w: 2.75 }, { side: 'right', y: 0.3833, len: 13.8, w: 2.75 }],
+  antennas: { left: [12.9], right: [12.9, 148.4], top: [50], bottom: [12.8, 63.7] },
+  ports: { bottom: [['slot', 13.8, 25], ['usb', 38.4], ['hole', 46.4], ['sim', 48.1, 62.8]], top: [17.6, 21.4] },
+};
+
 /* ---------- Google ---------- */
 const pixelLogo = { icon: 'google', w: 10.5, y: 0.5 };
 const pixelButtons = [{ side: 'right', y: 0.3, len: 10 }, { side: 'right', y: 0.425, len: 20 }];
@@ -257,6 +270,13 @@ export const PHONES = [
   p('s23', 'Galaxy S23', s24, {
     codes: ['SM-S911'], kin: { 'SM-S916': 'Galaxy S23+' }, size: [70.9, 146.3, 7.6], edge: 1.9, edgeB: 1.9, polish: true,
     colors: [c('Phantom Black', '#2a2b2c', '#3c3d3e'), c('Cream', '#ece4d8', '#d9cdbb'), c('Green', '#4d5a50', '#6b776d'), c('Lavender', '#dcd2dc', '#d9ced9')],
+  }),
+  p('a57', 'Galaxy A57', a57, {
+    codes: ['SM-A576'],
+    colors: [
+      c('Icyblue', '#dfe9f1', '#ccd3de', { rim: '#7fb2d2' }), c('Lilac', '#c3aee0', '#c9bfdc', { rim: '#a78ad0' }),
+      c('Gray', '#66656a', '#7e7d83', { rim: '#77757c' }), c('Navy', '#1a202e', '#333e54', { rim: '#3f5c86' }),
+    ],
   }),
   p('a56', 'Galaxy A56', a5, {
     codes: ['SM-A566'], kin: { 'SM-A366': 'Galaxy A36' }, size: [77.5, 162.2, 7.4],

@@ -1,0 +1,69 @@
+/*
+ * De achtergrond: een blauwe siliconen reparatiemat, waar je telefoon op ligt.
+ *
+ * De mat en het gereedschap zijn 3D-modellen die vooraf zijn doorgerekend (zie
+ * tools/mat.py). Hier leggen we die foto's passend op het scherm. Dat gebeurt één
+ * keer per schermmaat, dus daarna kost de achtergrond niets meer.
+ */
+const file = (name) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `mat/${name}.webp`; });
+const cache = {}, photo = (name) => (cache[name] ??= file(name));
+
+// Staande mat, in px bij 390 breed: de richel met gaatjes, de onderrand en de steek van het raster
+const TALL = { w: 390, shelf: 176, foot: 936, step: 15, seam: 416, most: 18, fade: 24 };
+// Liggende mat: hier ligt de telefoon
+const WIDE = { w: 1440, h: 900, x: 475, y: 491, phone: 610 };
+const TOOL = { staal: { w: 90, h: 440, len: 380 }, nylon: { w: 90, h: 390, len: 330 } };
+
+/** Legt een stuk gereedschap neer; de schaduw zit al in de foto. */
+function lay(g, img, spec, x, y, len, turn) {
+  const k = len / spec.len; g.save(); g.translate(x, y); g.rotate(turn); g.drawImage(img, (-spec.w / 2) * k, (-spec.h / 2) * k, spec.w * k, spec.h * k); g.restore();
+}
+
+/** Lamp linksboven, en de fijne korrel van siliconen die je van dichtbij ziet. */
+function finish(g, w, h, dpr) {
+  const far = Math.hypot(w, h), light = g.createRadialGradient(w * 0.2, h * 0.04, 0, w * 0.2, h * 0.04, far);
+  light.addColorStop(0, 'rgba(255,255,255,.10)'); light.addColorStop(0.3, 'rgba(255,255,255,0)'); light.addColorStop(0.45, 'rgba(0,38,84,0)'); light.addColorStop(1, 'rgba(0,38,84,.30)');
+  g.fillStyle = light; g.fillRect(0, 0, w, h);
+  const n = 192, tile = Object.assign(document.createElement('canvas'), { width: n, height: n }), q = tile.getContext('2d'), px = q.createImageData(n, n);
+  for (let i = 0; i < px.data.length; i += 4) { const v = Math.random() + Math.random() - 1; px.data.fill(v > 0 ? 255 : 0, i, i + 3); px.data[i + 3] = Math.abs(v) * 17; }
+  q.putImageData(px, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, w * dpr, h * dpr); g.restore();
+}
+
+/**
+ *  top, foot  waar de bovenbalk eindigt en de knoppen onderin beginnen
+ *  phone      { x, y, w, h } van de telefoon op het scherm, x en y zijn het midden
+ */
+export async function paintMat(cv, w, h, { top, foot, phone }, current = () => true) {
+  const tall = w < 640 && h > w * 1.25;
+  const [mat, staal, nylon] = await Promise.all([photo(tall ? 'staand' : 'liggend'), photo('staal'), photo('nylon')]);
+  if (!current()) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.imageSmoothingQuality = 'high';
+  if (tall) {
+    // De mat is langer dan elk scherm. Het raster en de ribbels herhalen zich, dus daar
+    // kunnen we ongezien een paar rijen tussenuit halen tot de onderkant precies past.
+    const k = w / TALL.w, px = mat.width / TALL.w, y0 = top - TALL.shelf * k;
+    const cut = Math.max(0, Math.min(TALL.most, Math.round((TALL.foot - TALL.shelf - (foot - top) / k) / TALL.step))) * TALL.step;
+    const put = (c, from, to, shift) => c.drawImage(mat, 0, from * px, mat.width, (to - from) * px, 0, y0 + (from - shift) * k, w, (to - from) * k);
+    const total = mat.height / px;
+    put(g, 0, cut ? TALL.seam + TALL.fade : total, 0);
+    if (cut) {
+      const c = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), q = c.getContext('2d'); q.scale(dpr, dpr); q.imageSmoothingQuality = 'high';
+      put(q, TALL.seam + cut, total, cut);
+      const a = y0 + TALL.seam * k, m = q.createLinearGradient(0, a, 0, a + TALL.fade * k); m.addColorStop(0, 'transparent'); m.addColorStop(1, '#000');
+      q.globalCompositeOperation = 'destination-in'; q.fillStyle = m; q.fillRect(0, 0, w, h);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    finish(g, w, h, dpr);
+    // Links van de telefoon het gereedschap
+    const x = 36.5 * k, room = (foot - top) / k - 40, two = room > 540, a = two ? room * 0.53 : Math.min(room - 20, 380);
+    lay(g, staal, TOOL.staal, x, top + (30 + a / 2) * k, a * k, 0.012);
+    if (two) lay(g, nylon, TOOL.nylon, x - 1, top + (30 + a + 14 + (room - a - 30) / 2) * k, (room - a - 30) * k, -0.014);
+    return;
+  }
+  // Breed scherm: schuif de mat zo dat de telefoon in het kader ligt
+  const s = Math.max(phone.h / WIDE.phone, phone.x / WIDE.x, (w - phone.x) / (WIDE.w - WIDE.x), phone.y / WIDE.y, (h - phone.y) / (WIDE.h - WIDE.y));
+  g.drawImage(mat, phone.x - WIDE.x * s, phone.y - WIDE.y * s, WIDE.w * s, WIDE.h * s); finish(g, w, h, dpr);
+  const left = Math.max(0, phone.x - (WIDE.x - 62) * s), gap = phone.x - phone.w / 2 - left;
+  if (gap > 60 * s) { const len = Math.min(400 * s, phone.h * 0.78); lay(g, staal, TOOL.staal, left + gap * 0.66, phone.y - phone.h * 0.03, len, 0.07); if (gap > 120 * s) lay(g, nylon, TOOL.nylon, left + gap * 0.3, phone.y + phone.h * 0.02, len * 0.9, 0.13); }
+}

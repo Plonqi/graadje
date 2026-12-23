@@ -5,14 +5,14 @@
  */
 import * as THREE from 'three';
 import { buildPhone } from './phone3d.js';
-import { outline, sweep } from './shapes.js';
+import { outline, sweep, canvasTexture } from './shapes.js';
 import { rampRgb, clamp } from './heat.js';
 
-const HOME = { yaw: -0.34, pitch: 0.1 };
+const HOME = { yaw: -0.22, pitch: 0.08 };
 const GX = 48, GY = 96;
 
 export class Stage {
-  constructor(canvas, { onFrame, onPick, onSlow, reducedMotion = false } = {}) {
+  constructor(canvas, { onFrame, onPick, onSlow, reducedMotion = false, ground = false } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame; this.onPick = onPick; this.onSlow = onSlow; this.slow = 0; this.settled = Infinity; this.calm = reducedMotion;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -20,11 +20,12 @@ export class Stage {
     this.renderer.toneMappingExposure = 1.02;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(20, 1, 50, 2000);
-    this.scene.environment = this.studio();
+    this.scene.environment = this.studio(ground);
     const key = new THREE.DirectionalLight('#fffaf2', 1.5); key.position.set(-120, 160, 260);
     const rim = new THREE.DirectionalLight('#e4efff', 0.7); rim.position.set(180, 40, 120);
     this.scene.add(key, rim);
     this.pivot = new THREE.Group(); this.scene.add(this.pivot);
+    if (ground) this.shade();
 
     const data = new Uint8Array(GX * GY * 4).fill(255);
     this.heatTex = new THREE.DataTexture(data, GX, GY, THREE.RGBAFormat);
@@ -46,7 +47,7 @@ export class Stage {
   }
 
   /** Fotostudio met lichtbakken, voor strakke reflecties in glas en metaal. */
-  studio() {
+  studio(ground) {
     const s = new THREE.Scene();
     const box = (w, h, x, y, z, i, col = '#ffffff') => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(i), side: THREE.DoubleSide }));
@@ -56,9 +57,29 @@ export class Stage {
     box(12, 34, -26, 6, 12, 5.5); box(5, 36, 27, 0, 8, 6.5); box(34, 12, 0, 30, 8, 4.5);
     box(12, 26, 26, 6, -20, 4); box(12, 26, -24, 0, -24, 4); box(40, 10, 0, -30, 4, 0.9, '#cfd6dc');
     box(3, 26, -9, 8, 34, 2.4);
+    if (ground) box(90, 90, 0, 0, -36, 0.95, '#2297d7'); // de mat weerkaatst blauw in het frame
     const pm = new THREE.PMREMGenerator(this.renderer);
     const t = pm.fromScene(s, 0.012).texture; pm.dispose();
     return t;
+  }
+
+  /** Schaduw op de mat: een diepe, scherpe van de lamp en een zachte eromheen. */
+  shade() {
+    const soft = (blur) => canvasTexture(256, 512, (g, w, h) => { // de vorm staat buiten beeld, alleen de vervaagde schaduw valt erin
+      g.shadowColor = '#000'; g.shadowBlur = blur * 2; g.shadowOffsetX = 2 * w; g.beginPath(); g.roundRect(64 - 2 * w, 128, w - 128, h - 256, 18); g.fill();
+    });
+    const make = (blur, opacity) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: soft(blur), color: '#03254a', transparent: true, opacity, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.renderOrder = -2; this.scene.add(m); return m; };
+    this.shades = [make(40, 0.42), make(13, 0.5)];
+  }
+  castShade() {
+    const { W, H, T } = this.phone.size, e = this.pivot.updateMatrix() ?? this.pivot.matrix.elements;
+    // Hoogte van het midden boven de mat, zodat de laagste hoek hem net raakt
+    const up = (Math.abs(e[2]) * W + Math.abs(e[6]) * H + Math.abs(e[10]) * T) / 2 + 0.4;
+    for (const [i, [dx, dy]] of [[0.2, -0.28], [0.55, -0.7]].entries()) {
+      const ax = [e[0] + dx * e[2], e[1] + dy * e[2]], ay = [e[4] + dx * e[6], e[5] + dy * e[6]];
+      const lx = Math.hypot(...ax), thin = Math.max(1, (T * 0.8) / (lx * W)); // op zijn kant blijft de dikte over
+      this.shades[i].matrix.set(ax[0] * W * thin, ay[0] * H, 0, dx * up, ax[1] * W * thin, ay[1] * H, 0, dy * up, 0, 0, 1, -up, 0, 0, 0, 1);
+    }
   }
 
   setPhone(ph, color, { keepPose = true } = {}) {
@@ -191,10 +212,10 @@ export class Stage {
     this.camera.aspect = w / h;
     const { W, H } = this.phone?.size || { W: 74, H: 158 };
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
-    // Het vrije vlak tussen de balken; de telefoon staat daar in het midden
+    // Het vrije vlak tussen de balken; de telefoon staat daar in het midden, met op de mat wat ruimte ernaast
     const m = this.margin ?? { top: 0, bottom: 0, left: 0, right: 0 };
     const high = Math.max(0.2, (h - m.top - m.bottom) / h), broad = Math.max(0.2, (w - m.left - m.right) / w);
-    this.dist = Math.max((H * 1.045) / 2 / half / high, (W * 1.16) / 2 / half / this.camera.aspect / broad) + 8;
+    this.dist = Math.max((H * (this.shades ? 1.06 : 1.045)) / 2 / half / high, (W * (this.shades ? 1.34 : 1.16)) / 2 / half / this.camera.aspect / broad) + 8;
     this.camera.position.set(0, 0, this.dist);
     this.camera.setViewOffset(w, h, (m.right - m.left) / 2, (m.bottom - m.top) / 2, w, h);
     this.camera.updateProjectionMatrix();
@@ -254,6 +275,7 @@ export class Stage {
     this.shared.uInside.value = clamp(open * 1.6 - 0.6);
     this.shared.uOutside.value = Math.max(heat, 0);
     if (this.marker) { this.marker.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) > 0.15; }
+    if (this.shades) this.castShade();
     this.scene.updateMatrixWorld(true);
     this.shared.uToPhone.value.copy(p.root.matrixWorld).invert();
     this.renderer.render(this.scene, this.camera);

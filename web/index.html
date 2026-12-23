@@ -6,13 +6,13 @@
 <meta name="claude:search" content="Een app die laat zien hoe warm de onderdelen van je telefoon zijn. Je ziet een nagemeten 3D-model van je eigen toestel, kijkt binnenin naar batterij, processor en camera's met de temperatuur op elk onderdeel, en volgt het verloop in een grafiek. Witte interface met vloeibaar glas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Zie hoe warm de onderdelen van je telefoon zijn.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#229cdf">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <main id="stage" aria-label="Je telefoon">
-  <i class="pool" id="pool" aria-hidden="true"></i>
+  <canvas id="mat" aria-hidden="true"></canvas>
   <canvas id="phone" tabindex="0" aria-label="3D-model van je telefoon. Draai met slepen of de pijltjestoetsen."></canvas>
   <svg id="lines" aria-hidden="true"></svg>
   <div id="drops"></div>
