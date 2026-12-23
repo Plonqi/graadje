@@ -2,14 +2,6 @@
 
 Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel.
 
-<p>
-  <img src="docs/binnenin.webp" width="30%" alt="Binnenin: een Galaxy S26 Ultra met de temperatuur bij elk onderdeel">
-  <img src="docs/warmtebeeld.webp" width="30%" alt="Warmtebeeld van een Pixel 10 Pro tijdens het gamen">
-  <img src="docs/buitenkant.webp" width="30%" alt="Buitenkant van een iPhone 17 Pro met kleurkeuze">
-</p>
-
-*Schermfoto's met voorbeeldwaarden.*
-
 - **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker met hun temperatuur.
 - **Warmtebeeld**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
