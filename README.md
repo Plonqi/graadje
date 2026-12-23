@@ -1,5 +1,7 @@
 # Graadje
 
+> **Nog in ontwikkeling.** De app is nog niet af en nog niet op een echte telefoon getest.
+
 Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel.
 
 - **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker met hun temperatuur.
@@ -23,13 +25,9 @@ Wat dat oplevert, verschilt per fabrikant. Een iPhone geeft apps geen temperatur
 
 De app heeft geen internetrecht. Alles blijft op je telefoon.
 
-## Installeren
-
-Zet [`Graadje.apk`](Graadje.apk) op je Android-telefoon (Android 8 of nieuwer), tik erop en sta installeren uit deze bron toe.
-
 ## Bouwen
 
-De Android-app open je in Android Studio via de map `android/`, of:
+De Android-app (Android 8 of nieuwer) open je in Android Studio via de map `android/`, of:
 
 ```
 cd android
