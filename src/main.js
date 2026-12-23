@@ -3,12 +3,13 @@ import { PHONES, DEFAULT_ID, phoneById, detectPhone } from './phones.js';
 import { PARTS, partById, readParts, hottest, rampCss, fmt, loadOf, STATES } from './heat.js';
 import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
+import { glass } from './glass.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const native = window.GraadjeNative;
+const native = window.GraadjeNative, flipButton = $('flip');
 const source = native ? nativeSource(native) : demoSource();
 
 /* ---------- Voorkeuren ---------- */
@@ -30,99 +31,121 @@ const realName = () => {
 function current() {
   if (prefs.phone) { const ph = phoneById(prefs.phone); return { phone: ph, name: ph.name, note: '' }; }
   if (found) return { phone: found.phone, name: found.name, note: found.exact ? '' : `Getoond als ${found.phone.name}` };
-  const ph = phoneById(DEFAULT_ID);
-  return { phone: ph, name: realName() || ph.name, note: realName() ? 'Getoond als standaardtelefoon' : 'Tik om je eigen model te kiezen' };
+  const name = realName(), ph = phoneById(name || source.live ? DEFAULT_ID : 's25'); // een computer krijgt de S25 te zien
+  return { phone: ph, name: name || ph.name, note: name ? 'Getoond als standaardtelefoon' : '' };
 }
 
 /* ---------- Podium ---------- */
 let stage = null, parts = null, selected = null;
-const box = $('stage');
+const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
-  stage = new Stage($('phone'), { reducedMotion: calm, onFrame: placeLabels, onPick: (id) => pick(id === selected ? null : id) });
+  stage = new Stage($('phone'), { reducedMotion: calm, onFrame: placeDrops, onSlow: () => document.body.classList.add('plain'), onPick: (id) => pick(id === selected ? null : id) });
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
-  $('phone').remove(); box.append(el('img', { id: 'photo', alt: '' }));
+  $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));
 }
 
-/* Labels rond de telefoon */
-const labels = {};
+/* Glazen druppels met de temperatuur, op het onderdeel zelf */
+const drops = {};
 for (const p of PARTS) {
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  g.innerHTML = '<path/><circle r="5"/>';
+  g.innerHTML = '<path class="under"/><path/><circle r="4.2"/>';
   $('lines').append(g);
-  const value = el('b'), b = el('button', { onclick: () => pick(selected === p.id ? null : p.id) }, value, el('span', { textContent: p.name }));
-  $('labels').append(b);
-  labels[p.id] = { g, path: g.firstChild, dot: g.lastChild, b, value };
+  const value = document.createTextNode('–'), state = el('small');
+  const b = el('button', { className: 'drop off', onclick: () => pick(selected === p.id ? null : p.id) }, el('b', {}, el('i'), value), el('span', { textContent: p.name }), state);
+  $('drops').append(b);
+  glass(b, { bezel: 15, bend: 15, blur: 2.2 });
+  drops[p.id] = { g, lines: g.querySelectorAll('path'), dot: g.lastChild, b, value, state };
 }
-let sides = null, built = false;
+glass($('views'), { bezel: 22, bend: 26, blur: 2.6 });
+glass($('open-sheet'), { bezel: 22, bend: 26, blur: 2.6 });
+glass($('flip'), { bezel: 18, bend: 20, blur: 2 });
+glass($('colors'), { bezel: 18, bend: 20, blur: 2.6 });
+glass($('sheet'), { bezel: 26, bend: 34, blur: 16 });
 
-function arrange() {
-  if (!stage?.phone) return;
-  // Elk label aan de kant van zijn onderdeel, op hoogte gesorteerd zodat lijnen elkaar niet kruisen
-  const a = stage.phone.anchors;
-  const height = (id) => (id === 'display' ? -stage.phone.size.H * 0.04 : a[id].y);
-  const by = (m, n) => height(n) - height(m);
-  const left = PARTS.map((p) => p.id).filter((id) => ['camera', 'battery', 'port'].includes(id) || (id !== 'display' && a[id].x < -2));
-  sides = { left: left.sort(by), right: PARTS.map((p) => p.id).filter((id) => !left.includes(id)).sort(by) };
-}
+// Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
+const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
+let built = false;
 
-function placeLabels() {
-  if (!built || !sides || !stage) return;
-  const w = box.clientWidth, h = box.clientHeight;
-  const wide = innerWidth >= 900, lw = wide ? 110 : 88, pad = Math.max(wide ? 24 : 10, w / 2 - 300);
-  const back = stage.backness > 0.12, front = stage.backness < -0.12;
-  const on = prefs.view !== 'outside';
-  for (const [side, ids] of Object.entries(sides)) {
-    const pos = ids.map((id) => ({ id, at: stage.where(id, side === 'left' ? -1 : 1) }));
-    // Hoogtes uit elkaar duwen tot niets overlapt
-    const gap = Math.min(50, (h - 40) / ids.length);
-    let ys = pos.map((p) => p.at.y);
-    for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + gap);
-    const over = ys[ys.length - 1] - (h - 24);
-    if (over > 0) { ys[ys.length - 1] -= over; for (let i = ys.length - 2; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + 1] - gap); }
-    pos.forEach(({ id, at }, i) => {
-      const L = labels[id], y = Math.max(22, ys[i]);
-      const show = on && (id === 'display' ? back || front : back);
-      L.b.classList.toggle('off', !show); L.g.classList.toggle('off', !show); L.b.tabIndex = show ? 0 : -1;
-      L.b.classList.toggle('r', side === 'right');
-      const x = side === 'left' ? pad : w - pad - lw;
-      L.b.style.transform = `translate(${x}px, ${y}px)`;
-      const from = side === 'left' ? x + textWidth(L) + 7 : x + lw - textWidth(L) - 7;
-      const knee = side === 'left' ? Math.min(from + 14, at.x) : Math.max(from - 14, at.x);
-      L.path.setAttribute('d', `M${from} ${y}L${knee} ${y}L${at.x} ${at.y}`);
-      L.dot.setAttribute('cx', at.x); L.dot.setAttribute('cy', at.y);
-    });
+function placeDrops() {
+  if (!built || !stage?.phone) return;
+  const W = box.clientWidth, H = box.clientHeight, m = stage.margin;
+  const back = stage.backness > 0.12, front = stage.backness < -0.12, on = prefs.view !== 'outside';
+  const k = stage.scale() / 520, list = [];
+  for (const p of PARTS) {
+    const D = drops[p.id], show = on && (p.id === 'display' ? back || front : back);
+    D.b.classList.toggle('off', !show); D.b.tabIndex = show ? 0 : -1;
+    if (!show) { D.g.classList.add('off'); continue; }
+    const at = stage.where(p.id), [lx, ly] = LEAN[p.id] || [0, 0], edge = p.id === 'display' && back;
+    const w = D.b.offsetWidth, h = D.b.offsetHeight;
+    list.push({ D, at, w, h, x: at.x + lx * k + (edge ? w * 0.34 : 0), y: at.y + ly * k, firm: p.id === selected ? 6 : 1 });
+  }
+  // Duw overlappende druppels uit elkaar; de gekozen druppel blijft het meest op zijn plek
+  const gap = 5, keep = (q) => {
+    q.x = Math.min(W - m.right - 8 - q.w / 2, Math.max(m.left + 8 + q.w / 2, q.x));
+    q.y = Math.min(H - m.bottom + 4 - q.h / 2, Math.max(m.top + q.h / 2, q.y));
+  };
+  for (let n = 0; n < 40; n++) {
+    let calmNow = true;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j], dx = b.x - a.x, dy = b.y - a.y;
+      const ox = (a.w + b.w) / 2 + gap - Math.abs(dx), oy = (a.h + b.h) / 2 + gap - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      calmNow = false;
+      const share = b.firm / (a.firm + b.firm);
+      if (oy <= ox * 1.15) { const s = (dy < 0 ? -1 : 1) * oy; a.y -= s * share; b.y += s * (1 - share); }
+      else { const s = (dx < 0 ? -1 : 1) * ox; a.x -= s * share; b.x += s * (1 - share); }
+    }
+    list.forEach(keep);
+    if (calmNow) break;
+  }
+  for (const { D, at, w, h, x, y } of list) {
+    D.b.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px)`;
+    // Hangt de druppel ernaast, dan wijst een lijntje het onderdeel aan
+    const nx = Math.min(x + w / 2, Math.max(x - w / 2, at.x)), ny = Math.min(y + h / 2, Math.max(y - h / 2, at.y));
+    const far = Math.hypot(at.x - nx, at.y - ny) > 7;
+    D.g.classList.toggle('off', !far);
+    if (!far) continue;
+    for (const l of D.lines) l.setAttribute('d', `M${nx.toFixed(1)} ${ny.toFixed(1)}L${at.x.toFixed(1)} ${at.y.toFixed(1)}`);
+    D.dot.setAttribute('cx', at.x); D.dot.setAttribute('cy', at.y);
   }
 }
-const widths = {};
-const textWidth = (L) => {
-  const key = `${L.value.textContent}|${L.b.lastChild.textContent}|${innerWidth >= 900}`;
-  return (widths[key] ??= Math.max(measure(L.value), L.b.lastChild.getBoundingClientRect().width));
-};
-function measure(node) { const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().width; }
+
+/** Houd de telefoon vrij van de balken en het paneel. */
+function frame() {
+  if (!stage) return;
+  const top = $('top').getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
+  const small = low.matches; // liggende telefoon: de balken staan ernaast in plaats van erboven
+  stage.margin = small ? { top: 6, bottom: 12, left: 0, right: 0 } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
+  stage.resize();
+  const { left, right } = stage.margin, size = stage.scale(), pool = $('pool').style;
+  pool.left = `${(left + innerWidth - right) / 2 + size * 0.03}px`; pool.top = `${(stage.margin.top + innerHeight - stage.margin.bottom) / 2 + size * 0.05}px`;
+  pool.transform = `translate(-50%, -50%) scale(${(size * 0.09).toFixed(2)}, ${(size * 0.125).toFixed(2)})`;
+}
 
 /* ---------- Tonen ---------- */
 function showPhone() {
-  const { phone, name, note } = current();
-  $('model-name').textContent = name; $('model-note').textContent = [note, source.live ? '' : 'Voorbeeldwaarden'].filter(Boolean).slice(-1)[0] || '';
-  const k = Math.min(prefs.color[phone.id] || 0, phone.colors.length - 1);
-  if (stage) { stage.setPhone(phone, phone.colors[k]); arrange(); } else $('photo').src = `thumbs/${phone.id}.webp`;
-  $('swatches').replaceChildren(...phone.colors.map((c, i) => {
-    const b = el('button', { title: c.name, onclick: () => { prefs.color[phone.id] = i; save(); showPhone(); } }, el('i'));
+  const { phone, name } = current();
+  $('model-name').textContent = name;
+  const k = Math.min(prefs.color[phone.id] || 0, phone.colors.length - 1), color = phone.colors[k];
+  if (stage) { stage.setPhone(phone, color); $('pool').style.setProperty('--pool', color.back); } else $('photo').src = `thumbs/${phone.id}.webp`;
+  $('colors').replaceChildren(...phone.colors.map((c, i) => {
+    const b = el('button', { title: c.name, onclick: () => { prefs.color[phone.id] = i; save(); showPhone(); $('colors').children[i].focus({ preventScroll: true }); } }, el('i'));
     b.setAttribute('role', 'radio'); b.setAttribute('aria-label', c.name); b.setAttribute('aria-checked', i === k);
-    b.firstChild.style.background = c.back;
+    b.firstChild.style.background = c.top ?? c.back;
     return b;
   }));
 }
 
 function showView(instant) {
-  for (const b of $('views').children) b.setAttribute('aria-checked', b.dataset.view === prefs.view);
-  $('swatches').hidden = prefs.view !== 'outside' || !stage;
-  if (stage) {
-    const room = prefs.view === 'outside' ? 0 : innerWidth >= 900 ? 120 : 76;
-    if (stage.labelRoom !== room) { stage.labelRoom = room; stage.resize(); }
-    stage.setView(prefs.view, instant);
-  }
+  const lens = $('views').querySelector('.lens');
+  [...$('views').querySelectorAll('button')].forEach((b, i) => {
+    const on = b.dataset.view === prefs.view; b.setAttribute('aria-checked', on);
+    if (on && lens.dataset.at !== String(i)) { lens.style.setProperty('--at', i); if (lens.dataset.at) { lens.classList.remove('go'); void lens.offsetWidth; lens.classList.add('go'); } lens.dataset.at = i; }
+  });
+  $('colors').hidden = prefs.view !== 'outside' || !stage;
+  frame();
+  if (stage) stage.setView(prefs.view, instant);
   flipLabel();
 }
 const flipLabel = () => $('flip').setAttribute('aria-label', !stage || stage.facingBack() ? 'Voorkant tonen' : 'Achterkant tonen');
@@ -130,7 +153,7 @@ const flipLabel = () => $('flip').setAttribute('aria-label', !stage || stage.fac
 const rows = {};
 for (const p of PARTS) {
   const how = el('small'), temp = el('em'), bar = el('i');
-  const b = el('button', { onclick: () => { pick(selected === p.id ? null : p.id); } },
+  const b = el('button', { onclick: () => pick(selected === p.id ? null : p.id) },
     el('span', {}, el('b', { textContent: p.name }), how), temp, el('span', { className: 'track' }, bar),
     el('p', { textContent: `${p.what} Warm vanaf ${p.warm}°, te heet vanaf ${p.hot}°.` }));
   b.setAttribute('aria-pressed', 'false');
@@ -141,25 +164,17 @@ for (const p of PARTS) {
 const txt = (p) => (p.measured ? `${fmt(p.temp)}°` : `±${fmt(p.temp, false)}°`);
 
 function show() {
-  if (!parts) {
-    $('big-temp').textContent = '–'; $('big-part').textContent = 'Geen meting'; $('big-state').textContent = '';
-    $('big-why').textContent = 'Deze telefoon geeft op dit moment geen batterijtemperatuur door.';
-    return;
-  }
-  const top = hottest(parts);
-  // De kleur van het scherm volgt het onderdeel dat er het slechtst aan toe is
-  document.body.dataset.state = top.state.id;
-  const p = parts.find((x) => x.id === selected) || (top.level >= 0.6 ? top : parts[0]);
-  const big = $('big-temp');
-  big.replaceChildren(...(p.measured ? [] : [el('i', { textContent: '±' })]), `${fmt(p.temp, p.measured)}°`);
-  $('big-part').textContent = p.name;
-  $('big-state').textContent = `${p.state.name}, ${p.measured ? 'gemeten' : 'geschat'}`;
-  $('big-why').textContent = p.what;
+  if (!parts) { $('status').textContent = 'Geen batterijtemperatuur beschikbaar'; return; }
+  const top = hottest(parts), many = top.id === 'camera' ? 'zijn' : 'is';
+  $('status').textContent = top.level < 0.2 ? 'Alles is koel' : top.level < 0.6 ? 'Niets is te warm' : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
+  $('status-dot').style.setProperty('--heat', rampCss(top.level)); $('status-dot').style.background = rampCss(top.level);
   for (const q of parts) {
-    const L = labels[q.id], R = rows[q.id];
-    L.value.textContent = txt(q); L.dot.setAttribute('fill', rampCss(q.level));
-    L.b.setAttribute('aria-label', `${q.name}, ${txt(q)}, ${q.state.name}`);
-    for (const n of [L.b, L.g]) n.classList.toggle('on', q.id === selected);
+    const D = drops[q.id], R = rows[q.id];
+    if (D.value.data !== txt(q)) D.value.data = txt(q);
+    D.state.textContent = `${q.state.name}, ${q.measured ? 'gemeten' : 'geschat'}`;
+    D.b.dataset.state = q.state.id; D.b.style.setProperty('--heat', rampCss(q.level)); D.dot.setAttribute('fill', rampCss(q.level));
+    D.b.setAttribute('aria-label', `${q.name}, ${txt(q)}, ${q.state.name}`); D.b.setAttribute('aria-pressed', q.id === selected);
+    D.b.classList.toggle('on', q.id === selected);
     R.how.textContent = q.measured ? 'gemeten' : 'geschat';
     R.temp.replaceChildren(el('small', { textContent: q.state.name }), txt(q));
     R.bar.style.width = `${Math.max(3, q.level * 100)}%`; R.bar.style.backgroundColor = rampCss(q.level);
@@ -170,10 +185,11 @@ function show() {
 function pick(id) {
   selected = id;
   if (stage) {
+    if (id && prefs.view === 'outside') { prefs.view = 'inside'; save(); showView(); }
     if (id && id !== 'display' && !stage.facingBack()) stage.face('back');
     stage.select(id); flipLabel();
   }
-  show(); if (stage) placeLabels();
+  show(); placeDrops();
 }
 
 const THERMAL = ['Geen beperking', 'Licht afgeremd', 'Matig afgeremd', 'Sterk afgeremd', 'Kritiek', 'Noodstand', 'Schakelt uit'];
@@ -202,8 +218,9 @@ function showHistory() {
 const COMMAND = 'adb shell pm grant nl.graadje.app android.permission.DUMP';
 let howKey = '';
 function showHow(s) {
-  const n = parts?.filter((p) => p.measured).length ?? 0, key = `${n}${s?.precise}`;
+  const n = parts?.filter((p) => p.measured).length ?? 0, key = `${n}${s?.precise}${current().phone.id}`;
   if (key === howKey) return; howKey = key;
+  const { phone, note } = current();
   const kids = [el('h2', { textContent: source.live ? `${n} van de ${PARTS.length} onderdelen gemeten` : 'Gemeten of geschat' })];
   kids.push(el('p', { textContent: 'Android geeft elke app de echte temperatuur van de batterij. De rest houden de meeste fabrikanten afgeschermd. Die onderdelen schat Graadje uit de batterij, de drukte van de processor, het laden en de helderheid. Een schatting herken je aan ±.' }));
   if (source.live && !s?.precise) {
@@ -213,15 +230,18 @@ function showHow(s) {
       el('p', { textContent: 'Open Graadje daarna opnieuw. Welke onderdelen erbij komen, verschilt per fabrikant.' }));
   }
   if (source.live && s?.precise) kids.push(el('p', { textContent: 'Uitgebreid meten staat aan. Graadje toont alle sensoren die jouw fabrikant doorgeeft.' }));
-  if (!source.live) kids.push(el('p', { textContent: 'Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.' }));
-  kids.push(el('p', { textContent: 'De plek van de onderdelen binnenin is bij benadering getekend.' }));
+  if (!source.live) kids.push(el('p', { textContent: 'In de browser zie je voorbeeldwaarden, want een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel. Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.' }));
+  kids.push(el('p', { textContent: phone.inside
+    ? `De buitenkant van de ${phone.name} is nagemeten op productfoto’s. Het binnenwerk is nagetekend van foto’s van een opengemaakte S25+${phone.inside === 's25' ? ' en op maat gemaakt voor de S25' : ''}. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
+    : 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.' }));
+  if (note) kids.push(el('p', { textContent: `${note}.` }));
   $('how').replaceChildren(...kids);
 }
 
 /* ---------- Telefoon kiezen ---------- */
 const dlg = $('picker');
 const thumb = (id) => el('img', { src: `thumbs/${id}.webp`, alt: '', loading: 'lazy', width: 78, height: 120 });
-function choose(id) { prefs.phone = id; save(); dlg.close(); showPhone(); showView(true); show(); }
+function choose(id) { prefs.phone = id; save(); dlg.close(); showPhone(); showView(true); update(); }
 function listPhones() {
   const q = $('search').value.trim().toLowerCase(), out = [];
   if (source.live && !q) {
@@ -247,27 +267,58 @@ $('close-picker').onclick = () => dlg.close();
 dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { if (dlg.open) { dlg.close(); return true; } if (selected) { pick(null); return true; } return false; };
+window.graadjeBack = () => { if (dlg.open) { dlg.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } return false; };
 
 /* ---------- Bediening ---------- */
-$('views').onclick = (e) => { const v = e.target.dataset?.view; if (v) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
+$('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
 $('ranges').onclick = (e) => { const r = e.target.dataset?.range; if (r) { prefs.range = +r; save(); showHistory(); } };
 $('flip').onclick = () => {
   if (!stage) return;
   if (stage.facingBack() && prefs.view === 'inside') { prefs.view = 'heat'; save(); showView(); } // binnenin heeft geen voorkant
   stage.flip(); flipLabel();
 };
-for (const group of document.querySelectorAll('[role=radiogroup]')) {
+
+/* Paneel met alle gegevens */
+const sheetOpen = () => !wide.matches && document.body.classList.contains('sheet-open');
+function openSheet(on) {
+  document.body.classList.toggle('sheet-open', on); $('open-sheet').setAttribute('aria-expanded', on);
+  if (on) { showHistory(); $('tabs').querySelector('[aria-selected=true]').focus({ preventScroll: true }); } else $('open-sheet').focus({ preventScroll: true });
+}
+$('open-sheet').onclick = () => openSheet(true);
+$('close-sheet').onclick = () => openSheet(false);
+$('phone')?.addEventListener('pointerdown', () => sheetOpen() && openSheet(false));
+{ // omlaag slepen sluit
+  let from = null; const grip = $('close-sheet'), sheet = $('sheet').style;
+  grip.addEventListener('pointerdown', (e) => { from = e.clientY; grip.setPointerCapture(e.pointerId); sheet.transition = 'none'; });
+  grip.addEventListener('pointermove', (e) => { if (from !== null) sheet.transform = `translateY(${Math.max(0, e.clientY - from)}px)`; });
+  const end = (e) => { if (from === null) return; const far = e.clientY - from > 70; from = null; sheet.transition = sheet.transform = ''; if (far) openSheet(false); };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.open) { if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
+function tab(name) {
+  for (const b of $('tabs').children) { const on = b.id === `tab-${name}`; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; }
+  document.querySelector('.pages').scrollTop = 0;
+  if (name === 'history') showHistory();
+}
+$('tabs').onclick = (e) => { const t = e.target.closest('[role=tab]'); if (t) tab(t.id.slice(4)); };
+tab('parts');
+
+for (const group of document.querySelectorAll('[role=radiogroup], [role=tablist]')) {
   group.addEventListener('keydown', (e) => {
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-    const all = [...group.children], n = all[(all.indexOf(document.activeElement) + d + all.length) % all.length];
+    const all = [...group.querySelectorAll('button')], n = all[(all.indexOf(document.activeElement) + d + all.length) % all.length];
     e.preventDefault(); n.focus(); n.click();
   });
 }
 if (!source.live) {
-  $('demo').hidden = false;
-  const draw = () => $('scenes').replaceChildren(...SCENES.map((s) => { const b = el('button', { textContent: s.name, onclick: () => { source.scene = s.id; draw(); update(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', s.id === source.scene); return b; }));
-  source.scene = 'game'; draw();
+  document.body.classList.add('is-demo');
+  source.scene = 'game';
+  const list = el('select', { onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
+  const pill = el('div', { className: 'demo' }, el('label', {}, el('span', { textContent: 'Voorbeeld' }), list));
+  pill.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>');
+  const side = el('div', { className: 'tools' }); $('flip').replaceWith(side);
+  glass(pill, { bezel: 14, bend: 16, blur: 2 });
+  side.append(pill, flipButton);
 }
 
 /* ---------- Meten ---------- */
@@ -276,8 +327,7 @@ function update() {
   const s = source.sample();
   parts = readParts(s);
   if (parts && stage) stage.setHeat(parts);
-  show(); showFacts(s); showHow(s);
-  if (stage) placeLabels();
+  show(); showFacts(s); showHow(s); placeDrops();
 }
 function run() {
   clearInterval(timer);
@@ -288,10 +338,18 @@ function run() {
 document.addEventListener('visibilitychange', run);
 new ResizeObserver(() => showHistory()).observe($('chart'));
 
-showPhone();
-// Begin met de echte buitenkant en til daarna het achterglas eraf
-const first = prefs.view;
-if (stage && !calm && first === 'inside') { stage.labelRoom = innerWidth >= 900 ? 120 : 76; stage.resize(); stage.setView('outside', true); for (const b of $('views').children) b.setAttribute('aria-checked', b.dataset.view === first); setTimeout(() => { built = true; showView(); }, 850); } else { built = true; showView(true); }
-run();
-document.fonts?.ready.then(() => { for (const k in widths) delete widths[k]; showPhone(); showView(); if (stage) placeLabels(); });
-addEventListener('resize', () => { showView(); });
+// Het lettertype staat ook in de tekeningen op de batterij, dus wacht daar heel even op
+const font = Promise.race([Promise.all([document.fonts?.load('500 20px "Geist Variable"'), document.fonts?.load('700 20px "Geist Variable"')]).catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+font.then(() => {
+  showPhone();
+  // Begin met de echte buitenkant en til daarna het achterglas eraf
+  if (stage && !calm && prefs.view === 'inside') {
+    showView(true); stage.setView('outside', true); run();
+    setTimeout(() => { built = true; stage.setView(prefs.view); }, 900);
+  } else { built = true; showView(true); run(); }
+});
+addEventListener('resize', frame);
+wide.addEventListener('change', () => { document.body.classList.remove('sheet-open'); frame(); });
+low.addEventListener('change', frame);
+new ResizeObserver(frame).observe($('dock'));
+new MutationObserver(frame).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] }); // Android geeft de schermranden door als stijl

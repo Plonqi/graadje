@@ -3,61 +3,61 @@
 <head>
 <meta charset="utf-8">
 <title>Graadje</title>
-<meta name="claude:search" content="Een app die laat zien hoe warm de onderdelen van je telefoon zijn. Je ziet een draaibaar 3D-model van je eigen toestel, kijkt binnenin naar batterij, processor en camera's, en volgt de temperatuur in een grafiek. De hele achtergrond kleurt mee van koel blauw naar heet rood.">
+<meta name="claude:search" content="Een app die laat zien hoe warm de onderdelen van je telefoon zijn. Je ziet een nagemeten 3D-model van je eigen toestel, kijkt binnenin naar batterij, processor en camera's met de temperatuur op elk onderdeel, en volgt het verloop in een grafiek. Witte interface met vloeibaar glas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Zie hoe warm de onderdelen van je telefoon zijn.">
-<meta name="theme-color" content="#a4e3dc">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-state="fine">
+<body>
 
-<main>
-  <section class="hero" aria-label="Je telefoon">
-    <header>
-      <button id="open-picker" class="model" aria-haspopup="dialog">
-        <span><b id="model-name">Telefoon laden</b><small id="model-note"></small></span>
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-      </button>
-      <button id="flip" class="round" aria-label="Voorkant tonen">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8.5 6.5h-3A1.5 1.5 0 0 0 4 8v8a1.5 1.5 0 0 0 1.5 1.5h3M15.5 6.5h3A1.5 1.5 0 0 1 20 8v8a1.5 1.5 0 0 1-1.5 1.5h-3"/></svg>
-      </button>
-    </header>
+<main id="stage" aria-label="Je telefoon">
+  <i class="pool" id="pool" aria-hidden="true"></i>
+  <canvas id="phone" tabindex="0" aria-label="3D-model van je telefoon. Draai met slepen of de pijltjestoetsen."></canvas>
+  <svg id="lines" aria-hidden="true"></svg>
+  <div id="drops"></div>
+</main>
 
-    <div class="readout" aria-live="off">
-      <p class="big"><span id="big-temp">–</span></p>
-      <p class="who"><b id="big-part">Even meten</b><span id="big-state"></span></p>
-      <p class="why" id="big-why"></p>
+<header id="top">
+  <button id="open-picker" class="model" aria-haspopup="dialog">
+    <span class="name"><b id="model-name">Telefoon laden</b>
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></span>
+    <span class="status"><i id="status-dot"></i><span id="status">Even meten</span></span>
+  </button>
+  <button id="flip" class="round" aria-label="Voorkant tonen">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8.5 6.5h-3A1.5 1.5 0 0 0 4 8v8a1.5 1.5 0 0 0 1.5 1.5h3M15.5 6.5h3A1.5 1.5 0 0 1 20 8v8a1.5 1.5 0 0 1-1.5 1.5h-3"/></svg>
+  </button>
+</header>
+
+<div id="dock">
+  <div id="colors" role="radiogroup" aria-label="Kleur van je telefoon" hidden></div>
+  <nav>
+    <div id="views" role="radiogroup" aria-label="Weergave">
+      <i class="lens" aria-hidden="true"></i>
+      <button role="radio" data-view="outside"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><circle cx="9.7" cy="6" r="1.1"/><circle cx="9.7" cy="9.6" r="1.1"/></svg>Buitenkant</button>
+      <button role="radio" data-view="inside"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.8v3.2M14.5 2.8v3.2M9.5 18v3.2M14.5 18v3.2M2.8 9.5h3.2M2.8 14.5h3.2M18 9.5h3.2M18 14.5h3.2"/></svg>Binnenin</button>
+      <button role="radio" data-view="heat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.2V5a2.5 2.5 0 0 0-5 0v9.2a4.5 4.5 0 1 0 5 0Z"/><path d="M11.5 9v8M17.5 5h2.5M17.5 9h2.5"/></svg>Warmte</button>
     </div>
+    <button id="open-sheet" class="round" aria-expanded="false" aria-controls="sheet" aria-label="Alle gegevens">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 19v-6M12 19V5M19 19V9.5"/></svg>
+    </button>
+  </nav>
+</div>
 
-    <div class="stage" id="stage">
-      <i class="shade" aria-hidden="true"></i>
-      <canvas id="phone" tabindex="0" aria-label="3D-model van je telefoon. Draai met slepen of de pijltjestoetsen."></canvas>
-      <svg id="lines" aria-hidden="true"></svg>
-      <div id="labels"></div>
-      <div id="swatches" role="radiogroup" aria-label="Kleur van de telefoon"></div>
-    </div>
-
-    <div class="seg" id="views" role="radiogroup" aria-label="Weergave">
-      <button role="radio" data-view="outside">Buitenkant</button>
-      <button role="radio" data-view="inside">Binnenin</button>
-      <button role="radio" data-view="heat">Warmtebeeld</button>
-    </div>
-  </section>
-
-  <div class="panel">
-    <section id="demo" hidden>
-      <p><b>Je ziet voorbeeldwaarden.</b> Een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel.</p>
-      <div class="chips" id="scenes" role="radiogroup" aria-label="Voorbeeldsituatie"></div>
-    </section>
-
-    <section>
-      <h2>Onderdelen</h2>
+<aside id="sheet" aria-label="Alle gegevens">
+  <button id="close-sheet" class="grip" aria-label="Gegevens sluiten"><i></i></button>
+  <div class="seg" id="tabs" role="tablist">
+    <button role="tab" id="tab-parts" aria-controls="page-parts">Onderdelen</button>
+    <button role="tab" id="tab-history" aria-controls="page-history">Verloop</button>
+    <button role="tab" id="tab-device" aria-controls="page-device">Toestel</button>
+  </div>
+  <div class="pages">
+    <section role="tabpanel" id="page-parts" aria-labelledby="tab-parts">
       <ul id="parts" class="parts"></ul>
     </section>
-
-    <section>
+    <section role="tabpanel" id="page-history" aria-labelledby="tab-history" hidden>
       <div class="row">
-        <h2>Verloop van de batterij</h2>
+        <h2>Batterij</h2>
         <div class="seg small" id="ranges" role="radiogroup" aria-label="Periode">
           <button role="radio" data-range="1">1 uur</button>
           <button role="radio" data-range="24">24 uur</button>
@@ -68,18 +68,15 @@
       <div class="chart" id="chart"></div>
       <details><summary>Toon als tabel</summary><div class="scroll"><table id="table"></table></div></details>
     </section>
-
-    <section>
-      <h2>Nu op je telefoon</h2>
+    <section role="tabpanel" id="page-device" aria-labelledby="tab-device" hidden>
       <dl class="facts" id="facts"></dl>
+      <div id="how"></div>
     </section>
-
-    <section id="how"></section>
   </div>
-</main>
+</aside>
 
 <dialog id="picker" aria-labelledby="picker-title">
-  <div class="sheet">
+  <div class="picker">
     <header>
       <h2 id="picker-title">Kies je telefoon</h2>
       <button id="close-picker" class="round" aria-label="Sluiten"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>

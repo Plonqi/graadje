@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { siApple, siGoogle, siSamsung, siOneplus, siXiaomi, siFairphone } from 'simple-icons';
-import { outline, sweep, slab, ring, disc, arc, canvasTexture } from './shapes.js';
+import { outline, sweep, slab, ring, disc, lensDisc, arc, canvasTexture } from './shapes.js';
+import { buildInsideS25, layoutS25 } from './inside-s25.js';
 
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
@@ -18,6 +19,7 @@ const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * 
 /** Rechthoeken per onderdeel in mm: { x, y, w, h } met het midden, y naar beneden vanaf de bovenrand. */
 export function layoutOf(ph) {
   const [W, H] = ph.size;
+  if (ph.inside) return { ...layoutS25(ph.inside, ph.lenses), display: { x: W / 2, y: H * 0.5, w: W - 5, h: H - 6 } };
   const L = ph.lenses;
   const cam = {
     x0: Math.min(...L.map((l) => l.x - l.r)), x1: Math.max(...L.map((l) => l.x + l.r)),
@@ -101,18 +103,18 @@ export function heatable(mat, shared, amount = 1) {
       .replace('#include <common>', '#include <common>\nuniform sampler2D uHeat; uniform float uInside; uniform float uOutside; uniform float uAmount; varying vec2 vHeat;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float hk = ${mat.userData.outside ? 'uOutside' : 'uInside'} * uAmount;
-        vec3 heat = texture2D(uHeat, clamp(vHeat, 0.01, 0.99)).rgb;
+        vec4 heatAt = texture2D(uHeat, clamp(vHeat, 0.01, 0.99));
+        vec3 heat = heatAt.rgb;
         float shade = dot(diffuseColor.rgb, vec3(0.33));
         ${mat.userData.outside ? `
         diffuseColor.rgb = mix(diffuseColor.rgb, heat * (0.62 + 0.5 * shade), hk * 0.9);
         metalnessFactor *= 1.0 - hk * 0.9;
         roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.4), hk);
         totalEmissiveRadiance = mix(totalEmissiveRadiance, heat * 0.34, hk);` : `
-        // Binnenin gloeit de warmte door de onderdelen; donker blijft donker, opdruk blijft leesbaar
-        float lit = smoothstep(0.0, 0.5, shade);
-        diffuseColor.rgb = mix(diffuseColor.rgb, heat * (0.2 + 1.1 * lit), hk * (0.5 + 0.35 * lit));
-        metalnessFactor *= 1.0 - hk * 0.55;
-        totalEmissiveRadiance += heat * (0.1 + 0.36 * lit) * hk;`}`);
+        // Binnenin zie je de echte kleuren. Alleen wat warm wordt, gaat gloeien (alpha = niveau)
+        float lit = smoothstep(0.0, 0.5, shade), glow = hk * smoothstep(0.62, 1.0, heatAt.a);
+        diffuseColor.rgb = mix(diffuseColor.rgb, heat * (0.25 + lit), glow * (0.3 + 0.35 * lit));
+        totalEmissiveRadiance += heat * (0.12 + 0.3 * lit) * glow;`}`);
   };
   mat.customProgramCacheKey = () => `heat-${mat.type}-${mat.userData.outside ? 'o' : 'i'}`;
   return mat;
@@ -159,6 +161,12 @@ function textures() {
     q.addColorStop(0, '#ffffff'); q.addColorStop(0.42, '#f1f1f1'); q.addColorStop(0.62, '#dcdcdc'); q.addColorStop(1, '#c4c4c4');
     g.fillStyle = q; g.fillRect(0, 0, w, h);
   });
+  // Sterker verloop voor donker, satijn glas: boven licht, onder diep
+  const sheenDeep = canvasTexture(64, 128, (g, w, h) => {
+    const q = g.createLinearGradient(w * 0.15, 0, w * 0.75, h);
+    q.addColorStop(0, '#ffffff'); q.addColorStop(0.3, '#dadada'); q.addColorStop(0.62, '#a6a6a8'); q.addColorStop(1, '#7c7c82');
+    g.fillStyle = q; g.fillRect(0, 0, w, h);
+  });
   const chip = (title, sub) => canvasTexture(256, 256, (g, s) => {
     g.fillStyle = '#17191d'; g.fillRect(0, 0, s, s);
     g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.strokeRect(14, 14, s - 28, s - 28);
@@ -171,13 +179,39 @@ function textures() {
     g.fillStyle = '#24262a'; g.fillRect(0, 0, w, h); g.fillStyle = '#08090a';
     for (let y = 6; y < h; y += 9) for (let x = 6 + ((y / 9) % 2 | 0) * 4; x < w; x += 9) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
   });
+  const soft = canvasTexture(128, 128, (g, s) => { const q = g.createRadialGradient(s / 2, s / 2, s * 0.27, s / 2, s / 2, s / 2); q.addColorStop(0, 'rgba(0,4,16,.34)'); q.addColorStop(0.3, 'rgba(0,4,16,.13)'); q.addColorStop(0.65, 'rgba(0,4,16,.035)'); q.addColorStop(1, 'rgba(0,4,16,0)'); g.fillStyle = q; g.fillRect(0, 0, s, s); });
   const lamp = canvasTexture(64, 64, (g, s) => {
     const q = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
-    q.addColorStop(0, '#fff6d8'); q.addColorStop(0.45, '#f7e3a4'); q.addColorStop(0.75, '#efeae0'); q.addColorStop(1, '#cfcac0');
+    q.addColorStop(0, '#fbeec6'); q.addColorStop(0.5, '#f1e4c8'); q.addColorStop(0.8, '#efe9dd'); q.addColorStop(1, '#d6d1c6');
     g.fillStyle = q; g.fillRect(0, 0, s, s);
     g.strokeStyle = 'rgba(160,140,90,.35)'; for (let r = 6; r < 32; r += 5) { g.beginPath(); g.arc(s / 2, s / 2, r, 0, 7); g.stroke(); }
   });
-  return (sharedTex = { lensTex, pcb, sheen, soc: chip('SoC', 'processor'), ram: chip('RAM', 'opslag'), rf: chip('5G', 'modem'), holes, lamp });
+  // Lensglas van de Galaxy S25: zwart glas, een tunneltje en klein gecoat glas in het midden
+  const eye = (tunnel, glassR, tilt) => canvasTexture(512, 512, (g, s) => {
+    const c = s / 2;
+    const circle = (r, fill, dx = 0, dy = 0) => { g.beginPath(); g.arc(c + dx * c, c + dy * c, r * c, 0, 7); g.fillStyle = fill; g.fill(); };
+    const line = (r, col, w) => { g.beginPath(); g.arc(c, c, r * c, 0, 7); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+    circle(1, '#070708'); line(0.985, 'rgba(255,255,255,.1)', 3);
+    const wall = g.createLinearGradient(c * (1 - tunnel), c * (1 - tunnel), c * (1 + tunnel), c * (1 + tunnel));
+    wall.addColorStop(0, '#060607'); wall.addColorStop(0.6, '#17181b'); wall.addColorStop(1, '#34363b');
+    circle(tunnel, wall); circle(tunnel * 0.9, '#0c0d0f', -0.012, -0.012); line(tunnel, 'rgba(255,255,255,.1)', 2);
+    for (let r = tunnel * 0.86; r > glassR * 1.1; r -= 0.028) line(r, 'rgba(150,156,170,.1)', 1.5);
+    circle(glassR * 1.12, '#030304');
+    const q = g.createRadialGradient(c * (1 - 0.1), c * (1 - 0.12), 2, c, c, c * glassR);
+    q.addColorStop(0, '#5d79e8'); q.addColorStop(0.32, '#2b2f86'); q.addColorStop(0.66, '#20143c'); q.addColorStop(1, '#08070d'); circle(glassR, q);
+    circle(glassR * 0.42, 'rgba(3,3,8,.85)'); line(glassR * 0.72, 'rgba(150,160,255,.22)', 3);
+    const glint = (x, y, rx, ry, a, col) => { g.save(); g.translate(c + x * c, c + y * c); g.rotate(a); g.beginPath(); g.ellipse(0, 0, rx * c, ry * c, 0, 0, 7); g.fillStyle = col; g.fill(); g.restore(); };
+    glint(-glassR * 0.42, -glassR * 0.48, glassR * 0.26, glassR * 0.16, tilt, 'rgba(226,240,255,.95)');
+    glint(glassR * 0.36, glassR * 0.44, glassR * 0.3, glassR * 0.13, tilt + 0.2, 'rgba(96,214,232,.7)');
+    glint(glassR * 0.1, glassR * 0.66, glassR * 0.16, glassR * 0.07, 0.1, 'rgba(214,150,255,.55)');
+  });
+  // Gedraaid metaal glanst in taartpunten
+  const lathe = canvasTexture(256, 256, (g, s) => {
+    const q = g.createConicGradient(-2.2, s / 2, s / 2);
+    [[0, '#fff'], [0.05, '#a9a9ab'], [0.2, '#55565a'], [0.4, '#46474b'], [0.5, '#dedee0'], [0.545, '#8b8b8e'], [0.7, '#5a5b5f'], [0.93, '#66676b'], [1, '#fff']].forEach(([o, c]) => q.addColorStop(o, c));
+    g.fillStyle = q; g.fillRect(0, 0, s, s);
+  });
+  return (sharedTex = { eyes: { wide: eye(0.62, 0.3, -0.6), main: eye(0.68, 0.33, -0.4), tele: eye(0.5, 0.27, -0.8) }, lathe, lensTex, pcb, sheen, sheenDeep, soc: chip('SoC', 'processor'), ram: chip('RAM', 'opslag'), rf: chip('5G', 'modem'), holes, lamp, soft });
 }
 
 function batteryTexture(w, h) {
@@ -194,9 +228,45 @@ function batteryTexture(w, h) {
   });
 }
 
+/** De S-vormige achtergrond waarmee de S25 uit de doos komt. Getekend in mm van het gewone model. */
+function s25Wall(g, width, height, clockAt) {
+  g.scale((12 * (width - 3)) / 67.5, (12 * (height - 3)) / 143.9);
+  const W = 70.5, H = 146.9; g.translate(-1.5, -1.5);
+  const lin = (x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, col]) => q.addColorStop(o, col)); return q; };
+  const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(0, 0, W, H); };
+  g.fillStyle = lin(0, 0, 0, H, [[0, '#dcd6e4'], [0.1, '#cdd0ee'], [0.24, '#a9bcf6'], [0.42, '#8ba8f7'], [0.62, '#7f9ff7'], [0.76, '#a3b3f6'], [0.85, '#dcdcf3'], [0.93, '#fbeee4'], [1, '#eadfe2']]); g.fillRect(0, 0, W, H);
+  glow(0, 74, 34, 'rgba(112,152,246,1)'); glow(3, 86, 24, 'rgba(110,151,245,1)'); glow(3, 86, 20, 'rgba(110,151,245,1)'); glow(6, 62, 24, 'rgba(118,157,247,.9)'); glow(W * 0.55, 4, 34, 'rgba(238,222,218,.95)'); glow(W * 0.5, 134, 40, 'rgba(255,241,226,.85)'); glow(W * 0.86, 62, 42, 'rgba(156,166,239,.95)'); glow(W, 102, 34, 'rgba(178,170,242,.6)');
+  // Buiten de grote cirkel iets lichter
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.moveTo(106.45, 73.6); g.arc(35.25, 73.6, 71.2, 0, Math.PI * 2, true); g.clip('evenodd'); g.fillStyle = 'rgba(255,255,255,.26)'; g.fillRect(0, 0, W, H); g.restore();
+  const [ax, ay, ar] = [35, 46.3, 20.3], [bx, by, br] = [35.4, 95.5, 25.6];
+  const joint = (first) => { // de S-lijn van cirkel naar cirkel
+    if (first) g.moveTo(ax + ar * Math.cos(Math.PI * 0.78), ay + ar * Math.sin(Math.PI * 0.78)); else g.lineTo(ax + ar * Math.cos(Math.PI * 0.78), ay + ar * Math.sin(Math.PI * 0.78));
+    g.bezierCurveTo(24.4, 64.4, 30.2, 66.8, 35.2, 68.4); g.bezierCurveTo(39.4, 69.6, 43.6, 70.4, bx + br * Math.cos(-Math.PI * 0.27), by + br * Math.sin(-Math.PI * 0.27));
+  };
+  // Bovenste cirkel
+  g.beginPath(); g.arc(ax, ay, ar, 0, 7); g.fillStyle = lin(0, 26, 0, 67, [[0, '#5b86e6'], [0.3, '#7c98ec'], [0.62, '#98a6ee'], [0.88, 'rgba(152,166,238,0)'], [1, 'rgba(152,166,238,0)']]); g.fill();
+  // Onderste helft van de S, loopt links over in de achtergrond
+  g.beginPath(); joint(true); g.arc(bx, by, br, -Math.PI * 0.27, Math.PI * 1.1); g.bezierCurveTo(8, 84.6, 4, 81, 0, 77.6); g.lineTo(0, 52);
+  g.bezierCurveTo(6, 54, 12, 56, ax + ar * Math.cos(Math.PI * 0.78), ay + ar * Math.sin(Math.PI * 0.78)); g.fillStyle = lin(0, 50, 0, 121, [[0, 'rgba(116,155,247,0)'], [0.06, 'rgba(116,155,247,.12)'], [0.26, '#739af6'], [0.62, '#6c93f4'], [1, '#5a82ea']]); g.fill();
+  glow(bx, by + 15, 15, 'rgba(150,170,214,.55)');
+  g.lineWidth = 0.22; g.strokeStyle = 'rgba(255,255,255,.55)';
+  g.strokeStyle = lin(ax + 6, 0, ax + 20, 0, [[0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,.12)']]); g.beginPath(); g.arc(ax, ay, ar, Math.PI * 0.78, Math.PI * 1.95); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)';
+  g.beginPath(); joint(true); g.arc(bx, by, br, -Math.PI * 0.27, Math.PI * 0.86); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(W, 57.4); g.bezierCurveTo(64, 53.4, 58, 51, 55, 49.8); g.moveTo(0, 77.6); g.bezierCurveTo(4, 81, 8, 84.6, 20, 88.6); g.stroke();
+  g.beginPath(); g.arc(35.25, 73.6, 71.2, 0, 7); g.stroke();
+  g.fillStyle = 'rgba(22,34,78,.86)'; g.translate(1.5, 1.5); clockAt(g, W - 3, 12.6, 20.6, 8.2);
+}
+
 function screenTexture(ph, color) {
   const [W, H] = ph.size;
   const k = 9;
+  const clockAt = (g, w, date, time, size) => {
+    const now = new Date();
+    g.textAlign = 'center';
+    g.font = `500 ${w * 0.05}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, date);
+    g.font = `600 ${size}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, time);
+  };
+  if (ph.wall === 's25') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g) => s25Wall(g, W, H, clockAt));
   return canvasTexture(Math.round((W - 3) * k), Math.round((H - 3) * k), (g, w, h) => {
     const tint = new THREE.Color(color.back), hsl = {}; tint.getHSL(hsl);
     const hue = hsl.s < 0.06 ? 0.55 : hsl.h, s = hsl.s < 0.06 ? 0.3 : Math.max(0.35, Math.min(0.7, hsl.s + 0.15));
@@ -212,12 +282,7 @@ function screenTexture(ph, color) {
       g.bezierCurveTo(w * 0.3, h * (y - 0.24), w * 0.62, h * (y + 0.05), w, h * (y - 0.15));
       g.lineTo(w, h); g.lineTo(0, h); g.fill();
     });
-    const now = new Date();
-    g.fillStyle = 'rgba(255,255,255,.95)'; g.textAlign = 'center';
-    g.font = `500 ${w * 0.052}px "Geist Variable", sans-serif`;
-    g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, h * 0.135);
-    g.font = `600 ${w * 0.25}px "Geist Variable", sans-serif`;
-    g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, h * 0.235);
+    g.fillStyle = 'rgba(255,255,255,.95)'; clockAt(g, w, h * 0.135, h * 0.235, w * 0.25);
     g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.roundRect(w * 0.32, h - 24, w * 0.36, 9, 5); g.fill();
   });
 }
@@ -273,48 +338,59 @@ export function buildPhone(ph, color, shared) {
   const gloss = ph.finish === 'gloss';
   const M = {
     frame: outside({ color: color.frame, metalness: 0.92, roughness: ph.polish ? 0.13 : 0.34 }),
-    back: outside({ color: color.back, map: tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
+    back: outside({ color: color.top ?? color.back, map: color.top ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
     island: outside({ color: color.back, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : 0.42, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: 0.3 }, 1, true),
     islandGloss: outside({ color: color.back, metalness: 0.05, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 }, 1, true),
     glass: outside({ color: '#07080a', metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }, 0.85, true),
-    antenna: outside({ color: V(color.frame).multiplyScalar(dark ? 1.7 : 0.72), metalness: 0.1, roughness: 0.55 }),
-    logo: outside({ color: dark ? V(color.back).lerp(V('#ffffff'), 0.42) : V(color.back).multiplyScalar(0.42), metalness: 0.65, roughness: 0.25 }, 0.8),
+    antenna: outside({ color: V(color.frame).multiplyScalar(ph.antennas ? (dark ? 1.15 : 0.82) : dark ? 1.7 : 0.72), metalness: ph.antennas ? 0.45 : 0.1, roughness: 0.55 }),
+    seam: outside({ color: V(color.back).multiplyScalar(0.22), metalness: 0.2, roughness: 0.6 }, 0.5),
+    lensSide: outside({ color: color.frame, metalness: 1, roughness: 0.16 }, 0.8),
+    lensTop: outside({ color: '#b4b5ba', map: tex.lathe, metalness: 0.72, roughness: 0.3 }, 0.5),
+    lensGap: outside({ color: '#08090b', metalness: 0.2, roughness: 0.6 }, 0.5),
+    logo: ph.logo?.mirror ? outside({ color: V(color.back).multiplyScalar(dark ? 0.9 : 0.66), metalness: 1, roughness: 0.14 }, 0.8) : outside({ color: dark ? V(color.back).lerp(V('#ffffff'), 0.42) : V(color.back).multiplyScalar(0.42), metalness: 0.65, roughness: 0.25 }, 0.8),
     black: outside({ color: '#0b0c0e', metalness: 0.2, roughness: 0.45 }, 0.7),
+    optic: (map) => new THREE.MeshPhysicalMaterial({ map, roughness: 0.3, specularIntensity: 0.3, clearcoat: 0.32, clearcoatRoughness: 0.02 }), // ontspiegeld
     lensRing: new THREE.MeshStandardMaterial({ color: color.frame, metalness: 1, roughness: 0.2 }),
     lensBlack: new THREE.MeshStandardMaterial({ color: '#4a4c52', metalness: 1, roughness: 0.22 }),
-    lens: new THREE.MeshPhysicalMaterial({ map: tex.lensTex, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01 }),
+    lens: new THREE.MeshPhysicalMaterial({ map: tex.lensTex, roughness: 0.22, metalness: 0, specularIntensity: 0.3, clearcoat: 0.32, clearcoatRoughness: 0.01 }),
     lamp: new THREE.MeshStandardMaterial({ map: tex.lamp, roughness: 0.4, emissive: '#fff1c8', emissiveIntensity: 0.12 }),
   };
 
   /* Frame */
   const pts = outline(W, H, ph.r, ph.n, 22);
-  const e = Math.min(ph.edge, T2 - 0.6), lip = 0.35;
+  const eF = Math.min(ph.edge, T2 - 0.6), e = Math.min(ph.edgeB ?? ph.edge, T2 - 0.6), lip = 0.35;
+  const profile = (o = 0) => [
+    arc(eF, -T2, 0, -T2 + eF, 7).map((_, i, a) => { const t = (i / (a.length - 1)) * (Math.PI / 2); return [eF * (1 - Math.sin(t)) - o, -T2 + eF * (1 - Math.cos(t))]; }),
+    [[-o, -T2 + eF], [-o, T2 - e]],
+    arc(-o, T2 - e, e - o, T2 + o, 7),
+  ];
   shell.add(new THREE.Mesh(sweep(pts, [
-    arc(e, -T2, 0, -T2 + e, 7).map((_, i, a) => { const t = (i / (a.length - 1)) * (Math.PI / 2); return [e * (1 - Math.sin(t)), -T2 + e * (1 - Math.cos(t))]; }),
-    [[0, -T2 + e], [0, T2 - e]],
-    arc(0, T2 - e, e, T2, 7),
+    ...profile(),
     [[e, T2], [e + 0.5, T2 - lip]],
     [[e + 0.5, T2 - lip], [1.9, T2 - lip]],
     [[1.9, T2 - lip], [1.9, -T2 + 1.6]],
   ]), M.frame));
+  if (ph.seam) exterior.add(new THREE.Mesh(sweep(pts, [[[e - 0.04, T2 + 0.012], [e + ph.seam + 0.3, T2 + 0.012]]]), M.seam));
 
-  // Antennelijnen: smalle stroken in het frame
-  const lineAt = (x, y, vertical) => {
-    const g = new THREE.BoxGeometry(vertical ? 1.1 : 0.12, vertical ? 0.12 : 1.1, T - e * 2 - 0.1);
-    add(shell, g, M.antenna, x, y, 0);
-  };
-  for (const s of [-1, 1]) {
-    lineAt(s * (W / 2 - 0.02), H / 2 - ph.r - 9, false); lineAt(s * (W / 2 - 0.02), -H / 2 + ph.r + 9, false);
-    lineAt(s * (W / 2 - ph.r - 5), H / 2 - 0.02, true); lineAt(s * (W / 2 - ph.r - 5), -H / 2 + 0.02, true);
-  }
+  // Antennelijnen: smalle stroken die het profiel van het frame volgen (maten vanaf de achterkant)
+  const ant = ph.antennas ?? { left: [ph.r + 9, H - ph.r - 9], right: [ph.r + 9, H - ph.r - 9], top: [ph.r + 5, W - ph.r - 5], bottom: [ph.r + 5, W - ph.r - 5] };
+  const half = ph.antennas ? 0.42 : 0.55;
+  const mark = (p, q, nx, ny) => shell.add(new THREE.Mesh(sweep([{ x: p[0], y: p[1], nx, ny }, { x: q[0], y: q[1], nx, ny }], profile(0.012), { from: 0, to: 0.5 }), M.antenna));
+  for (const y of ant.left) mark([-W / 2, Y(y - half)], [-W / 2, Y(y + half)], -1, 0);
+  for (const y of ant.right) mark([W / 2, Y(y + half)], [W / 2, Y(y - half)], 1, 0);
+  for (const x of ant.top) mark([X(x + half), H / 2], [X(x - half), H / 2], 0, 1);
+  for (const x of ant.bottom) mark([X(x - half), -H / 2], [X(x + half), -H / 2], 0, -1);
 
   // Knoppen. In phones.js gezien vanaf de voorkant, dus hier gespiegeld.
   for (const b of ph.buttons) {
     const s = b.side === 'right' ? -1 : 1;
     const up = b.flush ? 0.12 : 0.55;
-    const g = slab(Math.min(2.7, T - 2.6), b.len, 1.3, up + 0.3, { soft: 0.35, seg: 8 });
+    const w = b.w ?? Math.min(2.7, T - 2.6), dz = b.z ?? 0;
+    const rim = slab(w + 0.26, b.len + 0.26, w / 2 + 0.13, 0.02, { soft: 0.01, seg: 8 }); rim.rotateY((s * Math.PI) / 2);
+    add(shell, rim, M.seam, s * (W / 2 - 0.005), Y(b.y * H), dz);
+    const g = slab(w, b.len, w / 2, up + 0.3, { soft: 0.3, seg: 8 });
     g.rotateY((s * Math.PI) / 2);
-    add(shell, g, M.frame, s * (W / 2 - 0.3), Y(b.y * H), 0);
+    add(shell, g, M.frame, s * (W / 2 - 0.3), Y(b.y * H), dz);
     if (ph.keyIsland && b === ph.buttons[0]) {
       const k = slab(T - 2.2, 42, 2.6, 0.75, { soft: 0.7, seg: 8 }); k.rotateY((s * Math.PI) / 2);
       add(shell, k, M.frame, s * (W / 2 - 0.35), Y(H * 0.31), 0);
@@ -323,14 +399,26 @@ export function buildPhone(ph, color, shared) {
 
   // Onderkant: usb-c, luidspreker, microfoon, schroeven
   const bottom = (geo, mat, x) => { geo.rotateX(Math.PI / 2); add(shell, geo, mat, x, -H / 2 - 0.02, 0); };
-  bottom(slab(9.2, 3.1, 1.55, 0.06), M.black, 0);
-  bottom(slab(6.6, 0.8, 0.4, 0.1), M.frame, 0);
-  for (let i = 0; i < 6; i++) bottom(slab(1.3, 1.3, 0.65, 0.05), M.black, -W * 0.17 - i * 2.4);
-  for (let i = 0; i < (ph.brand === 'Apple' ? 4 : 1); i++) bottom(slab(1.3, 1.3, 0.65, 0.05), M.black, W * 0.17 + i * 2.4);
+  const usb = (x = 0) => { bottom(ring(4.6, 4.3, 0.05).scale(1, 0.36, 1), M.frame, x); bottom(slab(9, 3, 1.5, 0.06), M.black, x); bottom(slab(6.6, 0.8, 0.4, 0.1), M.frame, x); };
+  if (ph.ports) {
+    // Nagemeten: [soort, van, tot] in mm vanaf de linkerkant van de achterkant
+    for (const [kind, a, b = a] of ph.ports.bottom) {
+      const x = X((a + b) / 2), w = b - a;
+      if (kind === 'usb') usb(x);
+      if (kind === 'slot') { bottom(slab(w + 0.3, 1.6, 0.8, 0.03), M.antenna, x); bottom(slab(w, 1.3, 0.65, 0.06), M.black, x); }
+      if (kind === 'hole') bottom(disc(0.5, 0.04), M.black, x);
+      if (kind === 'sim') { const g = sweep(outline(w, 3, 1.5, 2, 10), [[[0, 0.03], [0.1, 0.03]]]); bottom(g, M.seam, x); bottom(disc(0.48, 0.05), M.black, X(b - 1.5)); }
+    }
+    for (const x of ph.ports.top) { const g = disc(0.45, 0.04); g.rotateX(-Math.PI / 2); add(shell, g, M.black, X(x), H / 2, 0); }
+  } else {
+    usb();
+    for (let i = 0; i < 6; i++) bottom(slab(1.3, 1.3, 0.65, 0.05), M.black, -W * 0.17 - i * 2.4);
+    for (let i = 0; i < (ph.brand === 'Apple' ? 4 : 1); i++) bottom(slab(1.3, 1.3, 0.65, 0.05), M.black, W * 0.17 + i * 2.4);
+  }
 
   /* Voorkant: glas, scherm, camera in het scherm */
   const front = new THREE.Group(); front.rotation.y = Math.PI; shell.add(front);
-  const fi = e + 0.02;
+  const fi = eF + 0.02;
   const fpts = outline(W, H, ph.r, ph.n, 22);
   front.add(new THREE.Mesh(sweep(fpts, [arc(fi, T2 - 0.25, fi + 0.55, T2 + 0.12, 5)], { cap: [fi + 0.55, T2 + 0.12] }), M.glass));
   const bz = Math.max(ph.bezel, fi + 0.6);
@@ -351,7 +439,7 @@ export function buildPhone(ph, color, shared) {
   add(front, slab(11, 0.5, 0.25, 0.03), M.black, 0, H / 2 - fi - 0.75, T2 + 0.12);
 
   /* Achterkant */
-  const bi = e + 0.04;
+  const bi = e + (ph.seam ?? 0.04);
   const backGeo = ph.unibody
     ? sweep(pts, [arc(bi - 0.05, B - 0.3, bi + 0.2, B, 5)], { cap: [bi + 0.2, B], w: W, h: H })
     : sweep(pts, [arc(bi, B - 0.3, bi + 0.6, B + 0.12, 6)], { cap: [bi + 0.6, B + 0.12], w: W, h: H });
@@ -385,12 +473,40 @@ export function buildPhone(ph, color, shared) {
     exterior.add(l);
   }
 
+  if (ph.marks) {
+    // CE-teken en afvalbak, zoals op Europese toestellen onder het logo
+    const t = canvasTexture(640, 280, (g) => {
+      const hollow = (draw, w) => { g.lineWidth = w; g.globalCompositeOperation = 'source-over'; g.stroke(draw); g.lineWidth = w - 7; g.globalCompositeOperation = 'destination-out'; g.stroke(draw); g.globalCompositeOperation = 'source-over'; };
+      g.strokeStyle = '#000';
+      const C = new Path2D(); C.arc(125, 128, 88, 0.95, 5.33); hollow(C, 32);
+      const E = new Path2D(); E.arc(318, 128, 88, 0.95, 5.33); E.moveTo(234, 128); E.lineTo(318, 128); hollow(E, 32);
+      g.lineWidth = 4; g.beginPath(); g.moveTo(462, 48); g.lineTo(478, 196); g.lineTo(560, 196); g.lineTo(580, 48); g.closePath(); g.moveTo(448, 48); g.lineTo(594, 48); g.moveTo(430, 14); g.lineTo(612, 208); g.moveTo(612, 14); g.lineTo(430, 208); g.rect(440, 226, 168, 34); g.moveTo(572, 196); g.arc(556, 196, 16, 0, 7); g.stroke();
+    });
+    const m = outside({ color: V(color.back).multiplyScalar(dark ? 0.35 : 0.5), alphaMap: null, map: t, transparent: true, roughness: 0.5 }); m.userData.seeThrough = true;
+    // De tekening is zwart met alpha; de kleur komt uit het materiaal
+    m.map = t; add(exterior, new THREE.PlaneGeometry(14.6, 6.4), m, 0.6, Y(ph.logo.y * H + 13.7), face + 0.02);
+  }
+
   /* Lenzen horen bij de camera's zelf en blijven dus staan als het glas eraf gaat */
   const optics = new THREE.Group(); shell.add(optics);
-  for (const l of ph.lenses) {
-    const z = B + l.up + 0.05, rise = l.up > 1.4 ? 0.9 : 1.35, x = X(l.x), y = Y(l.y);
+  for (const l of ph.lenses.filter((q) => q.ring === 'float')) {
+    // Galaxy S25: een losse metalen ring die net boven het glas zweeft, met een donker gedraaid bovenvlak
+    const x = X(l.x), y = Y(l.y), z = B + 0.12, gap = 0.5, h = 1.5, o = outline(l.r * 2, l.r * 2, l.r, 2, 24), wide = l.r * 0.242;
+    const at = (geo, mat) => add(exterior, geo, mat, x, y, z);
+    at(new THREE.CylinderGeometry(l.r - 0.62, l.r - 0.62, gap + 0.1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, gap / 2), M.lensGap);
+    at(sweep(o, [[[1.4, gap], [0.1, gap]], [[0.1, gap], [0, gap + 0.1]], [[0, gap + 0.1], [0, gap + h - 0.16]], arc(0, gap + h - 0.16, 0.16, gap + h, 4)]), M.lensSide);
+    at(sweep(o, [[[0.16, gap + h], [0.3, gap + h - 0.02]], [[0.3, gap + h - 0.02], [wide - 0.12, gap + h + 0.1]], arc(wide - 0.12, gap + h + 0.1, wide, gap + h - 0.02, 3).map(([d], i) => [d, gap + h + 0.1 - 0.04 * i]), [[wide, gap + h - 0.02], [wide, gap + h - 0.4]]], { w: l.r * 2, h: l.r * 2 }), M.lensTop);
+    at(lensDisc(l.r - wide + 0.02, gap + h - 0.12), M.optic(tex.eyes[l.eye] ?? tex.eyes.main));
+    // Zachte schaduw op het glas
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(l.r * 3.1, l.r * 3.1), new THREE.MeshBasicMaterial({ map: tex.soft, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); sh.material.userData.seeThrough = true;
+    sh.position.set(x + 0.6, y - 0.8, z + 0.02); sh.renderOrder = 1; exterior.add(sh);
+  }
+  for (const l of ph.lenses.filter((q) => q.ring !== 'float')) {
+    // Zonder eiland staat de ring op het achterglas zelf en loopt hij door tot onderaan
+    const alone = !ph.islands.length && l.up > 0, x = X(l.x), y = Y(l.y);
+    const z = alone ? B + 0.05 : B + l.up + 0.05, rise = alone ? l.up + 0.4 : l.up > 1.4 ? 0.9 : 1.35;
     add(optics, ring(l.r, l.r - (l.ring === 'black' ? 0.55 : 0.8), rise, 0.3), l.ring === 'black' ? M.lensBlack : M.lensRing, x, y, z);
-    add(optics, disc(l.r - 0.5), M.lens, x, y, z + rise - 0.3);
+    add(optics, lensDisc(l.r - 0.5), l.eye ? M.optic(tex.eyes[l.eye]) : M.lens, x, y, z + rise - 0.3);
     add(internals, slab(l.r * 2.05, l.r * 2.05, 1.6, 1, { soft: 0.3 }), inside({ color: '#2b2e34', metalness: 0.7, roughness: 0.4 }), x, y, -T2 + 2.4).scale.z = T - 2.6;
     add(internals, new THREE.CylinderGeometry(l.r * 0.96, l.r * 0.96, l.up + 0.6, 40).rotateX(Math.PI / 2), M.lensBlack, x, y, B - 0.3 + l.up / 2);
   }
@@ -398,7 +514,8 @@ export function buildPhone(ph, color, shared) {
     const z = B + (d.up || 0) + 0.2;
     const mat = d.kind === 'flash' ? M.lamp : d.kind === 'lidar' ? M.lens : M.black;
     add(exterior, disc(d.r), mat, X(d.x), Y(d.y), z);
-    if (d.r > 1) add(exterior, ring(d.r + 0.22, d.r - 0.05, 0.12, 0.05), M.frame, X(d.x), Y(d.y), z - 0.05);
+    if (d.up && !ph.islands.length) add(exterior, ring(d.r + 0.12, d.r - 0.4, d.up + 0.35, 0.2), ph.lenses.some((l) => l.ring === 'black') ? M.lensBlack : M.lensRing, X(d.x), Y(d.y), B + 0.05);
+    else if (d.r > 1) add(exterior, ring(d.r + 0.22, d.r - 0.05, 0.12, 0.05), M.frame, X(d.x), Y(d.y), z - 0.05);
   }
 
   /* ---------- Binnenwerk ---------- */
@@ -415,6 +532,9 @@ export function buildPhone(ph, color, shared) {
     flex: inside({ color: '#c4722f', roughness: 0.45, metalness: 0.2 }, 0.8),
     smd: inside({ color: '#8a8175', metalness: 0.4, roughness: 0.5 }),
   };
+  if (ph.inside) buildInsideS25({ kind: ph.inside, lenses: ph.lenses, W, H, T, group: internals, inside, tray: (mat, z) => internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
+  else generic();
+  function generic() {
   internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z0] }), I.tray));
 
   const put = (r, t, mat, { z = z0, rad = 1, soft = 0.25, n = 2 } = {}) => add(internals, slab(r.w, r.h, rad, t, { soft, n }), mat, X(r.x), Y(r.y), z);
@@ -491,6 +611,8 @@ export function buildPhone(ph, color, shared) {
     if (!hits(x, y, 1.2)) add(internals, disc(0.95), I.can, X(x), Y(y), zp + 0.75);
   }
 
+  }
+
   /* Ankerpunten voor de labels en vlakken om op te tikken */
   const anchors = {}, targets = [];
   const tapMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -510,11 +632,11 @@ export function buildPhone(ph, color, shared) {
   return {
     root, shell, exterior, internals, lay, anchors, targets, screen, size: { W, H, T },
     dispose() {
-      const keep = new Set(Object.values(sharedTex));
+      const keep = new Set([...Object.values(sharedTex), ...Object.values(sharedTex.eyes)]);
       root.traverse((o) => {
         if (!o.isMesh) return;
         if (!o.userData.keepGeo) o.geometry.dispose();
-        if (o.material.map && !keep.has(o.material.map)) o.material.map.dispose();
+        if (o.material.map && !keep.has(o.material.map) && !o.material.map.userData.keep) o.material.map.dispose();
         o.material.dispose();
         if (o.isInstancedMesh) o.dispose();
       });

@@ -12,9 +12,9 @@ const HOME = { yaw: -0.34, pitch: 0.1 };
 const GX = 48, GY = 96;
 
 export class Stage {
-  constructor(canvas, { onFrame, onPick, reducedMotion = false } = {}) {
+  constructor(canvas, { onFrame, onPick, onSlow, reducedMotion = false } = {}) {
     this.canvas = canvas;
-    this.onFrame = onFrame; this.onPick = onPick; this.calm = reducedMotion;
+    this.onFrame = onFrame; this.onPick = onPick; this.onSlow = onSlow; this.slow = 0; this.settled = Infinity; this.calm = reducedMotion;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.02;
@@ -63,7 +63,7 @@ export class Stage {
 
   setPhone(ph, color, { keepPose = true } = {}) {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.dispose(); this.marker = null; }
-    this.phone = buildPhone(ph, color, this.shared);
+    this.phone = buildPhone(ph, color, this.shared); this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size;
     this.shared.uSize.value.set(W, H);
@@ -132,7 +132,7 @@ export class Stage {
         sum += level * w; tot += w;
       }
       const c = rampRgb(sum / tot), k = (j * GX + i) * 4;
-      d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2];
+      d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = clamp(sum / tot) * 255;
     }
     this.heatTex.needsUpdate = true;
   }
@@ -153,17 +153,19 @@ export class Stage {
   }
 
   controls() {
-    const el = this.canvas; let last = null, moved = 0;
-    el.addEventListener('pointerdown', (e) => { last = [e.clientX, e.clientY]; moved = 0; el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointermove', (e) => {
-      if (!last) return;
+    // Luister op het hele podium, zodat slepen ook werkt als je op een druppel begint
+    const el = this.canvas, box = el.parentElement; let last = null, moved = 0, finger = null;
+    box.addEventListener('pointerdown', (e) => { if (last) return; last = [e.clientX, e.clientY]; moved = 0; finger = e.pointerId; });
+    box.addEventListener('pointermove', (e) => {
+      if (!last || e.pointerId !== finger) return;
+      if (moved >= 7 && !box.hasPointerCapture(finger)) box.setPointerCapture(finger); // vanaf nu is het geen tik meer
       const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
       this.to.yaw += dx * 0.0095;
       this.to.pitch = clamp(this.to.pitch + dy * 0.005, -0.6, 0.6);
       this.kick();
     });
-    const up = (e) => { if (last && moved < 7 && e.type === 'pointerup') this.pick(e); last = null; };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    const up = (e) => { if (e.pointerId !== finger) return; if (last && moved < 7 && e.type === 'pointerup' && e.target === el) this.pick(e); last = null; };
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('pointerleave', up);
     el.addEventListener('keydown', (e) => {
       const k = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
       if (!k) return;
@@ -189,19 +191,28 @@ export class Stage {
     this.camera.aspect = w / h;
     const { W, H } = this.phone?.size || { W: 74, H: 158 };
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
-    const room = this.labelRoom ?? 0; // ruimte links en rechts voor de labels, in pixels
-    const wide = Math.max(0.3, (w - room * 2) / w);
-    this.dist = Math.max((H * 1.09) / 2 / half, (W * 1.12) / 2 / half / this.camera.aspect / wide) + 8;
-    this.camera.position.set(0, 0, this.dist); this.camera.updateProjectionMatrix();
+    // Het vrije vlak tussen de balken; de telefoon staat daar in het midden
+    const m = this.margin ?? { top: 0, bottom: 0, left: 0, right: 0 };
+    const high = Math.max(0.2, (h - m.top - m.bottom) / h), broad = Math.max(0.2, (w - m.left - m.right) / w);
+    this.dist = Math.max((H * 1.045) / 2 / half / high, (W * 1.16) / 2 / half / this.camera.aspect / broad) + 8;
+    this.camera.position.set(0, 0, this.dist);
+    this.camera.setViewOffset(w, h, (m.right - m.left) / 2, (m.bottom - m.top) / 2, w, h);
+    this.camera.updateProjectionMatrix();
     this.kick(true);
   }
+  /** Hoogte van de telefoon op het scherm in px. */
+  scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.dist)) * h; }
 
   kick(now = false) {
     if (now) { this.draw(); }
     if (this.raf) return;
     let t0 = performance.now();
     const step = (t) => {
-      const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+      const gone = t - t0, dt = Math.min(0.05, gone / 1000); t0 = t;
+      // Haalt het toestel ongeveer een seconde lang geen 25 beelden per seconde, meld dat dan één keer.
+      // De eerste seconden na het bouwen tellen niet mee.
+      if (t > this.settled) this.slow = gone > 40 && gone < 400 ? this.slow + gone : Math.max(0, this.slow - 20);
+      if (this.slow > 900 && this.onSlow) { this.onSlow(); this.onSlow = null; }
       const busy = this.tick(dt); this.draw();
       this.raf = busy ? requestAnimationFrame(step) : 0;
     };
@@ -237,7 +248,7 @@ export class Stage {
     for (const m of this.fadeMats) {
       const clear = alpha < 0.995 || !!m.userData.seeThrough;
       if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
-      m.opacity = alpha; m.depthWrite = !clear || alpha > 0.5;
+      m.opacity = alpha; m.depthWrite = !m.polygonOffset && (!clear || alpha > 0.5);
     }
     p.internals.visible = open > 0.002;
     this.shared.uInside.value = clamp(open * 1.6 - 0.6);
@@ -249,13 +260,12 @@ export class Stage {
     this.onFrame?.();
   }
 
-  /** Schermpositie van een onderdeel, voor de labels. */
-  where(id, side = 0) {
-    const part = this.phone?.anchors[id]; if (!part) return null;
-    const a = { ...part, ...part.tip };
-    // Wijs de rand van het onderdeel aan, zodat de stip de opdruk niet bedekt
-    const v = new THREE.Vector3(a.x + side * Math.max(0, a.w / 2 - 0.6), a.y, a.z);
-    if (id === 'display') { const back = Math.cos(this.now.yaw) > 0; v.set(back ? this.phone.size.W / 2 - 1 : -side * (this.phone.size.W / 2 - 3), -this.phone.size.H * 0.04, -this.phone.size.T / 2); }
+  /** Schermpositie van een onderdeel, voor de druppels. */
+  where(id) {
+    const a = this.phone?.anchors[id]; if (!a) return null;
+    const v = new THREE.Vector3(a.x, a.y, a.z), { W, H, T } = this.phone.size;
+    // Het scherm zit aan de andere kant: van achteren wijst de druppel naar de rand
+    if (id === 'display') v.set(Math.cos(this.now.yaw) > 0 ? W / 2 : 0, Math.cos(this.now.yaw) > 0 ? -H * 0.06 : 0, -T / 2);
     v.applyMatrix4(this.phone.root.matrixWorld).project(this.camera);
     const box = this.canvas.parentElement;
     return { x: (v.x * 0.5 + 0.5) * box.clientWidth, y: (0.5 - v.y * 0.5) * box.clientHeight };

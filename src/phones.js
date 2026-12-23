@@ -25,26 +25,50 @@ const base = {
 const samsungLogo = { icon: 'samsung', w: 19, y: 0.86 };
 
 /* ---------- Samsung ---------- */
-const sTrio = (up, r = 6.4) => [lens(12.6, 13.4, r, up), lens(12.6, 29.2, r, up), lens(12.6, 45, r, up)];
-const sUltra = (up) => [
-  lens(13.6, 14.6, 7.3, up), lens(13.6, 33, 7.3, up), lens(13.6, 51.4, 7.3, up),
-  lens(30.6, 42.4, 4.3, 0),
-];
-const sUltraDots = [dot(30.6, 17.5, 1.7, 'sensor'), dot(30.6, 27, 2.3)];
-
+// Nagemeten op persfoto's en demontagefoto's; zie README
 const s25 = {
-  ...base, brand: 'Samsung', size: [70.5, 146.9, 7.2], r: 9.6, logo: samsungLogo,
-  lenses: sTrio(0), dots: [dot(26, 21.3, 2.3)],
+  ...base, brand: 'Samsung', size: [70.5, 146.9, 7.2], r: 9, n: 2, edge: 0.6, edgeB: 0.95, seam: 0.17, bezel: 2.2,
+  logo: { icon: 'samsung', w: 24, y: 0.7895, mirror: true }, marks: true, wall: 's25', inside: 's25',
+  lenses: [['wide', 12.45], ['main', 28.55], ['tele', 44.6]].map(([eye, y]) => ({ ...lens(12.55, y, 7.28, 0, 'float'), eye })),
+  dots: [dot(26.7, 20.6, 2.25)], hole: { kind: 'punch', r: 1.75, y: 5.7 },
+  buttons: [{ side: 'right', y: 0.25, len: 20.3, w: 2.54, z: -0.25 }, { side: 'right', y: 0.4203, len: 11.3, w: 2.54, z: -0.25 }],
+  antennas: { left: [12.6, 134.3], right: [12.6, 134.3], top: [44.4], bottom: [10, 60.6] },
+  ports: { bottom: [['slot', 13.4, 24], ['usb', 35.25], ['hole', 42], ['sim', 44.7, 59.2]], top: [20, 23.1] },
+};
+const s25p = {
+  ...s25, size: [75.8, 158.4, 7.3], inside: 's25plus', logo: { icon: 'samsung', w: 23.7, y: 0.804, mirror: true },
+  lenses: [['wide', 13.1], ['main', 30], ['tele', 47]].map(([eye, y]) => ({ ...lens(13.05, y, 7.65, 0, 'float'), eye })),
+  dots: [dot(27.8, 21.4, 2.25)],
+  buttons: [{ side: 'right', y: 0.2424, len: 20.2, w: 2.54, z: -0.25 }, { side: 'right', y: 0.3997, len: 11.2, w: 2.54, z: -0.25 }],
+  antennas: { left: [12.9, 145.3], right: [12.9, 145.3], top: [47], bottom: [12.7, 63.1] },
+  ports: { bottom: [['slot', 16, 26.6], ['usb', 37.9], ['hole', 44.7], ['sim', 47.4, 61.9]], top: [21.6, 24.7] },
 };
 const s26 = {
-  ...s25, size: [71.7, 149.6, 7.2], r: 10.4,
+  ...base, brand: 'Samsung', logo: samsungLogo, size: [71.7, 149.6, 7.2], r: 10.4,
   islands: [{ x: 12.9, y: 29.4, w: 18, h: 50.4, r: 9, up: 1.1, mat: 'body' }],
   lenses: [lens(12.9, 13.4, 6.4, 1.1), lens(12.9, 29.4, 6.4, 1.1), lens(12.9, 45.4, 6.4, 1.1)],
   dots: [dot(27, 21.3, 2.3)],
 };
+const eyes = (x, r, up, ring, ...ys) => ys.map((y, i) => ({ ...lens(x, y, r, up, ring), eye: ['wide', 'main', 'tele'][i] }));
+const keys = (vol, len1, power, len2) => [{ side: 'right', y: vol, len: len1, w: 2.5, z: -0.2 }, { side: 'right', y: power, len: len2, w: 2.5, z: -0.2 }];
+const s24 = {
+  ...s25, size: [70.6, 147, 7.6], wall: null, inside: null, marks: false, seam: 0,
+  lenses: eyes(12.5, 6.83, 1.5, 'metal', 12.7, 28.6, 44.8), dots: [dot(26.2, 20.7, 2.2)], hole: { kind: 'punch', r: 1.7, y: 5.8 },
+  buttons: keys(0.249, 19.2, 0.42, 10.6), antennas: { left: [12.7, 134.3], right: [12.7, 134.3], top: [44.4], bottom: [12.5, 60.9] },
+};
 const s25u = {
-  ...base, brand: 'Samsung', size: [77.6, 162.8, 8.2], r: 8.4, logo: samsungLogo, bezel: 1.4,
-  lenses: sUltra(0), dots: sUltraDots,
+  ...base, brand: 'Samsung', size: [77.6, 162.8, 8.2], r: 7.2, n: 2, bezel: 2, edge: 0.6, edgeB: 0.95,
+  logo: { icon: 'samsung', w: 23.6, y: 0.8097, mirror: true }, hole: { kind: 'punch', r: 1.7, y: 6 },
+  lenses: [...eyes(14.2, 8.2, 0, 'float', 14.3, 32.6, 50.8), { ...lens(30.9, 32.4, 4.9, 1.1, 'black'), eye: 'tele' }],
+  dots: [dot(30.9, 14.3, 4.9, 'sensor', 1.1), dot(30.9, 23.4, 1.65)],
+  buttons: keys(0.256, 20.6, 0.4145, 11.3), antennas: { left: [14.2, 148.5], right: [14.2, 148.5], top: [48], bottom: [12.3, 64] },
+};
+const s24u = {
+  ...s25u, size: [79, 162.3, 8.6], r: 2.2, edge: 1.3, edgeB: 1.3, bezel: 3.2,
+  logo: { icon: 'samsung', w: 23.8, y: 0.809, mirror: true }, hole: { kind: 'punch', r: 1.7, y: 6.2 },
+  lenses: [...eyes(14.9, 7.8, 1.5, 'metal', 13.9, 32.1, 50.4), { ...lens(31.7, 32.1, 4.75, 1.1), eye: 'tele' }],
+  dots: [dot(31.7, 13.9, 4.75, 'sensor', 1.1), dot(31.7, 23.1, 2)],
+  buttons: keys(0.255, 20.3, 0.413, 10.8), antennas: { left: [13.9, 148.5], right: [13.9, 148.5], top: [48], bottom: [13.8, 62] },
 };
 const a5 = {
   ...base, brand: 'Samsung', logo: samsungLogo, wireless: false, bezel: 2.2, r: 10, finish: 'gloss',
@@ -182,8 +206,8 @@ const S26C = [
   c('Black', '#25262a', '#3a3b40'), c('White', '#eceeed', '#d9dbdb'),
 ];
 const S25C = [
-  c('Icyblue', '#c3d3e2', '#c9d6e2'), c('Navy', '#2f3a52', '#46516a'),
-  c('Mint', '#cfe3d8', '#d3e2d9'), c('Silver Shadow', '#c7c8c9', '#cfd0d1'),
+  c('Navy', '#2b4377', '#41598f', { top: '#3d5b98' }), c('Icyblue', '#cdd6e6', '#cdd7e8'), c('Mint', '#d2e4d8', '#d3e3da'), c('Silver Shadow', '#a2a3a7', '#b9babe', { top: '#c6c7cb' }),
+  c('Pinkgold', '#ead8ca', '#ecd6c4'), c('Coralred', '#f4767b', '#ee747a'), c('Blueblack', '#333743', '#434854', { top: '#464b59' }),
 ];
 const PIX = {
   obsidian: c('Obsidian', '#2b2d30', '#3a3c40'),
@@ -194,7 +218,7 @@ const p = (id, name, spec, more) => ({ ...spec, id, name, ...more });
 
 export const PHONES = [
   p('s26-ultra', 'Galaxy S26 Ultra', s25u, {
-    codes: ['SM-S948'], size: [78.1, 163.6, 7.9], r: 10.6, colors: S26C,
+    codes: ['SM-S948'], size: [78.1, 163.6, 7.9], r: 10.6, n: 2.3, colors: S26C,
     islands: [{ x: 13.8, y: 33, w: 20.4, h: 57.2, r: 10.2, up: 1.3, mat: 'body' }],
     lenses: [lens(13.8, 14.6, 7.3, 1.3), lens(13.8, 33, 7.3, 1.3), lens(13.8, 51.4, 7.3, 1.3), lens(31.4, 42.4, 4.3)],
     dots: [dot(31.4, 17.5, 1.7, 'sensor'), dot(31.4, 27, 2.3)],
@@ -204,33 +228,34 @@ export const PHONES = [
   p('s25-ultra', 'Galaxy S25 Ultra', s25u, {
     codes: ['SM-S938'],
     colors: [
-      c('Titanium Silverblue', '#a9b6c4', '#bcc6d0'), c('Titanium Black', '#2d2e31', '#47484b'),
+      c('Titanium Silverblue', '#8f97ad', '#c3cad8', { top: '#d6dcec' }), c('Titanium Black', '#2d2e31', '#47484b'),
       c('Titanium Gray', '#a19e99', '#b3afa8'), c('Titanium Whitesilver', '#dfe1e2', '#d3d5d6'),
     ],
   }),
-  p('s25-plus', 'Galaxy S25+', s25, { codes: ['SM-S936'], size: [75.8, 158.4, 7.3], colors: S25C }),
+  p('s25-plus', 'Galaxy S25+', s25p, { codes: ['SM-S936'], colors: S25C }),
   p('s25', 'Galaxy S25', s25, { codes: ['SM-S931'], colors: S25C }),
-  p('s24-ultra', 'Galaxy S24 Ultra', s25u, {
-    codes: ['SM-S928'], size: [79, 162.3, 8.6], r: 3.6, edge: 1.3,
+  p('s24-ultra', 'Galaxy S24 Ultra', s24u, {
+    codes: ['SM-S928'],
     colors: [
       c('Titanium Gray', '#98958f', '#aaa59c'), c('Titanium Black', '#36373a', '#4c4d50'),
       c('Titanium Violet', '#5d5870', '#7b768b'), c('Titanium Yellow', '#e4d9b4', '#d3c7a2'),
     ],
   }),
-  p('s24-plus', 'Galaxy S24+', s25, {
-    codes: ['SM-S926'], size: [75.9, 158.5, 7.7],
+  p('s24-plus', 'Galaxy S24+', s24, {
+    codes: ['SM-S926'], size: [75.9, 158.5, 7.7], logo: s25p.logo, dots: s25p.dots, antennas: s25p.antennas, ports: s25p.ports,
+    lenses: eyes(13.05, 7.1, 1.5, 'metal', 13.1, 30, 47), buttons: keys(0.2424, 20.2, 0.3997, 11.2),
     colors: [c('Cobalt Violet', '#57536c', '#6f6b83'), c('Onyx Black', '#2c2d30', '#43444a'), c('Marble Gray', '#c9cacb', '#cfd0d1'), c('Amber Yellow', '#f0dfae', '#e3d3a5')],
   }),
-  p('s24', 'Galaxy S24', s25, {
-    codes: ['SM-S921'], size: [70.6, 147, 7.6],
+  p('s24', 'Galaxy S24', s24, {
+    codes: ['SM-S921'],
     colors: [c('Cobalt Violet', '#57536c', '#6f6b83'), c('Onyx Black', '#2c2d30', '#43444a'), c('Marble Gray', '#c9cacb', '#cfd0d1'), c('Amber Yellow', '#f0dfae', '#e3d3a5')],
   }),
-  p('s23-ultra', 'Galaxy S23 Ultra', s25u, {
-    codes: ['SM-S918'], size: [78.1, 163.4, 8.9], r: 3.6, edge: 2.4, polish: true,
+  p('s23-ultra', 'Galaxy S23 Ultra', s24u, {
+    codes: ['SM-S918'], size: [78.1, 163.4, 8.9], r: 2.4, edge: 2.4, edgeB: 2.4, polish: true,
     colors: [c('Phantom Black', '#2a2b2c', '#3c3d3e'), c('Cream', '#ece4d8', '#d9cdbb'), c('Green', '#4d5a50', '#6b776d'), c('Lavender', '#dcd2dc', '#d9ced9')],
   }),
-  p('s23', 'Galaxy S23', s25, {
-    codes: ['SM-S911'], kin: { 'SM-S916': 'Galaxy S23+' }, size: [70.9, 146.3, 7.6], edge: 1.9, polish: true,
+  p('s23', 'Galaxy S23', s24, {
+    codes: ['SM-S911'], kin: { 'SM-S916': 'Galaxy S23+' }, size: [70.9, 146.3, 7.6], edge: 1.9, edgeB: 1.9, polish: true,
     colors: [c('Phantom Black', '#2a2b2c', '#3c3d3e'), c('Cream', '#ece4d8', '#d9cdbb'), c('Green', '#4d5a50', '#6b776d'), c('Lavender', '#dcd2dc', '#d9ced9')],
   }),
   p('a56', 'Galaxy A56', a5, {

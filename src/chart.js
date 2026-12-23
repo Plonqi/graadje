@@ -44,7 +44,7 @@ export function drawChart(box, rows, hours, limits) {
 
   let grid = '';
   for (let v = lo; v <= hi; v += hi - lo > 20 ? 10 : 5) grid += `<line class="grid" x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v) + 4.5}">${v}°</text>`;
-  for (const [v, name] of limits) if (v > lo && v < hi) grid += `<line class="limit" x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${w - R}" y="${y(v) - 5}" text-anchor="end">${name}</text>`;
+  for (const [v, name] of limits) if (v > lo && v < hi) grid += `<line class="limit" x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L + 4}" y="${y(v) - 5}">${name}</text>`;
 
   const ticks = [];
   if (hours === 168) { const m = new Date(from * 1000); m.setHours(12, 0, 0, 0); for (; m / 1000 < to; m.setDate(m.getDate() + 1)) if (m / 1000 > from) ticks.push([m / 1000, day(m / 1000)]); }

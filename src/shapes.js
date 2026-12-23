@@ -94,6 +94,12 @@ export function ring(rOut, rIn, t, soft = 0.25) {
   return sweep(pts, [[[0, 0], [0, t - s]], arc(0, t - s, s, t, 5), [[s, t], [d - s * 0.5, t]], [[d - s * 0.5, t], [d, t - s * 0.5], [d, 0]]]);
 }
 
+/** Schijf van lensglas: plat van vorm, maar hij spiegelt alsof hij licht bol staat. */
+export function lensDisc(r, z = 0) {
+  const g = new THREE.RingGeometry(0, r, 48, 8), p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.set((p.getX(i) / r) * 0.5, (p.getY(i) / r) * 0.5, 1).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  return g.translate(0, 0, z);
+}
 export const disc = (r, z = 0) => new THREE.CircleGeometry(r, 48).translate(0, 0, z);
 
 export function canvasTexture(w, h, draw, { srgb = true } = {}) {

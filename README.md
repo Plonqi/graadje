@@ -4,12 +4,21 @@
 
 Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel.
 
-- **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker met hun temperatuur.
-- **Warmtebeeld**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
+- **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
+- **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. De app meet elk kwartier door als hij dicht is.
 
 De app herkent je toestel vanzelf. Er zitten 40 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+
+## Hoe echt zijn de modellen?
+
+| Toestel | Buitenkant | Binnenwerk |
+|---|---|---|
+| Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
+| Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
+| Galaxy S25 Ultra, S24, S24 Ultra | nagemeten op productfoto's | bij benadering |
+| Alle andere | officiële maten, details bij benadering | bij benadering |
 
 ## Wat is gemeten en wat is geschat?
 
@@ -48,13 +57,15 @@ npm run thumbs    # nieuwe foto's voor de modelkiezer, na een wijziging aan een 
 
 ## Een toestel toevoegen
 
-Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de camera's en de code die Android meldt (`Build.MODEL`). Het 3D-model, het binnenwerk en de labels volgen daaruit.
+Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de camera's en de code die Android meldt (`Build.MODEL`). Het 3D-model, het binnenwerk en de labels volgen daaruit. Zet daarna de foto voor de modelkiezer klaar met `npm run thumbs`.
 
 | Bestand | Wat |
 |---|---|
 | `src/phones.js` | alle toestellen en de herkenning |
 | `src/phone3d.js` | bouwt een toestel in 3D |
 | `src/heat.js` | grenzen per onderdeel, sensoren lezen, schatten |
+| `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
+| `src/glass.js` | het vloeibare glas van de knoppen en labels |
 | `src/stage.js` | licht, draaien, warmtebeeld |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
