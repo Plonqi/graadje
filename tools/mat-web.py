@@ -1,10 +1,10 @@
-"""Maakt van de doorgerekende PNG's van mat.py de foto's in web/mat/.
+"""Maakt van de doorgerekende PNG's van mat.py de foto's in src/mat/.
    gebruik: python tools/mat-web.py <map met staand.png, liggend.png, staal.png, nylon.png>"""
 import sys, pathlib
 import numpy as np
 from PIL import Image
 
-src, out = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).parent.parent / 'web' / 'mat'
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).parent.parent / 'src' / 'mat'
 out.mkdir(parents=True, exist_ok=True)
 for name in ('staand', 'liggend'):
     if not (src / f'{name}.png').exists(): continue

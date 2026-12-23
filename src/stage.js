@@ -7,25 +7,29 @@ import * as THREE from 'three';
 import { buildPhone } from './phone3d.js';
 import { outline, sweep, canvasTexture } from './shapes.js';
 import { rampRgb, clamp } from './heat.js';
+import { GlassLayer } from './glass.js';
 
 const HOME = { yaw: -0.22, pitch: 0.08 };
 const GX = 48, GY = 96;
 
 export class Stage {
-  constructor(canvas, { onFrame, onPick, onSlow, reducedMotion = false, ground = false } = {}) {
+  constructor(canvas, { onFrame, onPick, reducedMotion = false, ground = false, glass = false } = {}) {
     this.canvas = canvas;
-    this.onFrame = onFrame; this.onPick = onPick; this.onSlow = onSlow; this.slow = 0; this.settled = Infinity; this.calm = reducedMotion;
+    this.onFrame = onFrame; this.onPick = onPick; this.slow = 0; this.sharp = 2.5; this.until = 0; this.settled = Infinity; this.calm = reducedMotion;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.02;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(20, 1, 50, 2000);
     this.scene.environment = this.studio(ground);
+    // Android kan de 3D-weergave in de achtergrond weggooien; het studiolicht moet daarna opnieuw berekend worden
+    canvas.addEventListener('webglcontextrestored', () => { this.scene.environment = this.studio(ground); this.kick(true); });
     const key = new THREE.DirectionalLight('#fffaf2', 1.5); key.position.set(-120, 160, 260);
     const rim = new THREE.DirectionalLight('#e4efff', 0.7); rim.position.set(180, 40, 120);
     this.scene.add(key, rim);
     this.pivot = new THREE.Group(); this.scene.add(this.pivot);
     if (ground) this.shade();
+    this.glass = glass ? new GlassLayer(this.renderer, reducedMotion) : null;
 
     const data = new Uint8Array(GX * GY * 4).fill(255);
     this.heatTex = new THREE.DataTexture(data, GX, GY, THREE.RGBAFormat);
@@ -207,7 +211,7 @@ export class Stage {
   resize() {
     const box = this.canvas.parentElement; const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.sharp));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     const { W, H } = this.phone?.size || { W: 74, H: 158 };
@@ -224,18 +228,22 @@ export class Stage {
   /** Hoogte van de telefoon op het scherm in px. */
   scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.dist)) * h; }
 
-  kick(now = false) {
-    if (now) { this.draw(); }
+  /** De telefoon is veranderd: opnieuw tekenen tot alles stilstaat. */
+  kick(now = false) { this.fresh = true; if (now) this.draw(); this.run(); }
+  /** Alleen het glas beweegt: blijf zo lang (in ms) meetekenen, met de telefoon zoals hij er al stond. */
+  wake(ms) { if (!this.glass) return; this.until = Math.max(this.until, performance.now() + ms); this.run(); }
+  run() {
     if (this.raf) return;
     let t0 = performance.now();
     const step = (t) => {
       const gone = t - t0, dt = Math.min(0.05, gone / 1000); t0 = t;
-      // Haalt het toestel ongeveer een seconde lang geen 25 beelden per seconde, meld dat dan één keer.
-      // De eerste seconden na het bouwen tellen niet mee.
+      // Haalt het toestel ongeveer een seconde lang geen 25 beelden per seconde, teken dan iets minder
+      // scherp. De eerste seconden na het bouwen tellen niet mee.
       if (t > this.settled) this.slow = gone > 40 && gone < 400 ? this.slow + gone : Math.max(0, this.slow - 20);
-      if (this.slow > 900 && this.onSlow) { this.onSlow(); this.onSlow = null; }
-      const busy = this.tick(dt); this.draw();
-      this.raf = busy ? requestAnimationFrame(step) : 0;
+      if (this.slow > 900 && this.sharp > 1.25) { this.sharp = Math.max(1.25, Math.min(this.sharp, window.devicePixelRatio || 1) * 0.75); this.slow = 0; this.settled = t + 1500; this.resize(); }
+      const busy = this.tick(dt); this.fresh ||= busy;
+      const gliding = this.draw();
+      this.raf = busy || gliding || t < this.until ? requestAnimationFrame(step) : 0;
     };
     this.raf = requestAnimationFrame(step);
   }
@@ -259,7 +267,12 @@ export class Stage {
   }
 
   draw() {
-    const p = this.phone; if (!p) return;
+    const box = this.canvas.parentElement, still = this.glass && !this.fresh && this.glass.restore();
+    if (!still) { this.fresh = false; if (this.phone) this.drawPhone(); else this.renderer.clear(); this.glass?.capture(); this.onFrame?.(); }
+    return this.glass?.draw(box.clientWidth, box.clientHeight);
+  }
+  drawPhone() {
+    const p = this.phone;
     const { yaw, pitch, open, heat } = this.now;
     this.pivot.rotation.set(pitch, yaw, 0);
     // Het achterglas komt los, tilt op en verdwijnt
@@ -279,7 +292,6 @@ export class Stage {
     this.scene.updateMatrixWorld(true);
     this.shared.uToPhone.value.copy(p.root.matrixWorld).invert();
     this.renderer.render(this.scene, this.camera);
-    this.onFrame?.();
   }
 
   /** Schermpositie van een onderdeel, voor de druppels. */

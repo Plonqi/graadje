@@ -54,7 +54,7 @@ npm run build     # bundelt en kopieert naar de Android-app
 npm run thumbs    # nieuwe foto's voor de modelkiezer, na een wijziging aan een toestel
 ```
 
-De foto's van de reparatiemat staan klaar in `web/mat/`. Wil je de mat veranderen, dan reken je ze opnieuw door met Blender; hoe dat gaat staat bovenin `tools/mat.py`.
+De foto's van de reparatiemat staan klaar in `src/mat/`. Wil je de mat veranderen, dan reken je ze opnieuw door met Blender; hoe dat gaat staat bovenin `tools/mat.py`.
 
 `web/index.html` in een browser openen kan ook; dan zie je voorbeeldwaarden.
 
@@ -72,7 +72,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/mat.js` | legt de reparatiemat en het gereedschap achter de telefoon |
 | `tools/mat.py` | rekent de foto's van de mat door met Blender |
-| `src/glass.js` | het vloeibare glas van de knoppen en labels |
+| `src/glass.js` | het vloeibare glas van knoppen, labels en menu's: breekt het beeld van mat en telefoon, in elke browser |
 | `src/stage.js` | licht, draaien, warmtebeeld |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |

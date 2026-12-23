@@ -8,7 +8,7 @@ await mkdir(`${root}/web/fonts`, { recursive: true });
 await cp(`${root}/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2`, `${root}/web/fonts/geist.woff2`);
 await build({
   entryPoints: [`${root}/src/main.js`], outfile: `${root}/web/app.js`,
-  bundle: true, minify: true, format: 'iife', target: ['chrome80', 'safari15'], charset: 'utf8', legalComments: 'eof',
+  bundle: true, minify: true, format: 'iife', target: ['chrome80', 'safari15'], loader: { '.webp': 'dataurl' }, charset: 'utf8', legalComments: 'eof',
 });
 const assets = `${root}/android/app/src/main/assets`;
 await rm(assets, { recursive: true, force: true });

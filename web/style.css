@@ -21,7 +21,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 [hidden] { display: none !important; }
 
 /* ---------- Vloeibaar glas ----------
-   glass.js voegt de breking langs de rand toe; dit is het lichaam, de glansrand en de schaduw. */
+   Met .liquid op de body tekent glass.js het glas in de 3D-weergave, en staat hier alleen de schaduw.
+   Zonder 3D is dit matglas de terugval. */
 .glass {
   --body: 255 255 255;
   position: relative; isolation: isolate;
@@ -37,6 +38,15 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   background: conic-gradient(from 305deg, #fff 0deg, rgb(255 255 255 / .95) 40deg, rgb(255 255 255 / .1) 95deg, rgb(255 255 255 / .25) 150deg, #fff 190deg, rgb(255 255 255 / .9) 225deg, rgb(255 255 255 / .12) 280deg, #fff 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
+
+.liquid .glass {
+  --soft: #1f2b42; --line: rgb(10 26 56 / .16); --fill: rgb(10 26 56 / .07);
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 1px 3px rgb(0 32 72 / .3), 0 12px 26px -8px rgb(0 32 72 / .5);
+}
+.liquid .glass::before { display: none; }
+.liquid .glass .glass { box-shadow: 0 2px 9px -2px rgb(0 32 72 / .32); }
+.liquid .glass#tabs { box-shadow: none; }
 
 /* ---------- Podium ---------- */
 #stage { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(160deg, #34abef, #1c93d8); }
@@ -54,7 +64,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 /* Temperatuur op het onderdeel zelf */
 .drop { position: absolute !important; left: 0; top: 0; min-height: 44px; padding: 5px 13px 6px; border-radius: 22px; text-align: center; line-height: 1.12; white-space: nowrap; will-change: transform; touch-action: none; }
 .drop b { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 17px; font-weight: 650; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
-.drop b i { width: 8px; height: 8px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .9); flex: none; }
+.drop b i { width: 8px; height: 8px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .95), 0 0 0 2.2px rgb(10 26 56 / .3); flex: none; }
 .drop span { display: block; font-size: 12px; font-weight: 500; }
 .drop small { display: none; font-size: 13px; font-weight: 500; margin-top: 3px; }
 .drop.on { padding: 9px 18px 10px; border-radius: 27px; z-index: 5; }
@@ -87,6 +97,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 #views [aria-checked=true] { color: var(--ink); }
 /* De druppel die onder de gekozen weergave schuift */
 .lens { position: absolute; z-index: 1; left: 4px; top: 4px; width: calc((100% - 8px) / 3); height: calc(100% - 8px); border-radius: 28px; background: linear-gradient(170deg, rgb(255 255 255 / .96), rgb(255 255 255 / .62)); box-shadow: 0 0 0 .5px rgb(16 28 56 / .12), 0 3px 10px rgb(16 28 56 / .16), inset 0 1px 1px #fff, inset 0 -5px 8px -5px rgb(16 28 56 / .12); transform: translateX(calc(var(--at, 0) * 100%)); transition: transform .5s var(--spring); }
+.liquid .lens { background: none; }
 .lens.go { animation: squash .5s; }
 @keyframes squash { 35% { scale: 1.14 .86; } 70% { scale: .97 1.05; } }
 #colors { display: flex; border-radius: 26px; padding: 4px 6px; }
@@ -102,12 +113,16 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .demo svg { position: absolute; z-index: 3; right: 14px; top: 24px; pointer-events: none; }
 
 /* ---------- Gegevens ---------- */
-#sheet { position: fixed !important; z-index: 20; inset: auto 8px calc(var(--bottom) + 8px); height: min(72dvh, 640px); border-radius: 34px; display: flex; flex-direction: column; transform: translateY(calc(100% + 40px)); visibility: hidden; transition: transform .5s cubic-bezier(.2, .9, .25, 1), visibility 0s .5s; background: linear-gradient(180deg, rgb(255 255 255 / .72), rgb(255 255 255 / .84) 30%); }
+#sheet { position: fixed !important; z-index: 20; inset: auto 8px calc(var(--bottom) + 8px); height: min(72dvh, 640px); border-radius: 34px; display: flex; flex-direction: column; transform: translateY(calc(100% + 40px)); visibility: hidden; transition: transform .5s cubic-bezier(.2, .9, .25, 1), visibility 0s .5s; }
+#sheet, #picker { background: linear-gradient(180deg, rgb(255 255 255 / .72), rgb(255 255 255 / .84) 30%); }
+.liquid #sheet, .liquid #picker { background: none; }
 .sheet-open #sheet { transform: none; visibility: visible; transition-delay: 0s; }
 .sheet-open #dock { visibility: hidden; opacity: 0; transition: opacity .2s; }
 .sheet-open #drops, .sheet-open #lines { opacity: 0; visibility: hidden; }
-#drops, #lines { transition: opacity .25s, visibility .25s; }
+#top, #drops, #lines { transition: opacity .25s, visibility .25s; }
 #sheet > * { position: relative; z-index: 3; }
+/* Met de modelkiezer open ligt er niets anders tussen het glas en de werktafel */
+.picking #top, .picking #dock, .picking #drops, .picking #lines, .picking #sheet { opacity: 0 !important; visibility: hidden !important; }
 .grip { height: 32px; width: 120px; margin: 0 auto; display: grid; place-items: center; flex: none; touch-action: none; }
 .grip i { width: 38px; height: 5px; border-radius: 3px; background: rgb(16 28 56 / .28); }
 .pages { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 4px 20px 28px; }
@@ -115,6 +130,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--fill); border-radius: 23px; padding: 3px; margin: 0 16px 12px; flex: none; }
 .seg button { height: 40px; border-radius: 20px; font-weight: 550; font-size: 15px; color: var(--soft); white-space: nowrap; }
 .seg [aria-checked=true], .seg [aria-selected=true] { color: var(--ink); background: #fff; box-shadow: 0 0 0 .5px rgb(16 28 56 / .1), 0 2px 7px rgb(16 28 56 / .13); }
+.liquid #tabs [aria-selected=true] { background: none; box-shadow: none; }
+.liquid .seg.small [aria-checked=true] { background: rgb(255 255 255 / .62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), 0 2px 7px rgb(0 32 72 / .16); }
 .seg.small { margin: 0; } .seg.small button { padding: 0 11px; font-size: 14px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 
@@ -161,17 +178,20 @@ th { color: var(--soft); }
 .code button { height: 44px; padding: 0 16px; border-radius: 15px; background: var(--ink); color: #fff; font-weight: 550; font-size: 15px; flex: none; }
 
 /* ---------- Telefoon kiezen ---------- */
-dialog { border: 0; padding: 0; margin: auto; background: rgb(255 255 255 / .86); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); color: var(--ink); width: 100%; max-width: 760px; height: 100%; max-height: 100%; }
-dialog::backdrop { background: rgb(200 208 222 / .35); }
-.picker { padding: calc(var(--top) + 8px) 20px calc(32px + var(--bottom)); min-height: 100%; }
+#picker { position: fixed; border: 0; padding: 0; margin: calc(var(--top) + 8px) auto auto; color: var(--ink); width: calc(100% - 16px); max-width: 760px; height: calc(100% - var(--top) - var(--bottom) - 16px); max-height: none; border-radius: 34px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; transition: opacity .25s, translate .5s cubic-bezier(.2, .9, .25, 1); }
+#picker::backdrop { background: none; }
+@starting-style { #picker[open] { opacity: 0; translate: 0 36px; } }
+.picker { padding: 8px 18px 28px; min-height: 100%; }
 .picker > header { display: flex; justify-content: space-between; align-items: center; min-height: 56px; margin-right: -12px; }
 #search { width: 100%; height: 50px; border-radius: 25px; border: 0; background: var(--fill); padding: 0 20px; font-size: 16px; margin: 4px 0 8px; appearance: none; }
 #search::placeholder { color: var(--soft); opacity: 1; }
 #phones h3 { font-size: 16px; font-weight: 600; margin: 22px 0 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
 .grid button { background: #fff; box-shadow: 0 0 0 .5px rgb(16 28 56 / .12), 0 4px 14px -4px rgb(16 28 56 / .12); border-radius: 24px; padding: 14px 6px 12px; display: grid; gap: 8px; justify-items: center; align-content: start; font-size: 14px; line-height: 1.25; font-weight: 500; text-align: center; }
+.liquid .grid button, .liquid .mine { background: linear-gradient(155deg, rgb(255 255 255 / .58), rgb(255 255 255 / .3)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), inset 1px 1.5px 1px rgb(255 255 255 / .9), inset -1px -1px 1px rgb(255 255 255 / .55), 0 6px 16px -8px rgb(0 32 72 / .4); }
+.liquid #search { background: rgb(255 255 255 / .42); box-shadow: inset 0 1px 3px rgb(0 32 72 / .18), inset 0 0 0 1px rgb(255 255 255 / .5); }
 .grid img { width: 100%; height: 148px; object-fit: contain; }
-.grid [aria-pressed=true], .mine[aria-pressed=true] { box-shadow: 0 0 0 2.5px var(--ink); }
+.grid [aria-pressed=true], .mine[aria-pressed=true], .liquid .grid [aria-pressed=true], .liquid .mine[aria-pressed=true] { box-shadow: 0 0 0 2.5px var(--ink); }
 .mine { display: flex; width: 100%; align-items: center; gap: 14px; background: #fff; box-shadow: 0 0 0 .5px rgb(16 28 56 / .12), 0 4px 14px -4px rgb(16 28 56 / .12); border-radius: 24px; padding: 10px 18px; text-align: left; margin-top: 8px; }
 .mine img { width: 48px; height: 74px; object-fit: contain; }
 .mine b { display: block; font-weight: 600; } .mine small { font-size: 14px; color: var(--soft); }
@@ -189,7 +209,7 @@ dialog::backdrop { background: rgb(200 208 222 / .35); }
   .sheet-open #dock, .sheet-open #drops, .sheet-open #lines { visibility: visible; opacity: 1; }
   .pages { padding-inline: 24px; } .seg { margin-inline: 20px; }
   .drop { padding: 6px 15px 7px; } .drop b { font-size: 19px; } .drop span { font-size: 13px; }
-  dialog { height: min(860px, 92vh); border-radius: 36px; }
+  #picker { height: min(860px, 92vh); margin: auto; inset: 0; border-radius: 36px; }
 }
 @media (max-width: 430px) { .is-demo .name b { font-size: 19px; } .is-demo #top { gap: 6px; } }
 /* Liggende telefoon */
@@ -200,8 +220,5 @@ dialog::backdrop { background: rgb(200 208 222 / .35); }
   #sheet { inset: 8px 8px 8px auto; width: min(380px, 50vw); height: auto; }
 }
 @media (max-width: 350px) { .drop { padding-inline: 10px; } .drop b { font-size: 15px; } }
-/* Te zwaar voor dit toestel: melkglas zonder breking (zie main.js) */
-.plain .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: linear-gradient(160deg, rgb(255 255 255 / .9), rgb(255 255 255 / .8)); }
-.plain #sheet { background: rgb(255 255 255 / .97); }
-@media (prefers-reduced-transparency: reduce) { .glass, #sheet, dialog { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { .glass, #sheet, #picker { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

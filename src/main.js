@@ -3,7 +3,7 @@ import { PHONES, DEFAULT_ID, phoneById, detectPhone } from './phones.js';
 import { PARTS, partById, readParts, hottest, rampCss, fmt, loadOf, STATES } from './heat.js';
 import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
-import { glass } from './glass.js';
+import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,7 +40,7 @@ function current() {
 let stage = null, parts = null, selected = null;
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
-  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, onFrame: placeDrops, onSlow: () => document.body.classList.add('plain'), onPick: (id) => pick(id === selected ? null : id) });
+  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: placeDrops, onPick: (id) => pick(id === selected ? null : id) });
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
   $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));
@@ -49,21 +49,25 @@ try {
 /* Glazen druppels met de temperatuur, op het onderdeel zelf */
 const drops = {};
 for (const p of PARTS) {
-  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.classList.add('off');
   g.innerHTML = '<path class="under"/><path/><circle r="4.2"/>';
   $('lines').append(g);
   const value = document.createTextNode('–'), state = el('small');
   const b = el('button', { className: 'drop off', onclick: () => pick(selected === p.id ? null : p.id) }, el('b', {}, el('i'), value), el('span', { textContent: p.name }), state);
   $('drops').append(b);
-  glass(b, { bezel: 15, bend: 15, blur: 2.2 });
+  glass(b, { bezel: 17, bend: 26, blur: 2.4, milk: 0.46, light: 0.5 });
   drops[p.id] = { g, lines: g.querySelectorAll('path'), dot: g.lastChild, b, value, state };
 }
-glass($('views'), { bezel: 22, bend: 26, blur: 2.6 });
-glass($('open-sheet'), { bezel: 22, bend: 26, blur: 2.6 });
-glass($('open-picker'), { bezel: 18, bend: 20, blur: 2 });
-glass($('flip'), { bezel: 18, bend: 20, blur: 2 });
-glass($('colors'), { bezel: 18, bend: 20, blur: 2.6 });
-glass($('sheet'), { bezel: 26, bend: 34, blur: 16 });
+glass($('views'), { bezel: 27, bend: 46, blur: 1.8 });
+glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0.62, gleam: 1.25 });
+glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
+glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
+glass($('flip'), { bezel: 21, bend: 36, blur: 1.8 });
+glass($('colors'), { bezel: 22, bend: 36, blur: 1.8 });
+glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
+glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
+glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
+glass($('picker'), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
 
 // Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
 const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
@@ -126,7 +130,8 @@ function frame() {
   laid = key; cancelAnimationFrame(laying);
   laying = requestAnimationFrame(() => {
     const size = stage?.scale() ?? h - 220, ph = stage?.phone?.size ?? { W: 72, H: 150 };
-    paintMat($('mat'), w, h, { top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key).catch(() => {}); // zonder foto blijft de effen blauwe mat staan
+    paintMat($('mat'), w, h, { top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key)
+      .then(() => { stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft de effen blauwe mat staan
   });
 }
 let laid = '', laying = 0;
@@ -197,7 +202,7 @@ function pick(id) {
     if (id && id !== 'display' && !stage.facingBack()) stage.face('back');
     stage.select(id); flipLabel();
   }
-  show(); placeDrops();
+  show(); placeDrops(); stage?.wake(60);
 }
 
 const THERMAL = ['Geen beperking', 'Licht afgeremd', 'Matig afgeremd', 'Sterk afgeremd', 'Kritiek', 'Noodstand', 'Schakelt uit'];
@@ -272,7 +277,8 @@ function listPhones() {
   if (!out.length) out.push(el('p', { className: 'none' }, 'Niets gevonden. ', el('button', { textContent: 'Gebruik de standaardtelefoon', style: 'text-decoration:underline;min-height:44px', onclick: () => choose(DEFAULT_ID) })));
   $('phones').replaceChildren(...out);
 }
-$('open-picker').onclick = () => { $('search').value = ''; listPhones(); dlg.showModal(); dlg.scrollTop = 0; };
+$('open-picker').onclick = () => { $('search').value = ''; listPhones(); document.body.classList.add('picking'); dlg.showModal(); dlg.scrollTop = 0; };
+dlg.addEventListener('close', () => document.body.classList.remove('picking'));
 $('close-picker').onclick = () => dlg.close();
 dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
 $('search').oninput = listPhones;
@@ -327,8 +333,14 @@ if (!source.live) {
   const pill = el('div', { className: 'demo' }, el('label', {}, el('span', { textContent: 'Voorbeeld' }), list));
   pill.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>');
   const side = el('div', { className: 'tools' }); $('flip').replaceWith(side);
-  glass(pill, { bezel: 14, bend: 16, blur: 2 });
+  glass(pill, { bezel: 21, bend: 36, blur: 1.8 });
   side.append(pill, flipButton);
+}
+
+if (stage?.glass) {
+  // Het glas tekent mee in de 3D-weergave. Valt die weg, dan neemt matglas uit style.css het over.
+  const on = (v) => document.body.classList.toggle('liquid', v); on(true); watchGlass((ms) => stage.wake(ms));
+  $('phone').addEventListener('webglcontextlost', () => on(false)); $('phone').addEventListener('webglcontextrestored', () => { on(true); stage.kick(); });
 }
 
 /* ---------- Meten ---------- */
@@ -337,7 +349,7 @@ function update() {
   const s = source.sample();
   parts = readParts(s);
   if (parts && stage) stage.setHeat(parts);
-  show(); showFacts(s); showHow(s); placeDrops();
+  show(); showFacts(s); showHow(s); placeDrops(); stage?.wake(60);
 }
 function run() {
   clearInterval(timer);

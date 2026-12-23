@@ -6,7 +6,7 @@
    python tools/mat.py liggend /tmp/mat/liggend.png 1.6 56
    python tools/mat.py staal   /tmp/mat/staal.png   3   64
    python tools/mat.py nylon   /tmp/mat/nylon.png   3   64
-   python tools/mat-web.py /tmp/mat      (maakt er de foto's in web/mat/ van)
+   python tools/mat-web.py /tmp/mat      (maakt er de foto's in src/mat/ van)
 
    De laatste twee getallen zijn de schaal en het aantal lichtstralen per pixel.
    Maten in px op een scherm van 390 breed; 10 px = 1 eenheid in Blender.

@@ -3,9 +3,16 @@
  *
  * De mat en het gereedschap zijn 3D-modellen die vooraf zijn doorgerekend (zie
  * tools/mat.py). Hier leggen we die foto's passend op het scherm. Dat gebeurt één
- * keer per schermmaat, dus daarna kost de achtergrond niets meer.
+ * keer per schermmaat, dus daarna kost de achtergrond niets meer. De foto's zitten
+ * in app.js zelf: van losse bestanden mag een app geen kopie maken voor het glas.
  */
-const file = (name) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `mat/${name}.webp`; });
+import staand from './mat/staand.webp';
+import liggend from './mat/liggend.webp';
+import staal from './mat/staal.webp';
+import nylon from './mat/nylon.webp';
+
+const PHOTOS = { staand, liggend, staal, nylon };
+const file = (name) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = PHOTOS[name]; });
 const cache = {}, photo = (name) => (cache[name] ??= file(name));
 
 // Staande mat, in px bij 390 breed: de richel met gaatjes, de onderrand en de steek van het raster
@@ -35,7 +42,7 @@ function finish(g, w, h, dpr) {
  */
 export async function paintMat(cv, w, h, { top, foot, phone }, current = () => true) {
   const tall = w < 640 && h > w * 1.25;
-  const [mat, staal, nylon] = await Promise.all([photo(tall ? 'staand' : 'liggend'), photo('staal'), photo('nylon')]);
+  const [mat, steel, spudger] = await Promise.all([photo(tall ? 'staand' : 'liggend'), photo('staal'), photo('nylon')]);
   if (!current()) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 3); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const g = cv.getContext('2d'); g.scale(dpr, dpr); g.imageSmoothingQuality = 'high';
@@ -57,13 +64,13 @@ export async function paintMat(cv, w, h, { top, foot, phone }, current = () => t
     finish(g, w, h, dpr);
     // Links van de telefoon het gereedschap
     const x = 36.5 * k, room = (foot - top) / k - 40, two = room > 540, a = two ? room * 0.53 : Math.min(room - 20, 380);
-    lay(g, staal, TOOL.staal, x, top + (30 + a / 2) * k, a * k, 0.012);
-    if (two) lay(g, nylon, TOOL.nylon, x - 1, top + (30 + a + 14 + (room - a - 30) / 2) * k, (room - a - 30) * k, -0.014);
+    lay(g, steel, TOOL.staal, x, top + (30 + a / 2) * k, a * k, 0.012);
+    if (two) lay(g, spudger, TOOL.nylon, x - 1, top + (30 + a + 14 + (room - a - 30) / 2) * k, (room - a - 30) * k, -0.014);
     return;
   }
   // Breed scherm: schuif de mat zo dat de telefoon in het kader ligt
   const s = Math.max(phone.h / WIDE.phone, phone.x / WIDE.x, (w - phone.x) / (WIDE.w - WIDE.x), phone.y / WIDE.y, (h - phone.y) / (WIDE.h - WIDE.y));
   g.drawImage(mat, phone.x - WIDE.x * s, phone.y - WIDE.y * s, WIDE.w * s, WIDE.h * s); finish(g, w, h, dpr);
   const left = Math.max(0, phone.x - (WIDE.x - 62) * s), gap = phone.x - phone.w / 2 - left;
-  if (gap > 60 * s) { const len = Math.min(400 * s, phone.h * 0.78); lay(g, staal, TOOL.staal, left + gap * 0.66, phone.y - phone.h * 0.03, len, 0.07); if (gap > 120 * s) lay(g, nylon, TOOL.nylon, left + gap * 0.3, phone.y + phone.h * 0.02, len * 0.9, 0.13); }
+  if (gap > 60 * s) { const len = Math.min(400 * s, phone.h * 0.78); lay(g, steel, TOOL.staal, left + gap * 0.66, phone.y - phone.h * 0.03, len, 0.07); if (gap > 120 * s) lay(g, spudger, TOOL.nylon, left + gap * 0.3, phone.y + phone.h * 0.02, len * 0.9, 0.13); }
 }
