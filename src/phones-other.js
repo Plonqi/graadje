@@ -76,7 +76,7 @@ export function otherPhones({ base, c, p }) {
       ],
     }),
     p('fairphone-6', 'Fairphone (Gen. 6)', fairphone, {
-      names: ['Fairphone (Gen. 6)', 'FP6'], size: [73.3, 156.5, 9.6], r: 9.8, edge: 0.7, edgeB: 0.8, deck: 'fair6', plastic: true, view: { x0: 2.75, y0: 4.4, x1: 70.55, y1: 152.3, r: 7.2 }, hole: { kind: 'punch', r: 1.3, y: 8.8 }, slit: 23,
+      names: ['Fairphone (Gen. 6)', 'FP6'], size: [73.3, 156.5, 9.6], r: 9.8, edge: 0.7, edgeB: 0.8, deck: 'fair6', plastic: true, inside: 'fairphone6', view: { x0: 2.75, y0: 4.4, x1: 70.55, y1: 152.3, r: 7.2 }, hole: { kind: 'punch', r: 1.3, y: 8.8 }, slit: 23,
       lenses: [at(15.1, 15.35), at(15.1, 32.4)],
       buttons: [key(156.5, 'right', 61.5, 77.8, { flush: true, w: 3.3 }), key(156.5, 'left', 62.1, 73.8, { w: 2.7 }), key(156.5, 'left', 77.2, 88.8, { w: 2.7 }), key(156.5, 'right', 32, 48.1, { tint: '#ece84c', w: 2.4, up: 1.2 })],
       antennas: { left: [], right: [], top: [], bottom: [], half: 0.4 },
