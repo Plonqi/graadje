@@ -4,6 +4,12 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 
 **[Download de nieuwste versie](https://github.com/Plonqi/graadje/releases/latest)** voor Android 8 en nieuwer.
 
+| Binnenin | Warmte | Buitenkant | Verloop | Instellingen |
+| --- | --- | --- | --- | --- |
+| ![De binnenkant van een Galaxy S25 met de temperatuur op elk onderdeel](docs/binnenin.webp) | ![De warmte verdeeld over de achterkant van de telefoon](docs/warmte.webp) | ![De achterkant van de telefoon, met de kleuren om uit te kiezen](docs/buitenkant.webp) | ![Grafiek van de batterijtemperatuur in de laatste 24 uur](docs/verloop.webp) | ![Het instellingenmenu met de hittewaarschuwing en de widgets](docs/instellingen.webp) |
+
+De temperaturen op deze beelden zijn voorbeelden.
+
 - **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
