@@ -85,6 +85,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/mat.js` | legt de reparatiemat en het gereedschap achter de telefoon |
 | `tools/mat.py` | rekent de foto's van de mat door met Blender |
+| `tools/logo.py`, `tools/logo-app.py` | rekent het logo door met Blender, en maakt er de iconen van |
 | `src/glass.js` | het vloeibare glas van knoppen, labels en menu's: breekt het beeld van mat en telefoon, in elke browser |
 | `src/stage.js` | licht, draaien, warmtebeeld |
 | `src/settings.js` | het instellingenmenu |

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Gemaakt met tools/logo.py en tools/logo-app.py -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/icon_ground" />
-    <foreground android:drawable="@drawable/ic_front" />
+    <background android:drawable="@mipmap/ic_mat" />
+    <foreground android:drawable="@mipmap/ic_glas" />
     <monochrome android:drawable="@drawable/ic_mono" />
 </adaptive-icon>

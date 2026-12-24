@@ -145,6 +145,36 @@ public class WidgetTest {
         m.bindAppWidgetIdIfAllowed(id, info.provider);
     }
 
+    /** Zoals een telefoon het logo toont: heel, in één kleur, en als melding. */
+    @Test
+    public void logo() throws Exception {
+        android.graphics.drawable.AdaptiveIconDrawable icon = (android.graphics.drawable.AdaptiveIconDrawable) context.getDrawable(R.mipmap.ic_launcher);
+        Bitmap all = Bitmap.createBitmap(1300, 460, Bitmap.Config.ARGB_8888);
+        Canvas g = new Canvas(all);
+        g.drawColor(0xffeceef2);
+        int[] sizes = {400, 192, 144, 96, 72};
+        for (int i = 0, x = 20; i < sizes.length; x += sizes[i++] + 20) {
+            icon.setBounds(x, 20, x + sizes[i], 20 + sizes[i]);
+            icon.draw(g);
+        }
+        assertEquals("midden van de telefoon is wit of warm", 255, all.getPixel(20 + 180, 20 + 290) >>> 24);
+        assertTrue("de mat is blauw", (all.getPixel(20 + 60, 20 + 200) & 0xff) > 190);
+        for (int i = 0; i < 2; i++) {
+            android.graphics.drawable.Drawable d = context.getDrawable(i == 0 ? R.drawable.ic_mono : R.drawable.ic_melding).mutate();
+            d.setTint(0xff0b1220);
+            int size = i == 0 ? 330 : 96;
+            d.setBounds(480 + i * 330, i == 0 ? 170 : 240, 480 + i * 330 + size, (i == 0 ? 170 : 240) + size);
+            d.draw(g);
+            d.setBounds(960 + i * 60, 260, 960 + i * 60 + 48, 308);
+            d.draw(g);
+        }
+        String dir = System.getenv("GRAADJE_BEELD");
+        if (dir == null) return;
+        try (FileOutputStream out = new FileOutputStream(new File(dir, "logo.png"))) {
+            all.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
     /** Alleen om zelf te bekijken: GRAADJE_BEELD=/een/map gradle testDebugUnitTest */
     @Test
     public void tekenVoorbeeld() throws Exception {
