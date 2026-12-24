@@ -7,6 +7,8 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Locale;
 
 /** Bewaart de batterijtemperatuur van de afgelopen dagen in één klein tekstbestand. */
@@ -50,6 +52,18 @@ final class History {
             out.append('[').append(line).append(']');
         }
         return out.append(']').toString();
+    }
+
+    /** De hoogste batterijtemperatuur sinds middernacht, of NaN. */
+    static double peakToday(Context c) {
+        double top = Double.NaN;
+        long midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond();
+        for (String line : read(c, midnight).split("\n")) {
+            if (line.isEmpty()) continue;
+            double t = Double.parseDouble(line.substring(line.indexOf(',') + 1));
+            if (!(t <= top)) top = t;
+        }
+        return top;
     }
 
     private static String read(Context c, long from) {

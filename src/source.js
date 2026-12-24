@@ -2,6 +2,8 @@
  * Waar komen de metingen vandaan? In de Android-app van de telefoon zelf (via
  * window.GraadjeNative), in een browser van herkenbare voorbeeldsituaties.
  */
+import { tipOf } from './info.js';
+
 const parse = (text, fallback) => { try { return JSON.parse(text) ?? fallback; } catch { return fallback; } };
 
 export function nativeSource(bridge) {
@@ -12,6 +14,13 @@ export function nativeSource(bridge) {
     /** [[seconden, graden], ...] */
     history: () => parse(bridge.history(), []),
     copy: (text) => { bridge.copy(text); return Promise.resolve(); },
+    /** { alert, limit, min, max, live, allowed, canPin, widgets: [{ id, wide, items }] } */
+    settings: () => ({ alert: false, limit: 42, min: 30, max: 55, live: false, allowed: true, canPin: true, widgets: [], ...parse(bridge.settings?.() ?? '{}', {}) }),
+    save: (patch) => bridge.save?.(JSON.stringify(patch)),
+    askNotifications: () => bridge.askNotifications?.(),
+    testAlert: () => bridge.testAlert?.(),
+    pin: (wide, items) => { bridge.pin?.(wide, items.join()); },
+    setWidget: (id, items) => bridge.setWidget?.(id, items.join()),
   };
 }
 
@@ -22,8 +31,19 @@ export const SCENES = [
   { id: 'sun', name: 'In de zon', battery: { temp: 45.3, level: 66, charging: false }, load: 0.6, brightness: 1, headroom: 1.12, thermalStatus: 3 },
 ];
 
+/** Bootst in de browser een Android-melding na. */
+function toast(title, text) {
+  document.querySelector('.toast')?.remove();
+  const box = document.createElement('div'); box.className = 'toast'; box.setAttribute('role', 'status'); box.popover = 'manual';
+  box.innerHTML = '<i></i><div><small>Graadje</small><b></b><p></p></div>'; box.querySelector('b').textContent = title; box.querySelector('p').textContent = text;
+  document.body.append(box); box.showPopover?.(); box.onclick = () => box.remove(); setTimeout(() => box.remove(), 7000);
+}
+
 export function demoSource() {
-  let scene = SCENES[0];
+  let scene = SCENES[0], hot = false;
+  const KEY = 'graadje-instellingen', S = { alert: false, limit: 42, live: false };
+  try { Object.assign(S, parse(localStorage.getItem(KEY), {})); } catch { /* geen opslag */ }
+  const title = (s) => `Je batterij is ${s.battery.temp.toFixed(1).replace('.', ',')}°`;
   const hist = [];
   const now = Date.now() / 1000;
   // Een gewone week: 's nachts koel aan de lader, overdag pieken
@@ -40,9 +60,18 @@ export function demoSource() {
     get scene() { return scene.id; },
     sample() {
       const t = Date.now() / 1000;
-      return { ...scene, battery: { ...scene.battery, temp: scene.battery.temp + Math.sin(t / 7) * 0.15 }, load: Math.min(1, Math.max(0.03, scene.load + Math.sin(t / 3) * 0.05)) };
+      const now = { ...scene, battery: { ...scene.battery, temp: scene.battery.temp + Math.sin(t / 7) * 0.15 }, load: Math.min(1, Math.max(0.03, scene.load + Math.sin(t / 3) * 0.05)) };
+      if (S.alert && !hot && now.battery.temp >= S.limit) toast(title(now), tipOf(now));
+      hot = S.alert && now.battery.temp >= S.limit - (hot ? 2 : 0);
+      return now;
     },
     history: () => hist,
     copy: (text) => navigator.clipboard.writeText(text),
+    settings: () => ({ ...S, min: 30, max: 55, allowed: true, canPin: true, widgets: [] }),
+    save(patch) { Object.assign(S, patch); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* geen opslag */ } },
+    askNotifications() {},
+    testAlert() { const now = this.sample(); toast(title(now), tipOf(now)); },
+    pin: () => 'In de Android-app zet deze knop de widget op je startscherm. In de browser kan dat niet.',
+    setWidget() {},
   };
 }

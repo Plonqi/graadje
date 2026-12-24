@@ -1,0 +1,82 @@
+/* Het instellingenmenu: waarschuwen bij hitte, widgets, en meten als de app dicht is. */
+import { partById, levelOf, rampCss, stateOf } from './heat.js';
+import { DEFAULTS, INFO } from './info.js';
+import { widgetEditor, el } from './widget.js';
+
+const battery = partById('battery');
+const names = (items) => { const s = items.map((id) => INFO.find((x) => x.id === id)?.name ?? '').join(' en ').toLowerCase(); return s[0].toUpperCase() + s.slice(1); };
+const heatAt = (t) => rampCss(levelOf(battery, t));
+
+const toggle = (label, onclick) => { const b = el('button', { className: 'switch', onclick }, el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); return b; };
+function choice(label, options, onpick) {
+  const box = el('div', { className: 'seg small' }, ...options.map(([value, name]) => { const b = el('button', { textContent: name, onclick: () => onpick(value) }); b.setAttribute('role', 'radio'); return b; }));
+  box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', label);
+  return { box, set: (now) => options.forEach(([value], i) => { const b = box.children[i]; b.setAttribute('aria-checked', value === now); b.tabIndex = value === now ? 0 : -1; }) };
+}
+
+export function settingsMenu({ root, source, now, extra = [] }) {
+  let S = source.settings();
+  const save = (patch) => { S = { ...S, ...patch }; source.save(patch); refresh(); };
+
+  /* Waarschuwen */
+  const onOff = toggle('Waarschuwing bij hitte', () => { const alert = !S.alert; save({ alert }); if (alert && !S.allowed) source.askNotifications(); });
+  const degrees = el('output'), state = el('small');
+  const slider = el('input', { type: 'range', step: 1, oninput: () => paint(+slider.value), onchange: () => save({ limit: +slider.value }) });
+  slider.setAttribute('aria-label', 'Waarschuw vanaf dit aantal graden');
+  const step = (d) => { const b = el('button', { className: 'round step', textContent: d < 0 ? '−' : '+', onclick: () => save({ limit: Math.min(S.max, Math.max(S.min, S.limit + d)) }) }); b.setAttribute('aria-label', d < 0 ? 'Een graad lager' : 'Een graad hoger'); return b; };
+  function paint(t) {
+    degrees.textContent = `${t}°`; degrees.style.setProperty('--heat', heatAt(t)); slider.value = t; slider.setAttribute('aria-valuetext', `${t} graden`);
+    const at = stateOf(levelOf(battery, t)).id;
+    state.textContent = at === 'hot' ? 'Dit is al te heet voor een batterij' : at === 'warm' ? 'Warm, maar nog niet te heet' : 'Ook bij gewoon gebruik, dus vaak een melding';
+  }
+  const blocked = el('div', { className: 'notice' }, el('p', { textContent: 'Android houdt de meldingen van Graadje nog tegen.' }), el('button', { className: 'main', textContent: 'Meldingen toestaan', onclick: () => source.askNotifications() }));
+  const tryIt = el('button', { className: 'soft', textContent: 'Probeer de melding', onclick: () => source.testAlert() });
+  const alertBody = el('div', { className: 'body' }, el('div', { className: 'limit' }, step(-1), el('div', {}, degrees, state), step(1)), slider,
+    el('p', { textContent: `Je krijgt één melding als je batterij zo warm wordt, met een tip. Pas als hij is afgekoeld, kan er een nieuwe komen. Een batterij is warm vanaf ${battery.warm}° en te heet vanaf ${battery.hot}°.` }), blocked, tryIt);
+
+  /* Widgets */
+  let wide = false; const chosen = { false: [...DEFAULTS.false], true: [...DEFAULTS.true] };
+  const size = choice('Formaat', [[false, 'Klein'], [true, 'Breed']], (v) => { wide = v; build(); });
+  const holder = el('div'), note = el('p', { className: 'note' }), placed = el('div', { className: 'placed' });
+  const pin = el('button', { className: 'main', textContent: 'Zet op startscherm', onclick: () => { note.textContent = source.pin(wide, chosen[wide]) || ''; note.hidden = !note.textContent; } });
+  let editor, editing = null, edit = null, listKey = '';
+  function build() {
+    editor = widgetEditor({ wide, items: chosen[wide], now, onChange: (items) => { chosen[wide] = items; } });
+    holder.replaceChildren(editor.node); size.set(wide); note.hidden = true;
+  }
+  function list() {
+    const key = JSON.stringify([S.widgets, editing]); if (key === listKey) return; listKey = key; edit = null;
+    placed.replaceChildren(...(S.widgets.length ? [el('h3', { textContent: 'Op je startscherm' })] : []), ...S.widgets.map((w) => {
+      const open = editing === w.id, b = el('button', { onclick: () => { editing = open ? null : w.id; list(); } }, el('span', {}, el('b', { textContent: w.wide ? 'Breed' : 'Klein' }), el('small', { textContent: names(w.items) })), el('em', { textContent: open ? 'Klaar' : 'Wijzig' }));
+      b.setAttribute('aria-expanded', open);
+      if (open) edit = widgetEditor({ wide: w.wide, items: w.items, now, preview: false, onChange: (items) => { w.items = items; source.setWidget(w.id, items); b.querySelector('small').textContent = names(items); } });
+      return el('div', {}, b, ...(open ? [edit.node] : []));
+    }));
+  }
+
+  /* Meten als de app dicht is */
+  const often = choice('Hoe vaak meten', [[false, 'Elk kwartier'], [true, 'Direct']], (live) => save({ live }));
+  const why = el('p');
+
+  const card = (title, side, ...kids) => el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: title }), side), ...kids);
+  root.replaceChildren(
+    card('Waarschuwing bij hitte', onOff, alertBody),
+    card('Widgets', size.box, el('div', { className: 'body' }, holder, S.canPin === false ? el('p', { textContent: 'Houd je startscherm ingedrukt, kies Widgets en zoek Graadje. Je kiest daarna wat erop komt.' }) : pin, note, placed)),
+    card('Meten als de app dicht is', '', el('div', { className: 'body' }, often.box, why)), ...extra);
+
+  function refresh() {
+    onOff.setAttribute('aria-checked', S.alert); alertBody.hidden = !S.alert; blocked.hidden = S.allowed; tryIt.hidden = !S.allowed;
+    slider.min = S.min; slider.max = S.max;
+    slider.style.setProperty('--track', `linear-gradient(90deg, ${Array.from({ length: 6 }, (_, i) => heatAt(S.min + ((S.max - S.min) * i) / 5)).join(', ')})`);
+    paint(S.limit); often.set(S.live);
+    why.textContent = S.live ? 'Waarschuwingen komen meteen en je widgets lopen mee. Er staat dan wel steeds een stille melding van Graadje, en het kost iets meer batterij.' : 'Zuinig. Een waarschuwing kan tot een kwartier later komen, en ook je widgets lopen zo ver achter.';
+    list();
+  }
+  build(); refresh();
+  return {
+    /** Opnieuw ophalen: na een keuze in een Android-venster, of als er een widget bij kwam. */
+    reload() { S = source.settings(); refresh(); },
+    show() { editor.show(); edit?.show(); },
+    get now() { return S; },
+  };
+}

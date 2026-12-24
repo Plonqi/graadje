@@ -146,20 +146,28 @@ final class Sensors {
 
     /** Vraagt de sensoren van de fabrikant op, als de gebruiker daar toestemming voor gaf. */
     private void refreshDump() {
-        if (Build.VERSION.SDK_INT < 29) return;
-        if (context.checkSelfPermission(Manifest.permission.DUMP) != PackageManager.PERMISSION_GRANTED) return;
-        if (worker.isShutdown() || !dumping.compareAndSet(false, true)) return;
+        if (!dump.isEmpty() && SystemClock.elapsedRealtime() - dumpAt < 2000) return;
+        if (!dumpAllowed() || worker.isShutdown() || !dumping.compareAndSet(false, true)) return;
         worker.execute(() -> {
             try {
-                String text = run("dumpsys", "thermalservice");
-                if (text.contains("Temperature{")) {
-                    dump = text;
-                    dumpAt = SystemClock.elapsedRealtime();
-                }
+                readDump();
             } finally {
                 dumping.set(false);
             }
         });
+    }
+
+    private boolean dumpAllowed() {
+        return Build.VERSION.SDK_INT >= 29 && context.checkSelfPermission(Manifest.permission.DUMP) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Wacht op de sensoren van de fabrikant; niet op de hoofdthread. */
+    void readDump() {
+        if (!dumpAllowed()) return;
+        String text = run("dumpsys", "thermalservice");
+        if (!text.contains("Temperature{")) return;
+        dump = text;
+        dumpAt = SystemClock.elapsedRealtime();
     }
 
     static JSONObject device(Context context) throws JSONException {

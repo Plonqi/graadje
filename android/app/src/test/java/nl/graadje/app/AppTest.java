@@ -83,6 +83,50 @@ public class AppTest {
         assertEquals(28.6, all.getJSONArray(1).getDouble(1), 0.001);
     }
 
+    /** Roept de app aan zoals src/source.js dat doet. */
+    private static Object call(Object bridge, String name, Object... args) throws Exception {
+        for (java.lang.reflect.Method m : bridge.getClass().getMethods()) {
+            if (!m.getName().equals(name)) continue;
+            m.setAccessible(true);
+            return m.invoke(bridge, args);
+        }
+        throw new NoSuchMethodException(name);
+    }
+
+    @Test
+    public void instellingenWordenBewaard() throws Exception {
+        battery(430);
+        MainActivity app = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WebView web = (WebView) ((android.view.ViewGroup) app.findViewById(android.R.id.content)).getChildAt(0);
+        Object bridge = Shadows.shadowOf(web).getJavascriptInterface("GraadjeNative");
+        JSONObject s = new JSONObject((String) call(bridge, "settings"));
+        assertFalse("waarschuwen staat uit tot je het aanzet", s.getBoolean("alert"));
+        assertFalse(s.getBoolean("live"));
+        assertEquals(42, s.getInt("limit"));
+        assertEquals(0, s.getJSONArray("widgets").length());
+
+        call(bridge, "save", "{\"alert\":true}");
+        call(bridge, "save", "{\"limit\":99}");
+        call(bridge, "save", "rommel");
+        s = new JSONObject((String) call(bridge, "settings"));
+        assertTrue(s.getBoolean("alert"));
+        assertEquals("nooit buiten de schuif", 55, s.getInt("limit"));
+
+        call(bridge, "save", "{\"limit\":43}");
+        call(bridge, "sample");
+        assertNotNull("ook een waarschuwing als de app openstaat", Shadows.shadowOf(context.getSystemService(android.app.NotificationManager.class)).getNotification(Alerts.HOT));
+    }
+
+    @Test
+    public void hoogsteVanVandaag() throws Exception {
+        assertTrue(Double.isNaN(History.peakToday(context)));
+        long now = System.currentTimeMillis() / 1000;
+        try (FileWriter w = new FileWriter(new File(context.getFilesDir(), "verloop.csv"))) {
+            w.write((now - 86_400) + ",45.0\n" + (now - 2) + ",31.5\n" + (now - 1) + ",30.0\n");
+        }
+        assertEquals(31.5, History.peakToday(context), 0.001);
+    }
+
     @Test
     public void appStartEnPlantMetingen() {
         battery(300);

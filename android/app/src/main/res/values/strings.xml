@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_klein">Graadje klein</string>
+    <string name="widget_klein_uitleg">Eén temperatuur of ander gegeven naar keuze</string>
+    <string name="widget_breed">Graadje breed</string>
+    <string name="widget_breed_uitleg">Twee gegevens naar keuze naast elkaar</string>
+    <string name="voorbeeld_waarde">31,4°</string>
+    <string name="voorbeeld_naam">Batterij</string>
+    <string name="voorbeeld_waarde2">±38°</string>
+    <string name="voorbeeld_naam2">Processor</string>
+</resources>

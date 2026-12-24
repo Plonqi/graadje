@@ -7,7 +7,7 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 
-/** Meet elk kwartier de batterij, ook als de app dicht is. Android bepaalt het precieze moment. */
+/** Meet elk kwartier, ook als de app dicht is. Android bepaalt het precieze moment. */
 public final class LogJob extends JobService {
     private static final int ID = 1;
     private static final long EVERY = 15 * 60 * 1000L;
@@ -20,8 +20,8 @@ public final class LogJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
-        History.add(this, Sensors.batteryTemp(getApplicationContext()), 60);
-        return false; // meteen klaar
+        Monitor.measureSoon(this, () -> jobFinished(params, false));
+        return true;
     }
 
     @Override

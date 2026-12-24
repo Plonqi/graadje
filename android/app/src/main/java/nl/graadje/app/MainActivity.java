@@ -1,11 +1,18 @@
 package nl.graadje.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -16,6 +23,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.Locale;
 
@@ -24,6 +32,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private Sensors sensors;
     private int top, bottom;
+    private long widgetsAt;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled") // alleen eigen bestanden, geen internetrecht
@@ -83,6 +92,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        LiveService.sync(this);
     }
 
     @Override
@@ -104,6 +114,32 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("!!(window.graadjeBack && graadjeBack())", closed -> {
             if (!"true".equals(closed)) finish();
         });
+    }
+
+    /* ---------- Toestemming voor meldingen ---------- */
+
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        } else if (!Alerts.allowed(this)) {
+            openNotificationSettings();
+        }
+    }
+
+    private void openNotificationSettings() {
+        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        // Leeg = afgebroken. Vraagt Android het niet meer, dan kan het alleen nog via de instellingen van Android
+        boolean refused = results.length > 0 && results[0] != PackageManager.PERMISSION_GRANTED;
+        if (refused && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings();
+        refreshSettings();
+    }
+
+    private void refreshSettings() {
+        web.evaluateJavascript("window.graadjeSettings && graadjeSettings()", null);
     }
 
     private final class Client extends WebViewClient {
@@ -137,9 +173,17 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public String sample() {
-            History.add(MainActivity.this, Sensors.batteryTemp(getApplicationContext()), 60);
+            Context c = getApplicationContext();
+            History.add(c, Sensors.batteryTemp(c), 60);
             try {
-                return sensors.sample().toString();
+                JSONObject sample = sensors.sample();
+                Alerts.check(c, sample);
+                long now = SystemClock.elapsedRealtime();
+                if (now - widgetsAt > 15_000) {
+                    widgetsAt = now;
+                    Widgets.show(c, sample);
+                }
+                return sample.toString();
             } catch (JSONException e) {
                 return "null";
             }
@@ -148,6 +192,63 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String history() {
             return History.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String settings() {
+            Context c = MainActivity.this;
+            try {
+                return new JSONObject().put("alert", Prefs.alert(c)).put("limit", Prefs.limit(c)).put("min", Prefs.MIN).put("max", Prefs.MAX)
+                        .put("live", Prefs.live(c)).put("allowed", Alerts.allowed(c)).put("canPin", Widgets.canPin(c)).put("widgets", Widgets.list(c)).toString();
+            } catch (JSONException e) {
+                return "{}";
+            }
+        }
+
+        @JavascriptInterface
+        public void save(String patch) {
+            Context c = MainActivity.this;
+            try {
+                JSONObject p = new JSONObject(patch);
+                SharedPreferences.Editor to = Prefs.of(c).edit();
+                if (p.has("alert")) to.putBoolean("alert", p.getBoolean("alert"));
+                if (p.has("limit")) to.putInt("limit", Math.min(Prefs.MAX, Math.max(Prefs.MIN, p.getInt("limit"))));
+                if (p.has("live")) to.putBoolean("live", p.getBoolean("live"));
+                to.apply();
+                if (p.has("alert") || p.has("limit")) Alerts.changed(c);
+                LiveService.sync(c);
+            } catch (JSONException e) {
+                // Onleesbaar: alles blijft zoals het was
+            }
+        }
+
+        @JavascriptInterface
+        public void askNotifications() {
+            runOnUiThread(MainActivity.this::askNotifications);
+        }
+
+        @JavascriptInterface
+        public void testAlert() {
+            try {
+                Alerts.test(MainActivity.this, sensors.sample());
+            } catch (JSONException e) {
+                // Geen meting, geen proefmelding
+            }
+        }
+
+        @JavascriptInterface
+        public void pin(boolean wide, String items) {
+            try {
+                Widgets.pin(MainActivity.this, wide, items, sensors.sample());
+            } catch (JSONException e) {
+                // Geen meting; opnieuw drukken kan
+            }
+        }
+
+        @JavascriptInterface
+        public void setWidget(int id, String items) {
+            Prefs.setItems(MainActivity.this, id, items, Widgets.isWide(MainActivity.this, id));
+            Monitor.measureSoon(getApplicationContext(), null);
         }
 
         @JavascriptInterface

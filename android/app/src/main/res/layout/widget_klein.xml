@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Een glazen druppel, net als in de app. De tekst hier is het voorbeeld in de widgetlijst van Android. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cell"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="1dp">
+
+    <LinearLayout
+        android:id="@android:id/background"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_glas"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="5dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="9dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/dot1"
+                    style="@style/Widget.Punt"
+                    android:contentDescription="@null"
+                    android:tint="#FFB02E" />
+
+                <TextView
+                    android:id="@+id/value1"
+                    style="@style/Widget.Waarde"
+                    android:text="@string/voorbeeld_waarde" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/label1"
+                style="@style/Widget.Naam"
+                android:text="@string/voorbeeld_naam" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

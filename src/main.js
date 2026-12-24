@@ -5,12 +5,13 @@ import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
+import { settingsMenu } from './settings.js';
+import { el } from './widget.js';
 
 const $ = (id) => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const native = window.GraadjeNative, flipButton = $('flip');
+const native = window.GraadjeNative;
 const source = native ? nativeSource(native) : demoSource();
 
 /* ---------- Voorkeuren ---------- */
@@ -62,12 +63,12 @@ glass($('views'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0.62, gleam: 1.25 });
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
-glass($('flip'), { bezel: 21, bend: 36, blur: 1.8 });
+for (const id of ['flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
 glass($('colors'), { bezel: 22, bend: 36, blur: 1.8 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
-glass($('picker'), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
+for (const id of ['picker', 'settings']) glass($(id), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
 
 // Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
 const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
@@ -179,7 +180,8 @@ const txt = (p) => (p.measured ? `${fmt(p.temp)}°` : `±${fmt(p.temp, false)}°
 function show() {
   if (!parts) { $('status').textContent = 'Geen batterijtemperatuur beschikbaar'; return; }
   const top = hottest(parts), many = top.id === 'camera' ? 'zijn' : 'is';
-  $('status').textContent = top.level < 0.2 ? 'Alles is koel' : top.level < 0.6 ? 'Niets is te warm' : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
+  const say = top.level < 0.2 ? 'Alles is koel' : top.level < 0.6 ? 'Niets is te warm' : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
+  $('status').textContent = source.live ? say : `Voorbeeld: ${say[0].toLowerCase()}${say.slice(1)}`;
   $('status-dot').style.setProperty('--heat', rampCss(top.level)); $('status-dot').style.background = rampCss(top.level);
   for (const q of parts) {
     const D = drops[q.id], R = rows[q.id];
@@ -218,10 +220,12 @@ function showFacts(s) {
   $('facts').replaceChildren(...facts.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
 }
 
+let peak = -Infinity, last = null; // hoogste van vandaag, en de laatste meting
 function showHistory() {
   const data = source.history(), h = prefs.range;
   for (const b of $('ranges').children) b.setAttribute('aria-checked', +b.dataset.range === h);
   const s = summary(data, Date.now() / 1000 - h * 3600), bat = partById('battery');
+  peak = data.reduce((most, [t, v]) => (t >= new Date().setHours(0, 0, 0, 0) / 1000 && v > most ? v : most), -Infinity);
   $('stats').replaceChildren(...[['Laagst', s?.min], ['Gemiddeld', s?.avg], ['Hoogst', s?.max]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v === undefined ? '–' : `${fmt(v)}°` }))));
   drawChart($('chart'), data, h, [[bat.warm, 'warm'], [bat.hot, 'te heet']]);
   const head = el('tr'); for (const t of ['Periode', 'Laagst', 'Gemiddeld', 'Hoogst']) head.append(el('th', { textContent: t }));
@@ -277,13 +281,16 @@ function listPhones() {
   if (!out.length) out.push(el('p', { className: 'none' }, 'Niets gevonden. ', el('button', { textContent: 'Gebruik de standaardtelefoon', style: 'text-decoration:underline;min-height:44px', onclick: () => choose(DEFAULT_ID) })));
   $('phones').replaceChildren(...out);
 }
-$('open-picker').onclick = () => { $('search').value = ''; listPhones(); document.body.classList.add('picking'); dlg.showModal(); dlg.scrollTop = 0; };
-dlg.addEventListener('close', () => document.body.classList.remove('picking'));
-$('close-picker').onclick = () => dlg.close();
-dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+const panel = (id) => { // een glazen paneel over de werktafel
+  const d = $(id); d.addEventListener('close', () => document.body.classList.remove('picking'));
+  $(`close-${id}`).onclick = () => d.close(); d.addEventListener('click', (e) => e.target === d && d.close());
+  return () => { document.body.classList.add('picking'); d.showModal(); d.scrollTop = 0; };
+};
+const openPicker = panel('picker'), openSettings = panel('settings');
+$('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { if (dlg.open) { dlg.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } return false; };
+window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
@@ -310,7 +317,7 @@ $('phone')?.addEventListener('pointerdown', () => sheetOpen() && openSheet(false
   const end = (e) => { if (from === null) return; const far = e.clientY - from > 70; from = null; sheet.transition = sheet.transform = ''; if (far) openSheet(false); };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.open) { if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
 function tab(name) {
   for (const b of $('tabs').children) { const on = b.id === `tab-${name}`; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; }
   document.querySelector('.pages').scrollTop = 0;
@@ -326,16 +333,17 @@ for (const group of document.querySelectorAll('[role=radiogroup], [role=tablist]
     e.preventDefault(); n.focus(); n.click();
   });
 }
+
+/* ---------- Instellingen ---------- */
+const extra = [];
 if (!source.live) {
-  document.body.classList.add('is-demo');
   source.scene = 'game';
-  const list = el('select', { onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
-  const pill = el('div', { className: 'demo' }, el('label', {}, el('span', { textContent: 'Voorbeeld' }), list));
-  pill.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>');
-  const side = el('div', { className: 'tools' }); $('flip').replaceWith(side);
-  glass(pill, { bezel: 21, bend: 36, blur: 1.8 });
-  side.append(pill, flipButton);
+  const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
+  extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
 }
+const menu = settingsMenu({ root: $('menu'), source, extra, now: () => ({ parts, sample: last, peak }) });
+$('open-settings').onclick = () => { menu.reload(); menu.show(); openSettings(); };
+window.graadjeSettings = () => menu.reload(); // Android roept dit aan na een vraag om toestemming
 
 if (stage?.glass) {
   // Het glas tekent mee in de 3D-weergave. Valt die weg, dan neemt matglas uit style.css het over.
@@ -346,15 +354,16 @@ if (stage?.glass) {
 /* ---------- Meten ---------- */
 let timer = 0, beats = 0;
 function update() {
-  const s = source.sample();
+  const s = last = source.sample();
   parts = readParts(s);
   if (parts && stage) stage.setHeat(parts);
   show(); showFacts(s); showHow(s); placeDrops(); stage?.wake(60);
+  if ($('settings').open) menu.show();
 }
 function run() {
   clearInterval(timer);
   if (document.hidden) return; // niets doen als niemand kijkt
-  update(); showHistory();
+  update(); showHistory(); menu.reload(); // er kan intussen een widget bij zijn gekomen
   timer = setInterval(() => { update(); if (++beats % 20 === 0) showHistory(); }, 3000);
 }
 document.addEventListener('visibilitychange', run);

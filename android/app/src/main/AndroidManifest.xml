@@ -3,6 +3,11 @@
 
     <!-- Geen internetrecht: metingen verlaten de telefoon niet. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Voor de waarschuwing bij hitte; de app vraagt het pas als je die aanzet. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Alleen als je bij Instellingen 'Direct' kiest: steeds doormeten. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Optioneel, alleen via adb toe te kennen: leest de sensoren van de fabrikant. -->
     <uses-permission android:name="android.permission.DUMP" />
 
@@ -30,5 +35,58 @@
             android:name=".LogJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".LiveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Volgt de batterijtemperatuur om meteen te waarschuwen bij hitte; staat uit tot de gebruiker het aanzet" />
+        </service>
+
+        <receiver
+            android:name=".Restart"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".Widgets$Small"
+            android:exported="false"
+            android:label="@string/widget_klein">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_klein" />
+        </receiver>
+
+        <receiver
+            android:name=".Widgets$Wide"
+            android:exported="false"
+            android:label="@string/widget_breed">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_breed" />
+        </receiver>
+
+        <activity
+            android:name=".WidgetActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Graadje.Blad">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -27,6 +27,9 @@
   <button id="flip" class="round" aria-label="Voorkant tonen">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8.5 6.5h-3A1.5 1.5 0 0 0 4 8v8a1.5 1.5 0 0 0 1.5 1.5h3M15.5 6.5h3A1.5 1.5 0 0 1 20 8v8a1.5 1.5 0 0 1-1.5 1.5h-3"/></svg>
   </button>
+  <button id="open-settings" class="round" aria-label="Instellingen" aria-haspopup="dialog">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.1 5.2L10.4 2.7L13.6 2.7L13.9 5.2L15.5 5.8L17.4 4.3L19.7 6.6L18.2 8.5L18.8 10.1L21.3 10.4L21.3 13.6L18.8 13.9L18.2 15.5L19.7 17.4L17.4 19.7L15.5 18.2L13.9 18.8L13.6 21.3L10.4 21.3L10.1 18.8L8.5 18.2L6.6 19.7L4.3 17.4L5.8 15.5L5.2 13.9L2.7 13.6L2.7 10.4L5.2 10.1L5.8 8.5L4.3 6.6L6.6 4.3L8.5 5.8Z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
 </header>
 
 <div id="dock">
@@ -75,7 +78,7 @@
   </div>
 </aside>
 
-<dialog id="picker" aria-labelledby="picker-title">
+<dialog id="picker" class="panel" aria-labelledby="picker-title">
   <div class="picker">
     <header>
       <h2 id="picker-title">Kies je telefoon</h2>
@@ -83,6 +86,16 @@
     </header>
     <input id="search" type="search" placeholder="Zoek op merk of model" autocomplete="off" aria-label="Zoek op merk of model">
     <div id="phones"></div>
+  </div>
+</dialog>
+
+<dialog id="settings" class="panel" aria-labelledby="settings-title">
+  <div class="picker">
+    <header>
+      <h2 id="settings-title">Instellingen</h2>
+      <button id="close-settings" class="round" aria-label="Sluiten"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </header>
+    <div id="menu"></div>
   </div>
 </dialog>
 

@@ -8,6 +8,8 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. De app meet elk kwartier door als hij dicht is.
+- **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
+- **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
 De app herkent je toestel vanzelf. Er zitten 41 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
@@ -34,6 +36,15 @@ adb shell pm grant nl.graadje.app android.permission.DUMP
 Wat dat oplevert, verschilt per fabrikant. Een iPhone geeft apps geen temperaturen in graden; iPhones kun je dus bekijken, maar niet meten.
 
 De app heeft geen internetrecht. Alles blijft op je telefoon.
+
+## Meten als de app dicht is
+
+Bij Instellingen kies je hoe vaak:
+
+- **Elk kwartier** (standaard): zuinig, maar een waarschuwing en de widgets kunnen een kwartier achterlopen.
+- **Direct**: de app volgt elke verandering van de batterij. Android eist dan dat er een stille melding blijft staan.
+
+De app vraagt pas toestemming voor meldingen als je de waarschuwing aanzet.
 
 ## Bouwen
 
@@ -74,8 +85,16 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `tools/mat.py` | rekent de foto's van de mat door met Blender |
 | `src/glass.js` | het vloeibare glas van knoppen, labels en menu's: breekt het beeld van mat en telefoon, in elke browser |
 | `src/stage.js` | licht, draaien, warmtebeeld |
+| `src/settings.js` | het instellingenmenu |
+| `src/info.js`, `src/widget.js` | wat er op een widget kan staan, en het kiezen daarvan |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
+| `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |
+| `android/.../Alerts.java` | de waarschuwing bij hitte |
+| `android/.../Widgets.java` | de twee widgets |
+| `android/.../LiveService.java` | het directe meten |
+
+`heat.js` en `info.js` hebben een tweeling in Java. Verander je daar iets, pas dan ook de Java-kant aan en draai `BIJWERKEN=1 npm test`; de Android-tests vergelijken daarna de uitkomsten.
 
 ## Licentie
 
