@@ -6,6 +6,8 @@
  *  lens    [x, y, straal van de ring, straal van het glas], hoogte van de ring staat in optics.h
  *  dots    flits, gaasje (mesh), gaatje (hole) en lidar
  */
+/** Toestellen met een nagetekend binnenwerk. */
+const INSIDE = ['iphone-14', 'iphone-14-plus', 'iphone-15', 'iphone-15-plus', 'iphone-16', 'iphone-16-plus', 'iphone-17'];
 const LOGO = { icon: 'apple', w: 15.9 };
 
 /** Knoppen in mm vanaf boven. l: linkerkant van de voorkant, r: rechterkant. */
@@ -172,7 +174,7 @@ export function applePhones({ base, c, p }) {
 
   const S3 = under(71.5, 3, 5), S4 = (W) => under(W, 4, 6, { first: 12.4 }), light = { port: 'light', gap: 6.7, first: 12 };
   const PM16 = [[14.25, 2.3], 147.3, [103.2, 120.3]];
-  return [
+  const list = [
     p('iphone-18-pro-max', 'iPhone 18 Pro Max', pro18(78, 163.4, [15.5, 2.5], 147.5, [103.2, 120.3], 64.1, true), { colors: COL18P }),
     p('iphone-18-pro', 'iPhone 18 Pro', pro18(71.9, 150, [15.75, 2.5], 134, [89.8, 107], 57.9), { colors: COL18P }),
     p('iphone-duo', 'iPhone Duo', duo, { colors: [c('Star White', '#eeedeb', '#d3d1cb', { island: '#efeeec', logo: '#dedad8', paper: 'white' }), c('Night Sky', '#39424e', '#3a4a66', { island: '#2b333e', logo: '#17202b', paper: 'night' })] }),
@@ -195,4 +197,7 @@ export function applePhones({ base, c, p }) {
     p('iphone-14-plus', 'iPhone 14 Plus', f14(78.1, 160.8, [14.25, 2.4], 1.2, 143.9, { isl: [3.6, 3.7, 34.4, 34.5, 9.4], a: [12.45, 12.4], b: [25.15, 25.1] }, { ports: under(78.1, 4, 6, light), dots: [dot(26.95, 10.7, 3.1, 'flash', 1.8), dot(11.1, 26.5, 1.1, 'mesh', 1.8)] }), { colors: COL14 }),
     p('iphone-14', 'iPhone 14', f14(71.5, 146.7, [12.75, 2.3], 0, 131.2, { isl: [3.2, 3.25, 33.5, 33.6, 9.4], a: [11.9, 11.85], b: [24.75, 24.55] }, { ports: under(71.5, 3, 5, light), dots: [dot(26.4, 10.2, 3.1, 'flash', 1.8), dot(10.65, 25.9, 1.1, 'mesh', 1.8)] }), { colors: COL14 }),
   ];
+  // Het nagetekende binnenwerk heet net als het toestel zelf
+  for (const x of list) if (INSIDE.includes(x.id)) x.inside = x.id.replaceAll('-', '');
+  return list;
 }

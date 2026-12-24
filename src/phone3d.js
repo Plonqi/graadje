@@ -20,13 +20,16 @@ import { pixel10proxl } from './inside-pixel10-proxl.js';
 import { pixel10a } from './inside-pixel10a.js';
 import { pixel10fold } from './inside-pixel10-fold.js';
 import { assemble, place } from './inside-s26-kit.js';
+import { iphone14, iphone14plus } from './inside-iphone14.js';
+import { iphone15, iphone15plus } from './inside-iphone15.js';
+import { iphone16, iphone16plus, iphone17 } from './inside-iphone16.js';
 import { s26Wall } from './wall-s26.js';
 import { pixel10Wall, darkClock } from './wall-pixel10.js';
 import { iphoneWall, darkClockApple } from './wall-iphone.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17 })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -779,7 +782,7 @@ export function buildPhone(ph, color, shared) {
     flex: inside({ color: '#c4722f', roughness: 0.45, metalness: 0.2 }, 0.8),
     smd: inside({ color: '#8a8175', metalness: 0.4, roughness: 0.5 }),
   };
-  if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, lenses: ph.lenses, W, H, T, group: internals, inside, tray: (mat, z) => internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
+  if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, tone: ph.innerTone ?? color.frame, lenses: ph.lenses, W, H, T, group: internals, inside, tray: (mat, z) => internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
   else generic();
   function generic() {
   internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z0] }), I.tray));

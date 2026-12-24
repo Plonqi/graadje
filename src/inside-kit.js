@@ -123,6 +123,8 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
     cap: inside({ map: top, metalness: 0.05, roughness: 0.58 }),
     steel: inside({ map: top, metalness: 0.62, roughness: 0.36 }),
     flex: inside({ map: top, metalness: 0.1, roughness: 0.4 }),
+    satin: inside({ map: top, metalness: 0.26, roughness: 0.4 }), // licht metaal van de iPhones
+    house: inside({ map: base, metalness: 0.26, roughness: 0.42 }),
     white: inside({ map: top, metalness: 0, roughness: 0.4 }),
     barrel: inside({ color: '#0d0e10', metalness: 0.4, roughness: 0.35 }),
     lens: new THREE.MeshPhysicalMaterial({ map: lens, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.02 }),
