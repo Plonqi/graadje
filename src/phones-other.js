@@ -31,7 +31,7 @@ export function otherPhones({ base, c, p }) {
       ],
     }),
     p('oneplus-12', 'OnePlus 12', oneplus, {
-      codes: ['CPH2573', 'CPH2581', 'CPH2583', 'PJD110'], size: [75.8, 164.3, 9.2], r: 9.4, edge: 2.2, edgeB: 2.9, polish: true, wrap: true, deck: 'op12', view: { x0: 2.3, y0: 2.6, x1: 73.5, y1: 161.6, r: 8.2 }, hole: { kind: 'punch', r: 2.1, y: 7 },
+      codes: ['CPH2573', 'CPH2581', 'CPH2583', 'PJD110'], size: [75.8, 164.3, 9.2], r: 9.4, edge: 2.2, edgeB: 2.9, polish: true, wrap: true, deck: 'op12', inside: 'oneplus12', view: { x0: 2.3, y0: 2.6, x1: 73.5, y1: 161.6, r: 8.2 }, hole: { kind: 'punch', r: 2.1, y: 7 },
       lenses: [at(19.35, 27.25), at(38.6, 27.25), at(19.35, 46.7)],
       buttons: [key(164.3, 'right', 59.3, 69.3), key(164.3, 'right', 31.7, 52.3), key(164.3, 'left', 32.4, 39.2, { kind: 'slider' })],
       antennas: { left: [71.4], right: [25.5], top: [12.2, 63.6], bottom: [30, 45.8], half: 0.45 },
@@ -87,7 +87,7 @@ export function otherPhones({ base, c, p }) {
       ],
     }),
     p('fairphone-5', 'Fairphone 5', fairphone, {
-      names: ['FP5', 'Fairphone 5'], size: [75.8, 161.6, 9.6], r: 12.6, edge: 0.7, edgeB: 1.5, deck: 'fair5', view: { x0: 3.35, y0: 5.4, x1: 72.45, y1: 156, r: 7.4 }, hole: { kind: 'punch', r: 1.5, y: 9.2 }, slit: 26,
+      names: ['FP5', 'Fairphone 5'], size: [75.8, 161.6, 9.6], r: 12.6, edge: 0.7, edgeB: 1.5, deck: 'fair5', inside: 'fairphone5', view: { x0: 3.35, y0: 5.4, x1: 72.45, y1: 156, r: 7.4 }, hole: { kind: 'punch', r: 1.5, y: 9.2 }, slit: 26,
       lenses: [at(16.05, 16.35, 6.2), at(16.3, 31.35, 6.2), at(31.35, 16.35, 6.2)],
       buttons: [key(161.6, 'right', 25.6, 37.9, { w: 2.8 }), key(161.6, 'right', 40.8, 52.9, { w: 2.8 })],
       antennas: { left: [38, 146], right: [38, 146], top: [], bottom: [14, 62], half: 0.4 },
