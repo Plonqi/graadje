@@ -26,6 +26,7 @@ final class Prefs {
         return of(c).getInt("limit", 42);
     }
 
+    /** Elke minuut meten in plaats van elke 5 minuten. */
     static boolean live(Context c) {
         return of(c).getBoolean("live", false);
     }

@@ -93,7 +93,6 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
-        LiveService.sync(this);
     }
 
     @Override

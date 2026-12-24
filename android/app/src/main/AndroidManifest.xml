@@ -5,9 +5,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Voor de waarschuwing bij hitte; de app vraagt het pas als je die aanzet. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Alleen als je bij Instellingen 'Direct' kiest: steeds doormeten. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Optioneel, alleen via adb toe te kennen: leest de sensoren van de fabrikant. -->
     <uses-permission android:name="android.permission.DUMP" />
 
@@ -35,15 +32,6 @@
             android:name=".LogJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
-
-        <service
-            android:name=".LiveService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Volgt de batterijtemperatuur om meteen te waarschuwen bij hitte; staat uit tot de gebruiker het aanzet" />
-        </service>
 
         <receiver
             android:name=".Restart"

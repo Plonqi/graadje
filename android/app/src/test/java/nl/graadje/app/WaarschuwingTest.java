@@ -16,12 +16,9 @@ import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
-import org.robolectric.android.controller.ServiceController;
-import org.robolectric.shadows.ShadowLooper;
 
 @RunWith(RobolectricTestRunner.class)
 public class WaarschuwingTest {
@@ -106,25 +103,5 @@ public class WaarschuwingTest {
     public void proefmelding() throws Exception {
         Alerts.test(context, new JSONObject().put("battery", new JSONObject().put("temp", 31.4)));
         assertEquals("Proefmelding: je batterij is 31,4°", Shadows.shadowOf(notes).getNotification(Alerts.TEST).extras.getString(Notification.EXTRA_TITLE));
-    }
-
-    @Test
-    public void directMetenStartEnStopt() {
-        LiveService.sync(context);
-        ShadowLooper.idleMainLooper();
-        assertNull("staat standaard uit", Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
-        Prefs.of(context).edit().putBoolean("live", true).commit();
-        LiveService.sync(context);
-        ShadowLooper.idleMainLooper();
-        assertEquals(LiveService.class.getName(), Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService().getComponent().getClassName());
-
-        ServiceController<LiveService> s = Robolectric.buildService(LiveService.class).create().startCommand(0, 1);
-        assertNotNull(Shadows.shadowOf(s.get()).getLastForegroundNotification());
-        assertFalse(Shadows.shadowOf(s.get()).isStoppedBySelf());
-        Prefs.of(context).edit().putBoolean("live", false).commit();
-        LiveService.sync(context);
-        ShadowLooper.idleMainLooper();
-        assertTrue(Shadows.shadowOf(s.get()).isStoppedBySelf());
-        s.destroy();
     }
 }

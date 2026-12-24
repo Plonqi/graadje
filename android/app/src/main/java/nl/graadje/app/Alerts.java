@@ -13,8 +13,8 @@ import org.json.JSONObject;
 
 /** Waarschuwt één keer als de batterij de gekozen grens haalt, en pas opnieuw nadat hij is afgekoeld. */
 final class Alerts {
-    static final String HEAT = "hitte", QUIET = "meten";
-    static final int HOT = 1, TEST = 2, LIVE = 3;
+    static final String HEAT = "hitte";
+    static final int HOT = 1, TEST = 2;
     /** Zoveel graden onder de grens telt als afgekoeld; zo krijg je geen reeks meldingen rond de grens. */
     private static final double MARGIN = 2;
 
@@ -24,11 +24,8 @@ final class Alerts {
         NotificationManager m = c.getSystemService(NotificationManager.class);
         NotificationChannel heat = new NotificationChannel(HEAT, "Waarschuwing bij hitte", NotificationManager.IMPORTANCE_HIGH);
         heat.setDescription("Als je batterij warmer wordt dan je hebt ingesteld");
-        NotificationChannel quiet = new NotificationChannel(QUIET, "Direct meten", NotificationManager.IMPORTANCE_LOW);
-        quiet.setDescription("Stille melding die Android vraagt zolang Graadje steeds doormeet");
-        quiet.setShowBadge(false);
         m.createNotificationChannel(heat);
-        m.createNotificationChannel(quiet);
+        m.deleteNotificationChannel("meten"); // van de vaste melding uit oudere versies
         return m;
     }
 
@@ -54,7 +51,7 @@ final class Alerts {
             manager(c).notify(HOT, heat(c, sample, temp, now));
         } else if (hot && temp <= limit - MARGIN) {
             p.edit().putBoolean("hot", false).apply();
-            if (visible(c)) manager(c).notify(HOT, build(c, HEAT, "Je batterij is weer afgekoeld",
+            if (visible(c)) manager(c).notify(HOT, build(c, "Je batterij is weer afgekoeld",
                     "Nu " + Info.degrees(temp) + ". Het heetst was " + Info.degrees(p.getFloat("peak", (float) temp)) + ".", p.getLong("since", 0)));
         } else if (hot) {
             if (temp > p.getFloat("peak", 0)) p.edit().putFloat("peak", (float) temp).apply();
@@ -77,7 +74,7 @@ final class Alerts {
     static void test(Context c, JSONObject sample) {
         JSONObject battery = sample.optJSONObject("battery");
         double temp = battery == null ? Double.NaN : battery.optDouble("temp");
-        manager(c).notify(TEST, build(c, HEAT, "Proefmelding" + (Double.isNaN(temp) ? "" : ": je batterij is " + Info.degrees(temp)), Info.tip(sample), System.currentTimeMillis()));
+        manager(c).notify(TEST, build(c, "Proefmelding" + (Double.isNaN(temp) ? "" : ": je batterij is " + Info.degrees(temp)), Info.tip(sample), System.currentTimeMillis()));
     }
 
     private static boolean visible(Context c) {
@@ -86,19 +83,18 @@ final class Alerts {
     }
 
     private static Notification heat(Context c, JSONObject sample, double temp, long since) {
-        return build(c, HEAT, "Je batterij is " + Info.degrees(temp), Info.tip(sample), since);
+        return build(c, "Je batterij is " + Info.degrees(temp), Info.tip(sample), since);
     }
 
-    static Notification build(Context c, String channel, String title, String text, long since) {
+    static Notification build(Context c, String title, String text, long since) {
         manager(c);
-        boolean quiet = channel.equals(QUIET);
-        return new Notification.Builder(c, channel)
+        return new Notification.Builder(c, HEAT)
                 .setSmallIcon(R.drawable.ic_melding)
-                .setColor(c.getColor(quiet ? R.color.ground : R.color.heat))
+                .setColor(c.getColor(R.color.heat))
                 .setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setContentIntent(openApp(c)).setAutoCancel(!quiet).setOngoing(quiet)
-                .setOnlyAlertOnce(true).setWhen(since).setShowWhen(!quiet)
+                .setContentIntent(openApp(c)).setAutoCancel(true)
+                .setOnlyAlertOnce(true).setWhen(since).setShowWhen(true)
                 .build();
     }
 

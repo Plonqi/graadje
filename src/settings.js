@@ -55,7 +55,7 @@ export function settingsMenu({ root, source, now, onTrack, extra = [] }) {
   }
 
   /* Meten als de app dicht is */
-  const often = choice('Hoe vaak meten', [[false, 'Elke 5 min'], [true, 'Direct']], (live) => save({ live }));
+  const often = choice('Hoe vaak meten', [[false, 'Elke 5 min'], [true, 'Elke minuut']], (live) => save({ live }));
   const why = el('p'), what = el('p');
   const chips = TRACKS.map(({ id, name }) => el('button', { textContent: name, onclick: () => { save({ track: TRACKS.map((x) => x.id).filter((x) => S.track.includes(x) !== (x === id)) }); onTrack?.(); } }));
   const tracks = el('div', { id: 'tracks', className: 'chips' }, ...chips); tracks.setAttribute('role', 'group'); tracks.setAttribute('aria-label', 'Wat Graadje bijhoudt');
@@ -71,7 +71,7 @@ export function settingsMenu({ root, source, now, onTrack, extra = [] }) {
     slider.min = S.min; slider.max = S.max;
     slider.style.setProperty('--track', `linear-gradient(90deg, ${Array.from({ length: 6 }, (_, i) => heatAt(S.min + ((S.max - S.min) * i) / 5)).join(', ')})`);
     paint(S.limit); often.set(S.live);
-    why.textContent = S.live ? 'Waarschuwingen komen meteen, en je widgets en Verloop lopen mee. Er staat dan wel steeds een stille melding van Graadje, en het kost iets meer batterij.' : 'Zuinig. Een waarschuwing en je widgets kunnen 5 minuten achterlopen. Ligt je telefoon lang stil, dan stelt Android het meten soms wat langer uit.';
+    why.textContent = `${S.live ? 'Een waarschuwing en je widgets lopen hooguit een paar minuten achter. Dit kost iets meer batterij.' : 'Zuinig. Een waarschuwing en je widgets kunnen 5 minuten achterlopen.'} Ligt je telefoon lang stil, dan stelt Android het meten soms wat langer uit.`;
     chips.forEach((b, i) => b.setAttribute('aria-pressed', S.track.includes(TRACKS[i].id)));
     what.textContent = S.track.length ? `Wat je aantikt, zie je terug bij Verloop. ${S.track.some((x) => partById(x) && x !== 'battery') ? 'Van de meeste onderdelen is dat een schatting. ' : ''}De waarschuwing en je widgets meten altijd zelf wat ze nodig hebben.`
       : S.alert || S.widgets.length ? 'Er komt niets bij in Verloop. Graadje meet nu alleen voor je waarschuwing en widgets.' : 'Alles staat uit. Graadje meet nu niets als de app dicht is.';

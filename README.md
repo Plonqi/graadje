@@ -42,7 +42,7 @@ De app heeft geen internetrecht. Alles blijft op je telefoon.
 Bij Instellingen kies je wat de app bijhoudt en hoe vaak:
 
 - **Elke 5 minuten** (standaard): zuinig, maar een waarschuwing en de widgets kunnen 5 minuten achterlopen. Ligt de telefoon lang stil, dan stelt Android het meten soms wat langer uit.
-- **Direct**: de app volgt elke verandering van de batterij. Android eist dan dat er een stille melding blijft staan.
+- **Elke minuut**: een waarschuwing komt sneller, maar het kost iets meer batterij.
 
 De waarschuwing en de widgets meten altijd zelf wat ze nodig hebben. Staat alles uit, dan meet de app niets als hij dicht is.
 
@@ -95,7 +95,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |
 | `android/.../Alerts.java` | de waarschuwing bij hitte |
 | `android/.../Widgets.java` | de twee widgets |
-| `android/.../LiveService.java` | het directe meten |
+| `android/.../LogJob.java` | het meten als de app dicht is |
 
 `heat.js` en `info.js` hebben een tweeling in Java. Verander je daar iets, pas dan ook de Java-kant aan en draai `BIJWERKEN=1 npm test`; de Android-tests vergelijken daarna de uitkomsten.
 

@@ -20,16 +20,15 @@ final class Monitor {
     /** Laat het meten op de achtergrond doorlopen of stoppen, afhankelijk van de instellingen. */
     static void sync(Context c) {
         LogJob.schedule(c);
-        LiveService.sync(c);
     }
 
-    /** Bewaart wat je bijhoudt, hooguit elke minuut. */
+    /** Bewaart wat je bijhoudt, ongeveer één keer per minuut. */
     static void keep(Context c, JSONObject sample) {
         List<String> ids = Prefs.track(c);
         if (!ids.contains("battery") && Widgets.showsPeak(c)) ids.add("battery"); // die widget heeft de batterij van vandaag nodig
         if (ids.isEmpty()) return;
         Map<String, Heat.Part> parts = Heat.read(sample);
-        for (String id : ids) History.add(c, id, Info.number(id, parts, sample), 60);
+        for (String id : ids) History.add(c, id, Info.number(id, parts, sample), 50);
     }
 
     /** Meet zelf, als de app dicht is. Alleen op een achtergrondthread. */

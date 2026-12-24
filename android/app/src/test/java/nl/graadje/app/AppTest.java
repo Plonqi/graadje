@@ -180,6 +180,24 @@ public class AppTest {
     }
 
     @Test
+    public void elkeMinuutZonderVasteMelding() throws Exception {
+        battery(300);
+        MainActivity app = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WebView web = (WebView) ((android.view.ViewGroup) app.findViewById(android.R.id.content)).getChildAt(0);
+        Object bridge = Shadows.shadowOf(web).getJavascriptInterface("GraadjeNative");
+        JobScheduler jobs = context.getSystemService(JobScheduler.class);
+        assertEquals(5 * 60_000, jobs.getPendingJob(LogJob.EVEN).getMinLatencyMillis());
+        call(bridge, "save", "{\"live\":true}");
+        assertEquals("nieuw tempo geldt meteen", 60_000, jobs.getPendingJob(LogJob.EVEN).getMinLatencyMillis());
+        assertEquals(2, jobs.getAllPendingJobs().size());
+        Monitor.measure(context);
+        assertEquals("geen melding zonder hitte", 0, context.getSystemService(android.app.NotificationManager.class).getActiveNotifications().length);
+        assertNull("geen dienst die blijft draaien", Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        call(bridge, "save", "{\"live\":false}");
+        assertEquals(5 * 60_000, jobs.getPendingJob(LogJob.EVEN).getMinLatencyMillis());
+    }
+
+    @Test
     public void appStartEnPlantMetingen() {
         battery(300);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
