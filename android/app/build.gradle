@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+// Het versienummer staat op één plek: de app vergelijkt zichzelf ook met dit bestand
+def versie = new groovy.json.JsonSlurper().parse(rootProject.file('../uitgave/versie.json'))
+
 android {
     namespace 'nl.graadje.app'
     compileSdk 35
@@ -10,8 +13,8 @@ android {
         applicationId 'nl.graadje.app'
         minSdk 26
         targetSdk 35
-        versionCode 13
-        versionName '1.6'
+        versionCode versie.code
+        versionName versie.versie
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

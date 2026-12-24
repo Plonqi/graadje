@@ -73,7 +73,7 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, extra = [] 
     look.disabled = u.state === 'bezig'; look.textContent = look.disabled ? 'Even kijken…' : 'Nu kijken';
     found.textContent = u.state === 'fout' ? 'Kijken lukte niet. Heb je internet? Probeer het dan straks opnieuw.'
       : u.ready ? `Je hebt nu versie ${u.current}. Open na het downloaden het bestand om te installeren. Je instellingen en metingen blijven bewaard.`
-        : u.state === 'leeg' ? `Er staat nog geen versie klaar om te downloaden.${when}` : u.state === 'goed' ? `Je hebt de nieuwste versie: ${u.current}.${when}` : u.current ? `Je hebt versie ${u.current}.${when}` : '';
+        : u.state === 'goed' ? `Je hebt de nieuwste versie: ${u.current}.${when}` : u.current ? `Je hebt versie ${u.current}.${when}` : '';
     found.hidden = !found.textContent; auto.closest('.card').classList.toggle('first', !!u.ready); onUpdate?.(!!u.ready);
   }
   const about = el('p');

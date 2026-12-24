@@ -18,13 +18,15 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Kijkt op GitHub of er een nieuwere versie staat. Alleen hiervoor gebruikt de app internet; er gaat niets
+ * Kijkt in uitgave/versie.json op GitHub of er een nieuwere versie is. Alleen hiervoor gebruikt de app internet; er gaat niets
  * over jou, je telefoon of je metingen mee. Downloaden en installeren doe je zelf, via je browser.
  */
 final class Updates {
-    static final String HOME = "https://github.com/Plonqi/graadje/";
+    private static final String FOLDER = "https://raw.githubusercontent.com/Plonqi/graadje/main/uitgave/";
+    /** Altijd de nieuwste versie. Het adres staat vast, zodat het bestand op GitHub je nooit ergens anders heen stuurt. */
+    static final String APK = FOLDER + "Graadje.apk";
     /** Alleen de tests veranderen dit. */
-    static String source = "https://api.github.com/repos/Plonqi/graadje/releases/latest";
+    static String source = FOLDER + "versie.json";
     private static final long DAY = 24 * 3_600_000L;
     private static final int MOST = 512 * 1024;
     private static boolean busy;
@@ -85,12 +87,10 @@ final class Updates {
             try {
                 web.setConnectTimeout(10_000);
                 web.setReadTimeout(10_000);
-                web.setRequestProperty("Accept", "application/vnd.github+json");
                 web.setRequestProperty("User-Agent", "Graadje"); // anders stuurt Android je model en versie mee
                 int code = web.getResponseCode();
-                if (code == 404) to.remove("update.latest").putString("update.state", "leeg");
-                else if (code == 200) keep(to, new JSONObject(read(web.getInputStream())));
-                else throw new IOException("antwoord " + code);
+                if (code != 200) throw new IOException("antwoord " + code);
+                keep(to, new JSONObject(read(web.getInputStream())));
                 to.putLong("update.at", System.currentTimeMillis());
             } finally {
                 web.disconnect();
@@ -101,18 +101,13 @@ final class Updates {
         to.apply();
     }
 
-    private static void keep(SharedPreferences.Editor to, JSONObject release) throws JSONException {
-        String version = release.getString("tag_name").replaceFirst("^v", "");
+    private static void keep(SharedPreferences.Editor to, JSONObject online) throws JSONException {
+        String version = online.getString("versie");
         if (!version.matches("\\d{1,6}(\\.\\d{1,6}){0,3}")) throw new JSONException("vreemd versienummer");
-        String url = release.optString("html_url");
-        JSONArray files = release.optJSONArray("assets");
-        for (int i = 0; files != null && i < files.length(); i++) {
-            String file = files.getJSONObject(i).optString("browser_download_url");
-            if (file.endsWith(".apk")) url = file;
-        }
-        String notes = release.isNull("body") ? "" : release.optString("body").replaceAll("[#*`_>\\r]", "").replaceAll("\\n{2,}", "\n").trim();
-        to.putString("update.latest", version).putString("update.url", url.startsWith(HOME) ? url : HOME + "releases")
-                .putString("update.notes", notes.length() > 400 ? notes.substring(0, 400) + "…" : notes).putString("update.state", "goed");
+        StringBuilder notes = new StringBuilder();
+        JSONArray lines = online.optJSONArray("nieuw");
+        for (int i = 0; lines != null && i < lines.length(); i++) notes.append(i > 0 ? "\n- " : "- ").append(lines.getString(i));
+        to.putString("update.latest", version).putString("update.notes", notes.length() > 400 ? notes.substring(0, 400) + "…" : notes.toString()).putString("update.state", "goed");
     }
 
     private static String read(InputStream in) throws IOException {
@@ -128,10 +123,6 @@ final class Updates {
     static boolean ready(Context c) {
         String latest = Prefs.of(c).getString("update.latest", "");
         return !latest.isEmpty() && newer(latest, current(c));
-    }
-
-    static String url(Context c) {
-        return Prefs.of(c).getString("update.url", HOME + "releases");
     }
 
     /** Voor het instellingenmenu. */

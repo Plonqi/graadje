@@ -1,5 +1,6 @@
 # Publiceerknop: Actions > Zet versie online > Run workflow.
 # Start alleen als iemand op de knop drukt, nooit vanzelf.
+# Alleen nodig om wie nog 1.6 of ouder heeft naar 1.7 of nieuwer te helpen.
 name: Zet versie online
 on:
   workflow_dispatch:

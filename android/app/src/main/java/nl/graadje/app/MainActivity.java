@@ -243,9 +243,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void openUpdate() {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.url(MainActivity.this))));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK)));
             } catch (ActivityNotFoundException e) {
-                copy(Updates.url(MainActivity.this)); // geen browser: dan staat het adres op het klembord
+                copy(Updates.APK); // geen browser: dan staat het adres op het klembord
             }
         }
 

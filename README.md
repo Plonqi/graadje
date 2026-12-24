@@ -2,7 +2,7 @@
 
 Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel.
 
-**[Download de nieuwste versie](https://github.com/Plonqi/graadje/releases/latest)** voor Android 8 en nieuwer.
+**[Download de nieuwste versie](https://raw.githubusercontent.com/Plonqi/graadje/main/uitgave/Graadje.apk)** voor Android 8 en nieuwer.
 
 | Binnenin | Warmte | Buitenkant | Verloop | Instellingen |
 | --- | --- | --- | --- | --- |
@@ -46,14 +46,17 @@ Je metingen blijven op je telefoon.
 
 ## Updates
 
-Open je de app op wifi, dan kijkt hij één keer per dag bij de [releases](https://github.com/Plonqi/graadje/releases) van deze repository of er een nieuwe versie is. Is die er, dan komt er een stipje op het tandwiel en kun je hem bij Instellingen downloaden. Uitzetten kan daar ook. Alleen hiervoor gebruikt de app internet, en er gaat niets over je telefoon of je metingen mee.
+Open je de app op wifi, dan kijkt hij één keer per dag in [`uitgave/versie.json`](uitgave/versie.json) of er een nieuwe versie is. Is die er, dan komt er een stipje op het tandwiel en kun je hem bij Instellingen downloaden. Uitzetten kan daar ook. Alleen hiervoor gebruikt de app internet, en er gaat niets over je telefoon of je metingen mee.
 
-Een nieuwe versie aanbieden:
+Alles wat in `uitgave/` op `main` staat, is meteen online. Een nieuwe versie maken:
 
-1. Zet hem klaar: verhoog het versienummer, schrijf in `uitgave/tekst.md` wat er nieuw is en draai `bash tools/uitgave.sh <apk>`. Zet dat op `main`.
-2. Druk op de knop: [Actions > Zet versie online](https://github.com/Plonqi/graadje/actions/workflows/publiceer.yml) > **Run workflow**. GitHub controleert de APK en maakt de release. Er gaat nooit iets vanzelf online.
+1. Verhoog `versie` en `code` in `uitgave/versie.json` en schrijf bij `nieuw` wat er anders is. Zet hetzelfde nummer in `package.json`.
+2. Bouw de app en draai `bash tools/uitgave.sh`. Dat controleert het versienummer, de sleutel en de interface, en zet de APK klaar.
+3. Draai `npm test` en zet alles samen op `main`.
 
-De APK moet met dezelfde sleutel ondertekend zijn als de vorige, anders weigert Android hem.
+De APK moet met dezelfde sleutel ondertekend zijn als de vorige, anders weigert Android hem. De sleutel staat bewust niet op GitHub.
+
+Versie 1.6 en ouder kijken nog naar de [releases](https://github.com/Plonqi/graadje/releases). Zo'n release maak je met [Actions > Zet versie online](https://github.com/Plonqi/graadje/actions/workflows/publiceer.yml) > **Run workflow**. Vanaf 1.7 is dat niet meer nodig.
 
 ## Meten als de app dicht is
 
@@ -117,6 +120,8 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `android/.../Alerts.java` | de waarschuwing bij hitte |
 | `android/.../Widgets.java` | de twee widgets |
 | `android/.../Updates.java` | kijkt of er een nieuwe versie is |
+| `uitgave/` | de versie die nu online staat |
+| `tools/uitgave.sh` | controleert een nieuwe versie en zet hem in `uitgave/` |
 | `android/.../LogJob.java` | het meten als de app dicht is |
 
 `heat.js` en `info.js` hebben een tweeling in Java. Verander je daar iets, pas dan ook de Java-kant aan en draai `BIJWERKEN=1 npm test`; de Android-tests vergelijken daarna de uitkomsten.

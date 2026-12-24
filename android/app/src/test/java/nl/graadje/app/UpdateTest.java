@@ -24,6 +24,8 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 /** Praat met een nagemaakte GitHub op deze computer. */
 @RunWith(RobolectricTestRunner.class)
@@ -38,7 +40,7 @@ public class UpdateTest {
 
     private JSONObject look(int code, String body) throws Exception {
         try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            Updates.source = "http://127.0.0.1:" + server.getLocalPort() + "/latest";
+            Updates.source = "http://127.0.0.1:" + server.getLocalPort() + "/versie.json";
             Thread t = new Thread(() -> {
                 try (Socket s = server.accept()) {
                     BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
@@ -57,42 +59,53 @@ public class UpdateTest {
         return Updates.json(context);
     }
 
-    private static String release(String tag, String file) throws Exception {
-        return new JSONObject().put("tag_name", tag).put("html_url", Updates.HOME + "releases/tag/" + tag).put("body", "## Nieuw\r\n\r\n- **Iets** moois")
-                .put("assets", new JSONArray().put(new JSONObject().put("browser_download_url", Updates.HOME + "lijst.txt")).put(new JSONObject().put("browser_download_url", file))).toString();
+    private static String online(String version) throws Exception {
+        return new JSONObject().put("versie", version).put("code", 99).put("nieuw", new JSONArray().put("Iets moois").put("Nog iets")).toString();
     }
 
     @Test
     public void nieuwereVersie() throws Exception {
-        String apk = Updates.HOME + "releases/download/v99.1/Graadje-99.1.apk";
-        JSONObject u = look(200, release("v99.1", apk));
+        JSONObject u = look(200, online("99.1"));
         assertTrue(u.getBoolean("ready"));
         assertEquals("99.1", u.getString("latest"));
-        assertEquals("Nieuw\n- Iets moois", u.getString("notes"));
-        assertEquals(apk, Updates.url(context));
+        assertEquals("- Iets moois\n- Nog iets", u.getString("notes"));
         assertTrue("niets over het toestel", asked.toString().contains("User-Agent: Graadje\n"));
 
-        u = look(500, "stuk");
-        assertEquals("fout", u.getString("state"));
-        assertTrue("wat we wisten blijft staan", u.getBoolean("ready"));
+        for (int code : new int[]{404, 500}) {
+            u = look(code, "stuk");
+            assertEquals("fout", u.getString("state"));
+            assertTrue("wat we wisten blijft staan", u.getBoolean("ready"));
+        }
         assertTrue(look(200, "geen json").getBoolean("ready"));
     }
 
     @Test
     public void nietsNieuws() throws Exception {
-        JSONObject u = look(200, release("v" + Updates.current(context), Updates.HOME + "a.apk"));
+        JSONObject u = look(200, online(Updates.current(context)));
         assertFalse(u.getBoolean("ready"));
         assertEquals("goed", u.getString("state"));
-        u = look(404, "{}");
-        assertFalse(u.getBoolean("ready"));
-        assertEquals("nog geen release", "leeg", u.getString("state"));
-        assertEquals("fout", look(200, release("proef", Updates.HOME + "a.apk")).getString("state"));
+        assertEquals("fout", look(200, online("proef")).getString("state"));
+        assertEquals("fout", look(200, "{}").getString("state"));
     }
 
+    /** Het bestand dat straks echt online staat, moet de app kunnen lezen. */
     @Test
-    public void opentAlleenDeEigenPagina() throws Exception {
-        look(200, release("v99.1", "https://ergens-anders.example/Graadje.apk"));
-        assertEquals(Updates.HOME + "releases", Updates.url(context));
+    public void echteBestand() throws Exception {
+        String file = new String(Files.readAllBytes(Paths.get("../../uitgave/versie.json")), StandardCharsets.UTF_8);
+        JSONObject u = look(200, file);
+        assertEquals("goed", u.getString("state"));
+        assertEquals(Updates.current(context), u.getString("latest"));
+        assertFalse("deze versie is zelf de nieuwste", u.getBoolean("ready"));
+        assertTrue(u.getString("notes").startsWith("- "));
+    }
+
+    /** Wie van 1.6 komt, heeft nog een adres en een melding van de releases bewaard. */
+    @Test
+    public void naBijwerkenVanaf16() throws Exception {
+        Prefs.of(context).edit().putString("update.latest", Updates.current(context)).putString("update.url", "https://github.com/Plonqi/graadje/releases")
+                .putString("update.state", "leeg").putLong("update.at", 1).commit();
+        assertFalse(Updates.json(context).getBoolean("ready"));
+        assertTrue(look(200, online("99.1")).getBoolean("ready"));
     }
 
     @Test
