@@ -35,6 +35,7 @@ import { iphoneduo } from './inside-iphone-duo.js';
 import { iphoneduo2 } from './inside-iphone-duo2.js';
 import { buildFold } from './fold3d.js';
 import { duoWall } from './wall-duo.js';
+import { zWall, darkClockZ } from './wall-z.js';
 import { s25UltraWall } from './wall-s25-ultra.js';
 import { s26Wall } from './wall-s26.js';
 import { pixel10Wall, darkClock } from './wall-pixel10.js';
@@ -382,6 +383,13 @@ function screenTexture(ph, color) {
     g.font = `600 ${3.7 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 20.5 * 12 * top);
     g.font = `600 ${16.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, 36 * 12 * (top === 1 ? 1 : 0.8));
   });
+  if (ph.wall === 'z') { // buitenscherm van de Galaxy Z: precies zo groot als het beeld zelf
+    const w = ph.cover.x1 - ph.cover.x0, h = ph.cover.y1 - ph.cover.y0;
+    return canvasTexture(Math.round(w * 12), Math.round(h * 12), (g) => {
+      g.scale(12, 12); zWall(g, w, h, ph.series, color.wall, 'cover', ph.fold.tall); if (ph.fold.tall) return; // bij de Flip staan de camera's in beeld
+      g.fillStyle = darkClockZ(ph.series, color.wall) ? 'rgba(24,28,44,.82)' : 'rgba(255,255,255,.95)'; clockAt(g, w, 18.5, 31.5, 12.5);
+    });
+  }
   if (ph.wall === 'a57') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g) => a57Wall(g, W, H, clockAt));
   return canvasTexture(Math.round((W - 3) * k), Math.round((H - 3) * k), (g, w, h) => {
     const tint = new THREE.Color(color.back), hsl = {}; tint.getHSL(hsl);
@@ -499,10 +507,23 @@ function buildVisor({ body, panes }, { add, base, M, outside }) {
   }
 }
 
+/** Vlak met afgeronde hoeken uit punten [x, y, straal]. */
+function softShape(pts) {
+  const s = new THREE.Shape(), n = pts.length;
+  pts.forEach(([x, y, r = 0], i) => {
+    const [a, b] = [pts[(i + n - 1) % n], pts[(i + 1) % n]], to = (q) => { const l = Math.hypot(q[0] - x, q[1] - y); return [(q[0] - x) / l, (q[1] - y) / l]; };
+    const u = to(a), v = to(b), half = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / 2, d = r / Math.tan(half), m = to([x + u[0] + v[0], y + u[1] + v[1]]), k = r / Math.sin(half), cx = x + m[0] * k, cy = y + m[1] * k;
+    const p = [x + u[0] * d, y + u[1] * d], q = [x + v[0] * d, y + v[1] * d]; if (i) s.lineTo(...p); else s.moveTo(...p); if (!r) return;
+    let t0 = Math.atan2(p[1] - cy, p[0] - cx), t1 = Math.atan2(q[1] - cy, q[0] - cx); if (t1 - t0 > Math.PI) t1 -= Math.PI * 2; if (t0 - t1 > Math.PI) t1 += Math.PI * 2;
+    for (let j = 1; j <= 14; j++) { const t = t0 + ((t1 - t0) * j) / 14; s.lineTo(cx + r * Math.cos(t), cy + r * Math.sin(t)); }
+  });
+  s.closePath(); return s;
+}
+
 /** Zachte zwarte rand rond een vouwscherm, met in het midden de losse stukjes die over het scharnier vallen. */
-function skinTexture(w, h, { border, screen }) {
-  const k = 8; return canvasTexture(Math.round(w * k), Math.round(h * k), (g) => {
-    g.scale(k, k); g.fillStyle = '#0b0c0d'; g.fillRect(0, 0, w, h);
+function skinTexture(w, h, { border, screen, tall }) {
+  const k = 8; return canvasTexture(Math.round((tall ? h : w) * k), Math.round((tall ? w : h) * k), (g) => {
+    g.scale(k, k); if (tall) g.transform(0, 1, 1, 0, 0, 0); g.fillStyle = '#0b0c0d'; g.fillRect(0, 0, w, h);
     const box = (d, r, fill) => { g.beginPath(); g.roundRect(d, d, w - d * 2, h - d * 2, r); g.fillStyle = fill; g.fill(); };
     box(0.35, screen + border - 0.5, '#2a2b2e'); box(border - 1.05, screen + 0.8, '#0a0a0b');
     for (const y of [0, h - border + 0.35]) {
@@ -521,7 +542,7 @@ export function buildPhone(ph, color, shared) {
   const root = new THREE.Group(), shell = new THREE.Group(), exterior = new THREE.Group(), internals = new THREE.Group();
   root.add(shell, exterior, internals);
   // Een toestel dat open kan klappen bestaat uit twee platen: alles met z < 0 zit dan in de plaat die draait
-  const flap = ph.fold?.open ? new THREE.Group() : null, low = flap ?? shell, zone = (z) => (z < 0 ? low : shell);
+  const flap = ph.fold?.open ? new THREE.Group() : null, tall = !!ph.fold?.tall, low = flap ?? shell, zone = (z) => (z < 0 ? low : shell);
   const X = (x) => x - W / 2, Y = (y) => H / 2 - y;
 
   const outside = (params, amount = 1, physical = false) => {
@@ -540,7 +561,7 @@ export function buildPhone(ph, color, shared) {
   const M = {
     frame: outside({ color: ph.apple ? studio(color.frame, ph.unibody ? 1.45 : 1.2) : color.frame, ...metal }),
     back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow), metalness: 0.05, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
-    island: outside({ color: ph.wall === 's26' ? color.top ?? color.back : color.back, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : 0.42, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: 0.3 }, 1, true),
+    island: outside({ color: ph.wall === 's26' || ph.wall === 'z' ? color.top ?? color.back : color.back, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : 0.42, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: 0.3 }, 1, true),
     islandGloss: outside({ color: color.back, metalness: 0.05, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 }, 1, true),
     glass: outside({ color: '#07080a', metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }, 0.85, true),
     bar: outside({ color: color.bar ?? color.frame, metalness: 0.35, roughness: 0.5 }, 0.9),
@@ -563,10 +584,11 @@ export function buildPhone(ph, color, shared) {
   };
 
   /* Frame */
-  const F = ph.fold, G = F?.glass, shift = (list, dx) => list.map((q) => ({ ...q, x: q.x + dx }));
-  const flip = (list) => list.map((q) => ({ x: -q.x, y: q.y, nx: -q.nx, ny: q.ny })).reverse();
-  const pts = F ? shift(outline(F.x1, H, F.r, ph.n, 22), (F.x1 - W) / 2) : outline(W, H, ph.r, ph.n, 22);
-  const gpts = F ? shift(outline(G.x1 - G.x0, G.y1 - G.y0, G.r, 2.2, 22), (G.x0 + G.x1 - W) / 2) : pts; // rand van het glas
+  const F = ph.fold, G = F?.glass, shift = (list, dx, dy = 0) => list.map((q) => ({ ...q, x: q.x + dx, y: q.y + dy }));
+  const body = F ? [F.x1 ?? W, F.y1 ?? H] : null, pane = (G) => shift(outline(G.x1 - G.x0, G.y1 - G.y0, G.r, 2.2, 22), (G.x0 + G.x1 - W) / 2, (H - G.y0 - G.y1) / 2);
+  const flip = (list) => list.map((q) => (tall ? { x: q.x, y: -q.y, nx: q.nx, ny: -q.ny } : { x: -q.x, y: q.y, nx: -q.nx, ny: q.ny })).reverse(); // de draaiende plaat, gezien zoals hij open ligt
+  const pts = F ? shift(outline(...body, F.r, ph.n, 22), (body[0] - W) / 2, (H - body[1]) / 2) : outline(W, H, ph.r, ph.n, 22);
+  const gpts = F ? pane(G) : pts, gpts2 = F?.glass2 ? pane(F.glass2) : gpts; // rand van het glas, per plaat
   const eF = Math.min(ph.edge, T2 - 0.6), e = Math.min(ph.edgeB ?? ph.edge, T2 - 0.6), lip = 0.35;
   const cut = F ? F.gap / 2 : 0, nib = 0.32;
   const profile = (o = 0) => [
@@ -587,22 +609,29 @@ export function buildPhone(ph, color, shared) {
     seam = new THREE.Mesh(sweep(pts, [[[nib, -cut], [1.6, -cut]], [[1.6, -cut], [1.6, cut]], [[1.6, cut], [nib, cut]]]), M.seam); shell.add(seam);
     if (flap) { // elke plaat krijgt zijn eigen sponning, tot aan de kier
       shell.add(new THREE.Mesh(sweep(gpts, [rebate[0], [[0.5, T2 - lip], [0.8, T2 - lip]], [[0.8, T2 - lip], [0.8, cut + 0.1]]]), M.frame));
-      low.add(new THREE.Mesh(sweep(gpts, [[[0.8, -cut - 0.1], [0.8, lip - T2]], [[0.8, lip - T2], [0.5, lip - T2]], [[0.5, lip - T2], [0, -T2]]]), M.frame));
+      low.add(new THREE.Mesh(sweep(gpts2, [[[0.8, -cut - 0.1], [0.8, lip - T2]], [[0.8, lip - T2], [0.5, lip - T2]], [[0.5, lip - T2], [0, -T2]]]), M.frame));
     } else shell.add(new THREE.Mesh(sweep(gpts, rebate), M.frame));
-    const loop = (list, d) => list.map((q) => new THREE.Vector2(q.x - q.nx * d, q.y - q.ny * d)), face = new THREE.Shape(loop(pts, e - 0.02)); face.holes.push(new THREE.Path(loop(gpts, 0).reverse()));
-    for (const s of [1, -1]) { const g = new THREE.ShapeGeometry(face); if (s < 0) { g.rotateY(Math.PI); g.scale(-1, 1, 1); g.index.array.reverse(); } g.translate(0, 0, s * T2); zone(s).add(new THREE.Mesh(g, M.frame)); }
+    const loop = (list, d) => list.map((q) => new THREE.Vector2(q.x - q.nx * d, q.y - q.ny * d)), face = (s) => { const f = new THREE.Shape(loop(pts, e - 0.02)); f.holes.push(new THREE.Path(loop(s < 0 ? gpts2 : gpts, 0).reverse())); return f; };
+    for (const s of [1, -1]) { const g = new THREE.ShapeGeometry(face(s)); if (s < 0) { g.rotateY(Math.PI); g.scale(-1, 1, 1); g.index.array.reverse(); } g.translate(0, 0, s * T2); zone(s).add(new THREE.Mesh(g, M.frame)); }
     const satin = flap ? outside({ color: M.frame.color, metalness: 0.62, roughness: 0.42 }) : M.frame; // de rug is mat, de platen glimmen
-    for (const s of [1, -1]) spine.push(add(shell, slab(5.2, T - 0.9, 2.5, (H - 2.6) / 2, { n: 2.3, soft: 1, seg: 12 }).rotateX((-s * Math.PI) / 2), satin, W / 2 - 2.6, 0, 0));
+    const Q = { deep: 5.2, thin: 0.9, r: 2.5, ends: 1.3, ...F.spine }, side = [Q.deep, T - Q.thin, Q.r, (tall ? W : H) / 2 - Q.ends, { n: 2.3, soft: Math.min(1, Q.r), seg: 12 }];
+    for (const s of [1, -1]) spine.push(tall ? add(shell, slab(side[1], side[0], ...side.slice(2)).rotateY((s * Math.PI) / 2), satin, 0, Q.deep / 2 - H / 2, 0) : add(shell, slab(...side).rotateX((-s * Math.PI) / 2), satin, W / 2 - Q.deep / 2, 0, 0));
+    if (Q.logo) { // SAMSUNG, in de rug geslagen
+      const l = logoMesh({ icon: 'samsung', w: Q.logo }, outside({ color: V(color.frame).multiplyScalar(lum(color.frame) < 0.1 ? 1.9 : 0.72), metalness: 0.75, roughness: 0.28 }));
+      if (tall) { l.rotation.x = Math.PI / 2; l.position.set(0, -Q.deep / 2 - 0.02, 0); } else { l.rotation.set(0, Math.PI / 2, 0); l.rotateZ(-Math.PI / 2); l.position.set(Q.deep / 2 + 0.02, 0, 0); }
+      spine[0].add(l);
+    }
   }
   if (ph.seam && !F) exterior.add(new THREE.Mesh(sweep(pts, [[[e - 0.04, T2 + 0.012], [e + ph.seam + 0.3, T2 + 0.012]]]), M.seam));
 
   // Antennelijnen: smalle stroken die het profiel van het frame volgen (maten vanaf de achterkant)
   const ant = ph.antennas ?? { left: [ph.r + 9, H - ph.r - 9], right: [ph.r + 9, H - ph.r - 9], top: [ph.r + 5, W - ph.r - 5], bottom: [ph.r + 5, W - ph.r - 5] };
   const half = ant.half ?? (ph.antennas ? 0.42 : 0.55);
-  const mark = (p, q, nx, ny) => (flap ? [[low, 0, 3], [shell, 3, 6]] : [[shell, 0, 9]]).forEach(([group, a, b]) => group.add(new THREE.Mesh(sweep([{ x: p[0], y: p[1], nx, ny }, { x: q[0], y: q[1], nx, ny }], profile(0.012).slice(a, b), { from: 0, to: 0.5 }), M.antenna)));
+  const mark = (p, q, nx, ny, only) => (flap ? [[low, 0, 3], [shell, 3, 6]].filter((_, i) => only === undefined || only === i) : [[shell, 0, 9]]).forEach(([group, a, b]) => group.add(new THREE.Mesh(sweep([{ x: p[0], y: p[1], nx, ny }, { x: q[0], y: q[1], nx, ny }], profile(0.012).slice(a, b), { from: 0, to: 0.5 }), M.antenna)));
   for (const y of ant.left) mark([-W / 2, Y(y - half)], [-W / 2, Y(y + half)], -1, 0);
   for (const y of ant.right) mark([W / 2, Y(y + half)], [W / 2, Y(y - half)], 1, 0);
-  for (const x of ant.top) mark([X(x + half), H / 2], [X(x - half), H / 2], 0, 1);
+  for (const x of ant.top) mark([X(x + half), H / 2], [X(x - half), H / 2], 0, 1, ant.flap ? 1 : undefined);
+  for (const x of ant.flap ?? []) mark([X(x + half), H / 2], [X(x - half), H / 2], 0, 1, 0); // onderkant van een Flip: dichtgeklapt ligt die bovenaan
   for (const x of ant.bottom) mark([X(x - half), -H / 2], [X(x + half), -H / 2], 0, -1);
 
   // Knoppen. In phones.js gezien vanaf de voorkant, dus hier gespiegeld.
@@ -654,7 +683,19 @@ export function buildPhone(ph, color, shared) {
     };
     build(0.16, 0.03, M.seam); build(0, 0.2, M.frame);
   };
-  if (ph.ports) {
+  /** Poorten van een Galaxy Z: [kant, plaat, soort, van, tot]. Plaat 0 heeft de camera's, plaat 1 draait. */
+  for (const [side, plate, kind, a, b = a] of ph.ports?.at ?? []) {
+    const z = ((T2 + cut) / 2) * (plate ? -1 : 1), len = b - a, m = (a + b) / 2, to = plate ? low : shell;
+    const put = (geo, mat, d = 0) => (side === 'left' || side === 'right')
+      ? add(to, geo.rotateZ(Math.PI / 2).rotateY(((side === 'left' ? -1 : 1) * Math.PI) / 2), mat, (side === 'left' ? -1 : 1) * (W / 2 + 0.015), Y(m + d), z)
+      : add(to, geo.rotateX(((side === 'top' ? -1 : 1) * Math.PI) / 2), mat, X(m + d), (side === 'top' ? 1 : -1) * (H / 2 + 0.015), z);
+    if (kind === 'usb') { put(ring(4.62, 4.3, 0.05).scale(1, 0.36, 1), M.frame); put(slab(9, 3, 1.5, 0.06), M.black); put(slab(6.6, 0.8, 0.4, 0.1), M.frame); }
+    if (kind === 'slot') { put(slab(len + 0.3, 1.5, 0.75, 0.03), M.antenna); put(slab(len, 1.2, 0.6, 0.06), M.black); }
+    if (kind === 'hole') put(disc(0.5, 0.04), M.black);
+    if (kind === 'sim') { put(sweep(outline(len, 2.7, 1.35, 2, 10), [[[0, 0.03], [0.1, 0.03]]]), M.seam); put(disc(0.45, 0.05), M.black, len / 2 - 1.6); }
+    if (kind === 'simB') { put(sweep(outline(len, 2.7, 1.35, 2, 10), [[[0, 0.03], [0.1, 0.03]]]), M.seam); put(disc(0.45, 0.05), M.black, 1.6 - len / 2); }
+  }
+  if (ph.ports?.at) { /* staat hierboven */ } else if (ph.ports) {
     // Nagemeten: [soort, van, tot] in mm vanaf de linkerkant van de achterkant
     /** iPhone: rij gaatjes, vijfpuntsschroeven, Lightning of usb-c. side -1 = onderkant, 1 = bovenkant. */
     const appleHole = (kind, [a, b, n, half], side) => {
@@ -688,12 +729,12 @@ export function buildPhone(ph, color, shared) {
   }
 
   /* Voorkant: glas, scherm, camera in het scherm */
-  const front = new THREE.Group(); front.rotation.y = Math.PI; (ph.front ? root : low).add(front);
+  const front = new THREE.Group(); front.rotation[tall ? 'x' : 'y'] = Math.PI; (ph.front ? root : low).add(front);
   if (ph.front) shell.add(exterior); // de iPhone Pro's gaan van voren open: het scherm komt los en de achterkant blijft zitten
   const fi = F ? 0.02 : eF + 0.02;
-  const fpts = F ? flip(gpts) : outline(W, H, ph.r, ph.n, 22);
+  const fpts = F ? flip(gpts2) : outline(W, H, ph.r, ph.n, 22);
   const mid = F ? (W - G.x0 - G.x1) / 2 : 0, top0 = F ? G.y0 : 0; // midden en bovenkant van het voorglas
-  front.add(new THREE.Mesh(sweep(fpts, [arc(fi, T2 - 0.25, fi + 0.55, T2 + 0.12, 5)], { cap: [fi + 0.55, T2 + 0.12] }), M.glass));
+  front.add(new THREE.Mesh(sweep(fpts, [arc(fi, T2 - 0.25, fi + 0.55, T2 + 0.12, 5)], { cap: [fi + 0.55, T2 + 0.12], w: W, h: H }), tall ? M.back : M.glass));
   if (F?.open) M.glass.userData.near = -0.25; // zwart glas iets verder weg in de dieptevolgorde, anders prikt het op de naden door het beeld heen
   const bz = Math.max(ph.bezel, fi + 0.6);
   const screenTex = screenTexture(ph, color);
@@ -701,23 +742,29 @@ export function buildPhone(ph, color, shared) {
   const chin = ph.chin ?? 0; // extra zwarte rand onder het scherm
   // Bij de Duo zijn de hoeken bij het scharnier krapper dan de zwarte rand; het scherm krijgt daarom een eigen omtrek
   const own = F && ph.apple ? flip(shift(outline(G.x1 - G.x0 - bz * 2, G.y1 - G.y0 - bz * 2, G.r.map((q) => Math.max(0.5, q - bz)), 2.2, 22), (G.x0 + G.x1 - W) / 2)) : null;
-  const screen = new THREE.Mesh(own ? sweep(own, [], { cap: [0, T2 + 0.15], w: W - 3, h: H - 3 }) : sweep(F ? fpts : chin ? outline(W, H - chin, ph.r, ph.n, 22) : fpts, [], { cap: [bz, T2 + 0.15], w: W - 3, h: H - 3 }), screenMat);
-  screen.position.y = chin / 2;
-  front.add(screen);
+  /** Buitenscherm van een Galaxy Z: een eigen vlak, bij de Flip FE met een inkeping voor de camera's. */
+  const panel = (q, z) => {
+    const w = q.x1 - q.x0, h = q.y1 - q.y0, g = new THREE.ShapeGeometry(softShape((q.pts ?? [[q.x0, q.y0, q.r], [q.x1, q.y0, q.r], [q.x1, q.y1, q.r], [q.x0, q.y1, q.r]]).map(([x, y, r]) => [x - (q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2 - y, r])), 14), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) g.attributes.uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+    const m = new THREE.Mesh(g, screenMat); m.position.set((tall ? 1 : -1) * X((q.x0 + q.x1) / 2), Y((q.y0 + q.y1) / 2), z); return m;
+  };
+  const screen = ph.cover ? panel(ph.cover, T2 + 0.15) : new THREE.Mesh(own ? sweep(own, [], { cap: [0, T2 + 0.15], w: W - 3, h: H - 3 }) : sweep(F ? fpts : chin ? outline(W, H - chin, ph.r, ph.n, 22) : fpts, [], { cap: [bz, T2 + 0.15], w: W - 3, h: H - 3 }), screenMat);
+  if (!ph.cover) screen.position.y = chin / 2;
+  (tall ? exterior : front).add(screen); // bij een Flip ligt het buitenscherm naast de camera's
   const hole = ph.hole, zf = T2 + 0.17;
   const pit = new THREE.MeshPhysicalMaterial({ color: '#020203', roughness: 0.15, clearcoat: 1 });
-  if (ph.apple) buildAppleFront(ph, { add, front, pit, M, Y, W, T2, inset: top0 + fi });
+  if (tall) { /* het binnenscherm heeft de camera */ } else if (ph.apple) buildAppleFront(ph, { add, front, pit, M, Y, W, T2, inset: top0 + fi });
   else if (hole.kind === 'drop') { add(front, disc(hole.r + 0.7), pit, 0, Y(bz + 1.9), zf); add(front, slab(6.4, 2, 0.4, 0.02), pit, 0, Y(bz + 0.2), zf); }
   else add(front, disc(hole.r), pit, mid, Y(hole.y), zf);
-  if (!ph.apple) add(front, disc(1.05), M.lens, mid, Y(hole.kind === 'drop' ? bz + 1.9 : hole.y), zf + 0.05);
-  if (!ph.apple) add(front, slab(11, 0.5, 0.25, 0.03), M.black, mid, H / 2 - top0 - fi - 0.75, T2 + 0.12);
+  if (!ph.apple && !tall) add(front, disc(1.05), M.lens, mid, Y(hole.kind === 'drop' ? bz + 1.9 : hole.y), zf + 0.05);
+  if (!ph.apple && !tall) add(front, slab(ph.slit ?? 11, 0.5, 0.25, 0.03), M.black, mid, H / 2 - top0 - fi - 0.75, T2 + 0.12);
 
   /* Achterkant */
   const bi = F ? 0.05 : e + (ph.seam ?? 0.04);
   const backGeo = ph.unibody
     ? sweep(pts, [arc(bi - 0.05, B - 0.3, bi + 0.2, B, 5)], { cap: [bi + 0.2, B], w: W, h: H })
     : sweep(gpts, [arc(bi, B - 0.3, bi + 0.6, B + 0.12, 6)], { cap: [bi + 0.6, B + 0.12], w: W, h: H });
-  exterior.add(new THREE.Mesh(backGeo, M.back));
+  exterior.add(new THREE.Mesh(backGeo, tall ? M.glass : M.back));
   if (color.window && ph.window) {
     const w = ph.window;
     const mat = outside({ color: studio(color.window), metalness: 0.05, roughness: 0.55, clearcoat: 0.12, clearcoatRoughness: 0.4 }, 1, true);
@@ -830,9 +877,10 @@ export function buildPhone(ph, color, shared) {
   } else if (!ph.apple) for (const d of ph.dots) {
     const z = B + (d.up || 0) + 0.2;
     const mat = d.kind === 'flash' ? M.lamp : d.kind === 'lidar' ? M.lens : M.black;
+    if (d.halo) add(exterior, ring(d.r + d.halo, d.r - 0.1, 0.1, 0.03), M.lensBlack, X(d.x), Y(d.y), z - 0.05);
     add(exterior, disc(d.r), mat, X(d.x), Y(d.y), z);
     if (d.up && !ph.islands.length) add(exterior, ring(d.r + 0.12, d.r - 0.4, d.up + 0.35, 0.2), ph.lenses.some((l) => l.ring === 'black') ? M.lensBlack : M.lensRing, X(d.x), Y(d.y), B + 0.05);
-    else if (d.r > 1) add(exterior, ring(d.r + 0.22, d.r - 0.05, 0.12, 0.05), M.frame, X(d.x), Y(d.y), z - 0.05);
+    else if (d.r > 1 && !d.halo) add(exterior, ring(d.r + 0.22, d.r - 0.05, 0.12, 0.05), M.frame, X(d.x), Y(d.y), z - 0.05);
   }
 
   /* ---------- Binnenwerk ---------- */
@@ -941,23 +989,31 @@ export function buildPhone(ph, color, shared) {
     t.userData.part = id; targets.push(t);
   }
   let fold = null;
+  /** Binnenscherm van een Galaxy Z, met de camera erin. Maten in mm van voren gezien, vanaf de hoek van de telefoon. */
+  function innerZ(g, w, h) {
+    const O = F.open, { x, y, r: q } = O.hole; g.scale(12, 12); zWall(g, w, h, ph.series, color.wall, 'inner', tall, ph.wide);
+    const at = (r, fill) => { g.beginPath(); g.arc(x - O.border, y - O.border, r, 0, 7); g.fillStyle = fill; g.fill(); };
+    at(q, '#060708'); at(q * 0.62, '#101318'); at(q * 0.42, '#0a0c12'); g.globalAlpha = 0.6; g.beginPath(); g.arc(x - O.border - q * 0.14, y - O.border - q * 0.14, q * 0.12, 0, 7); g.fillStyle = '#5a6cae'; g.fill(); g.globalAlpha = 1;
+  }
   if (flap) {
     // Vel met het binnenscherm, van plaat tot plaat
-    const O = F.open, wide = O.hinge * 2, skin = () => outside({ map: skinTexture(wide - 0.7, H - 0.7, O), roughness: 0.62, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.5 }, 0.85, true);
-    const view = canvasTexture(Math.round((wide - O.border * 2) * 12), Math.round((H - O.border * 2) * 12), (g, w, h) => duoWall(g, w, h, color.paper)), black = skin(); black.userData.near = 3; // wandjes die precies op hun kant staan prikken anders door het vel heen
+    const O = F.open, wide = O.hinge * 2, long = tall ? W : H, skin = () => outside({ map: skinTexture(wide - 0.7, long - 0.7, { ...O, tall }), roughness: 0.62, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.5 }, 0.85, true);
+    const [vw, vh] = (tall ? [long, wide] : [wide, long]).map((q) => q - O.border * 2);
+    const view = canvasTexture(Math.round(vw * 12), Math.round(vh * 12), (g, w, h) => { if (ph.cover) innerZ(g, vw, vh); else duoWall(g, w, h, color.paper); }), black = skin(); black.userData.near = 3; // wandjes die precies op hun kant staan prikken anders door het vel heen
     const picture = () => { const m = heatable(new THREE.MeshBasicMaterial({ map: view, toneMapped: false, vertexColors: true }), shared); m.userData.near = 3.3; return m; };
-    fold = buildFold({ root, half: flap, spine, seam, W, H, T, cut, spec: { ...O, r: F.r[1] }, skin: [black, black.clone()], picture: [picture(), picture()] });
+    fold = buildFold({ root, half: flap, spine, seam, W, H, T, cut, spec: { ...O, tall, deep: F.spine?.deep, r: F.r[1] }, skin: [black, black.clone()], picture: [picture(), picture()] });
     for (const m of fold.sheet.children) if (m.material.map === view) { m.userData.part = 'display'; m.userData.inner = true; targets.push(m); }
     // Binnenwerk van de tweede plaat: getekend zoals je er van de schermkant in kijkt
-    const under = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = Math.PI; under.add(turned); flap.add(under);
+    const under = new THREE.Group(), turned = new THREE.Group(); turned.rotation[tall ? 'x' : 'y'] = Math.PI; under.add(turned); flap.add(under);
     if (O.inside) INSIDES[O.inside][0]({ kind: O.inside, tone: ph.innerTone ?? color.frame, lenses: [], W, H, T, group: turned, inside, tray: (mat, z) => turned.add(new THREE.Mesh(sweep(flip(pts), [], { cap: [1.8, z], w: W, h: H }), mat)) });
     // De platen worden niet even warm: alles in de draaiende plaat krijgt een eigen warmtebeeld
     const twins = new Map(), twin = (m) => { if (!twins.has(m)) { const c = m.clone(); heatable(c, shared.second ?? shared, m.userData.heat); twins.set(m, c); } return twins.get(m); };
     const swap = (o) => { if (o.isMesh && o.material.userData.heat !== undefined) o.material = twin(o.material); };
     flap.traverse(swap); fold.sheet.children.forEach((o, i) => i % 2 && swap(o));
-    Object.assign(fold, { lid: front, internals: under, lay: O.inside ? INSIDES[O.inside][1](O.inside, [{ x: 0, y: 0, r: 1 }]) : null });
+    Object.assign(fold, { lid: front, internals: under, lay: O.inside ? INSIDES[O.inside][1](O.inside, [{ x: 0, y: 0, r: 1 }]) : null, holds: O.holds ?? ['port'] });
+    if (tall && fold.lay) for (const q of Object.values(fold.lay)) if (q?.y !== undefined) q.y = H - q.y; // open ligt deze plaat ondersteboven
     // Ook in de tweede helft kun je onderdelen aantikken; de batterij ligt onderop
-    if (fold.lay) for (const id of ['battery', 'port', 'speaker']) {
+    if (fold.lay) for (const id of ['battery', 'speaker', ...fold.holds].filter((q, i, a) => a.indexOf(q) === i)) {
       const r = fold.lay[id], t = add(flap, new THREE.PlaneGeometry(r.w, r.h), tapMat, X(r.x), Y(r.y), id === 'battery' ? -T2 + 0.4 : -T2 - 0.6);
       Object.assign(t.userData, { part: id, half: true }); targets.push(t);
     }

@@ -1,6 +1,6 @@
 /*
  * Openklappen van een vouwtoestel. Dicht liggen de twee platen op elkaar; de plaat met de schermkant draait
- * om de as van het scharnier tot hij naast de plaat met de camera's ligt. Het binnenscherm is één vel dat over
+ * om de as van het scharnier tot hij naast (of bij een Flip: onder) de plaat met de camera's ligt. Het binnenscherm is één vel dat over
  * beide platen loopt en in het midden meebuigt, en de rug van het scharnier draait half zo ver mee.
  */
 import * as THREE from 'three';
@@ -19,25 +19,29 @@ function columns(w, h, r, n) {
 }
 
 /**
- * Bouwt het vel met het binnenscherm en zet alles op zijn plek. hinge = x van de as, cut = halve kier tussen de platen.
+ * Bouwt het vel met het binnenscherm en zet alles op zijn plek. hinge = afstand tot de as, cut = halve kier tussen de platen.
  * De groep `half` bevat de draaiende plaat, in dezelfde maten als dichtgeklapt.
+ * Alles is gerekend dwars op het scharnier: L is die richting en B loopt met de as mee. Een boek vouwt over zijn
+ * breedte (L = x), een Flip over zijn hoogte (L = -y).
  */
 export function buildFold({ root, half, spine, seam, W, H, T, cut, spec, skin, picture }) {
-  const hinge = spec.hinge - W / 2, swing = new THREE.Group(), sheet = new THREE.Group();
-  swing.position.x = hinge; half.position.x = -hinge; swing.add(half); root.add(swing, sheet);
-  const wide = spec.hinge * 2, back = new THREE.Group(); back.position.x = hinge; root.add(back);
-  for (const m of spine) { m.position.x -= hinge; back.add(m); }
-  const spineAt = spine[0].position.x, deep = 5.2;
+  const tall = !!spec.tall, L = tall ? H : W, B = tall ? W : H, axis = tall ? 'x' : 'y';
+  const move = (o, d) => { if (tall) o.position.y = -d; else o.position.x = d; };
+  const hinge = spec.hinge - L / 2, swing = new THREE.Group(), sheet = new THREE.Group();
+  move(swing, hinge); move(half, -hinge); swing.add(half); root.add(swing, sheet);
+  const wide = spec.hinge * 2, back = new THREE.Group(); move(back, hinge); root.add(back); if (tall) sheet.rotation.z = -Math.PI / 2;
+  const deep = spec.deep ?? 5.2, out = L - spec.hinge, spineAt = out - deep / 2; // dicht steekt de rug `out` mm voorbij de as
+  for (const m of spine) { move(m, spineAt); back.add(m); }
 
   // Twee lagen: de zwarte rand tot aan het frame en daarop het beeld. Per plaat een eigen stuk, want de warmte verschilt
   const parts = [];
   const lay = (w, h, r, lift, mats) => [-1, 1].forEach((side, i) => {
     const cols = columns(w, h, r, 2.4), n = cols.length, pos = new Float32Array(n * 6), nor = new Float32Array(n * 6), col = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = [];
-    cols.forEach(([u, y], k) => { uv.set([0.5 - (side * u) / w, 0.5 + y / h, 0.5 - (side * u) / w, 0.5 - y / h], k * 4); if (k) { const a = k * 2 - 2; side < 0 ? idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) : idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+    cols.forEach(([u, y], k) => { uv.set(tall ? [0.5 - y / h, 0.5 - (side * u) / w, 0.5 + y / h, 0.5 - (side * u) / w] : [0.5 - (side * u) / w, 0.5 + y / h, 0.5 - (side * u) / w, 0.5 - y / h], k * 4); if (k) { const a = k * 2 - 2; side < 0 ? idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) : idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
     const g = new THREE.BufferGeometry(); g.setIndex(idx); for (const [name, data, size] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(name, new THREE.BufferAttribute(data, size));
     const m = new THREE.Mesh(g, mats[i]); m.frustumCulled = false; sheet.add(m); parts.push({ m, g, cols, side, lift });
   });
-  lay(wide - 0.7, H - 0.7, spec.r - 0.35, 0.09, skin); lay(wide - spec.border * 2, H - spec.border * 2, spec.screen, 0.17, picture);
+  lay(wide - 0.7, B - 0.7, spec.r - 0.35, 0.09, skin); lay(wide - spec.border * 2, B - spec.border * 2, spec.screen, 0.17, picture);
 
   const bend = (angle) => {
     const c = Math.cos(angle), s = Math.sin(angle);
@@ -61,18 +65,21 @@ export function buildFold({ root, half, spine, seam, W, H, T, cut, spec, skin, p
 
   let last = -1;
   return {
-    half, hinge, wide, sheet,
+    half, hinge, wide, sheet, tall,
+    /** Punt van het vel, van achteren gezien in mm vanuit het midden van de dichte telefoon. */
+    flat: (x, y) => (tall ? [y, -x] : [x, y]),
     /** Hoe breed en dik het toestel is, bij f = 0 (dicht) tot 1 (open). */
-    size(f) { const a = Math.PI * smooth(f), t = (1 - Math.cos(a)) / 2; return { W: mix(W, wide, t), H: H * (1 + 0.13 * Math.sin(a)), T: mix(T, T / 2 - cut, t) + 46 * Math.sin(a), t }; },
+    size(f) { const a = Math.PI * smooth(f), t = (1 - Math.cos(a)) / 2; const l = mix(L, wide, t), b = B * (1 + 0.13 * Math.sin(a)); return { W: tall ? b : l, H: tall ? l : b, T: mix(T, T / 2 - cut, t) + 46 * Math.sin(a), t }; },
     set(f) {
       if (f === last) return; last = f;
       const a = Math.PI * smooth(f), t = (1 - Math.cos(a)) / 2, turn = -0.3 * Math.sin(a), cx = hinge * t, cz = ((T / 2 + cut) / 2) * t;
-      swing.rotation.y = -a; back.rotation.y = -a / 2;
+      swing.rotation[axis] = -a; back.rotation[axis] = -a / 2;
       // De rug zakt onderweg tussen de platen weg, zodat hij open niet door het binnenwerk steekt
-      const q = a / Math.PI, edge = (T / 2) * Math.sin(a / 2) - 0.3 * Math.cos(a / 2) - 0.45, r1 = mix(1.8, edge, smooth(Math.min(1, q / 0.42))) - (edge - 1.1) * smooth(Math.max(0, (q - 0.55) / 0.45)), r0 = mix(-3.4, 0.5, smooth(Math.min(1, q / 0.35)));
-      back.scale.x = f ? (r1 - r0) / deep : 1; back.children.forEach((m) => { m.position.x = f ? (r0 + r1) / 2 / back.scale.x : spineAt; });
+      const q = a / Math.PI, edge = (T / 2) * Math.sin(a / 2) - 0.3 * Math.cos(a / 2) - 0.45, r1 = mix(out, edge, smooth(Math.min(1, q / 0.42))) - (edge - 1.1) * smooth(Math.max(0, (q - 0.55) / 0.45)), r0 = mix(out - deep, 0.5, smooth(Math.min(1, q / 0.35)));
+      const k = f ? (r1 - r0) / deep : 1; back.scale[tall ? 'y' : 'x'] = k; for (const m of spine) move(m, f ? (r0 + r1) / 2 / k : spineAt);
       // Een boek klap je naar twee kanten open: onderweg draait ook de cameraplaat een stukje mee
-      root.rotation.y = turn; root.position.set(-(cx * Math.cos(turn) + cz * Math.sin(turn)), 0, cx * Math.sin(turn) - cz * Math.cos(turn));
+      root.rotation[axis] = turn; move(root, -(cx * Math.cos(turn) + cz * Math.sin(turn))); root.position.z = cx * Math.sin(turn) - cz * Math.cos(turn);
+      for (const m of spine) for (const o of m.children) o.visible = f < 0.7; // open zakt ook het merk op de rug weg
       sheet.visible = f > 0.002; seam.visible = f < 0.01; if (sheet.visible) bend(a);
     },
   };

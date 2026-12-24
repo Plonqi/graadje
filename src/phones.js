@@ -12,6 +12,7 @@
  *  codes   Build.MODEL begint met een van deze codes
  */
 
+import { zPhones } from './phones-z.js';
 import { applePhones } from './phones-apple.js';
 
 const lens = (x, y, r, up = 0, ring = 'metal') => ({ x, y, r, up, ring });
@@ -292,6 +293,7 @@ export const PHONES = [
   p('s26-plus', 'Galaxy S26+', s26p, { codes: ['SM-S947'], colors: S26C }),
   p('s26', 'Galaxy S26', s26, { codes: ['SM-S942'], colors: S26C }),
   p('s26-fe', 'Galaxy S26 FE', s26fe, { codes: ['SM-S741'], colors: S26FEC }),
+  ...zPhones({ base, c, p, keys, pill }),
   p('s25-ultra', 'Galaxy S25 Ultra', s25u, {
     codes: ['SM-S938'], inside: 's25ultra', lean: { soc: [6, 26], memory: [22, -2], modem: [-18, -26] }, wall: 's25u', soft: true, hole: { kind: 'punch', r: 1.85, y: 5.7 },
     lenses: [...['wide25u', 'main25u', 'peri25u'].map((eye, i) => ({ ...lens(14.2, [14.2, 32.45, 50.7][i], 8.17, 0, 'float'), eye })), { ...lens(31, 32.44, 4.78, 1.1, 'black'), eye: 'tele25u' }, { ...lens(31, 14.2, 4.78, 1.1, 'black'), eye: 'laser' }], dots: [dot(31, 23.3, 1.72)],

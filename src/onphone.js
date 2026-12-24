@@ -29,6 +29,11 @@ export function cutouts(ph, bezel, mid = 0) {
   return [round(ph.apple ? W / 2 - q.x : mid, Y(q.y), q.r)];
 }
 
+/** Camera in het binnenscherm van een vouwtoestel, in mm vanuit het midden en van voren gezien. */
+export function innerHole({ size: [W, H], fold: { tall, open } }) {
+  const q = open.hole, [w, h] = tall ? [W, open.hinge * 2] : [open.hinge * 2, H]; return q ? [round(q.x - w / 2, h / 2 - q.y, q.r)] : [];
+}
+
 /** Zet het instellingenvenster op de telefoon. Geeft { open, seat } terug. */
 export function phoneScreen({ dialog, stage, opener, hide, status }) {
   const app = dialog.querySelector('.app'), wall = dialog.querySelector('.wall'), bar = dialog.querySelector('.bar'), list = dialog.querySelector('#menu');
@@ -54,8 +59,9 @@ export function phoneScreen({ dialog, stage, opener, hide, status }) {
   /** Elk beeld: leg het paneel op het scherm van de telefoon. */
   function seat() {
     if (!dialog.classList.contains('on-phone')) return;
+    if (stage.waiting) { dialog.style.visibility = 'hidden'; return; }
     const s = stage.screen(); if (!s) return;
-    if (!on && s.at <= 0) { hide(false, false); dialog.classList.remove('on-phone', 'run', 'icon', 'still', 'slim'); dialog.style.cssText = ''; shape = ''; if (document.activeElement === document.body || dialog.contains(document.activeElement)) from?.focus({ preventScroll: true }); from = null; return; }
+    if (!on && s.at <= (stage.borrowed ? 0.04 : 0)) { hide(false, false); dialog.classList.remove('on-phone', 'run', 'icon', 'still', 'slim'); dialog.style.cssText = ''; shape = ''; if (document.activeElement === document.body || dialog.contains(document.activeElement)) from?.focus({ preventScroll: true }); from = null; return; }
     lay(s);
     if (goal) { let y = 0; for (let e = goal; e && e !== list; e = e.offsetParent) y += e.offsetTop; list.scrollTop = y - (list.clientHeight - goal.offsetHeight) / 2; goal = null; }
     const still = s.at >= 1, [a] = s.corners;

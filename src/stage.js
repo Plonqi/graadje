@@ -8,7 +8,7 @@ import { buildPhone } from './phone3d.js';
 import { outline, sweep, canvasTexture } from './shapes.js';
 import { rampRgb, clamp } from './heat.js';
 import { GlassLayer } from './glass.js';
-import { cutouts } from './onphone.js';
+import { cutouts, innerHole } from './onphone.js';
 
 const HOME = { yaw: -0.22, pitch: 0.08 };
 const MOST = 5; // verder inzoomen kan niet
@@ -94,7 +94,8 @@ export class Stage {
     this.phone = buildPhone(ph, color, this.shared); this.spec = ph; this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size, { fold } = this.phone;
-    this.shared.uSize.value.set(W, H); if (!fold) this.now.fold = this.to.fold = 0;
+    this.shared.uSize.value.set(W, H); if (!fold || (this.borrowed && !fold.tall)) { this.now.fold = this.to.fold = 0; this.borrowed = false; }
+    if (fold?.tall && this.to.near && !this.to.fold) { this.now.fold = this.to.fold = 1; this.borrowed = true; }
     if (!keepPose) Object.assign(this.now, HOME), Object.assign(this.to, HOME);
     // Wat eraf gaat is meestal de achterkant; bij de iPhone Pro's is het de voorkant. Materialen die ook in het
     // frame zitten krijgen een eigen kopie om te vervagen
@@ -131,16 +132,25 @@ export class Stage {
   /** Klapt een vouwtoestel open of dicht. Van buiten draait hij meteen naar het binnenscherm. */
   setFold(on, instant = false) {
     if (!this.phone?.fold) return;
+    this.borrowed = false;
     this.to.fold = on ? 1 : 0; if (instant || this.calm) this.now.fold = this.to.fold;
     if (on && this.view === 'outside') this.face('front');
     this.aim(); this.mark(); this.kick();
   }
-  get unfolded() { return this.to.fold > 0.5; }
+  get unfolded() { return this.to.fold > 0.5 && !this.borrowed; }
   /** Breedte, hoogte en dikte van dit moment. */
   get size() { const p = this.phone; return p.fold && this.now.fold ? p.fold.size(this.now.fold) : p.size; }
 
   /** Pakt de telefoon op en houdt het scherm recht voor je, voor de instellingen (zie onphone.js). */
-  present(on) { this.to.near = on ? 1 : 0; if (this.calm) { this.now.near = this.to.near; this.speed = 0; } this.aim(); this.kick(); }
+  present(on) {
+    this.to.near = on ? 1 : 0;
+    // Een dichte Flip heeft voorop alleen een klein scherm: die klapt eerst even open, en na afloop weer dicht (zie tick)
+    if (on && this.phone?.fold?.tall && !this.unfolded) { this.borrowed = true; this.to.fold = 1; }
+    if (this.calm) { this.now.near = this.to.near; this.speed = 0; if (this.borrowed) { this.now.fold = this.to.fold = this.to.near; this.borrowed = on; this.paintHeat(); } }
+    this.aim(); this.kick();
+  }
+  /** Klapt een dichte Flip nog open voordat het scherm naar je toe komt? */
+  get waiting() { return !!this.borrowed && this.to.near === 1 && this.now.fold <= 0.97; }
   get covered() { return this.now.near === 1 && this.to.near === 1; }
   /** Hoe ver hij al is opgepakt. Beweegt als een veer (zie tick), dus ook halverwege omkeren gaat soepel. */
   get lifted() { return this.now.near; }
@@ -159,7 +169,7 @@ export class Stage {
     const { k, roll, over, m } = this.closeup(), { fold } = p, inner = fold && this.now.fold > 0.5, box = this.canvas.parentElement;
     // Randpunten in mm, van voren gezien; het binnenscherm van een vouwtoestel ligt in de maten van de achterkant
     let ring, z, at;
-    if (inner) { const [a, b] = fold.sheet.children.slice(-2).map((o) => o.geometry.attributes.position); z = a.getZ(a.count - 1); at = p.root; const half = (q) => { const o = []; for (let i = 2; i < q.count; i += 2) o.push([-q.getX(i), q.getY(i)]); return o; }; const l = half(a), r = half(b); ring = [...l, ...l.slice().reverse().map(([x, y]) => [x, -y]), ...r, ...r.slice().reverse().map(([x, y]) => [x, -y])]; }
+    if (inner) { const [a, b] = fold.sheet.children.slice(-2).map((o) => o.geometry.attributes.position); z = a.getZ(a.count - 1); at = p.root; ring = [a, b].flatMap((q) => Array.from({ length: q.count - 2 }, (_, i) => { const [x, y] = fold.flat(q.getX(i + 2), q.getY(i + 2)); return [-x, y]; })); }
     else { const q = p.screen.geometry.attributes.position; z = q.getZ(0); at = p.screen; ring = Array.from({ length: q.count - 2 }, (_, i) => [q.getX(i + 1), q.getY(i + 1)]); }
     const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]), e = 0.4 / k, x0 = Math.min(...xs) - e, x1 = Math.max(...xs) + e, y0 = Math.min(...ys) - e, y1 = Math.max(...ys) + e;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, grow = 1 + (2 * e) / (x1 - x0), px = roll ? ([x, y]) => [(y1 - y) * k, (x1 - x) * k] : ([x, y]) => [(x - x0) * k, (y1 - y) * k];
@@ -171,7 +181,7 @@ export class Stage {
     const [a, b, , d] = corners, facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) > 1;
     return {
       at: this.now.near, w, h, roll, corners, facing, key: [p.root.id, w.toFixed(1), h.toFixed(1), roll, inner].join(), below: over ? Math.max(0, a.y + h - H + m.bottom - (m.edge ?? 6)) : 0,
-      ring: ring.map(([x, y]) => px([cx + (x - cx) * grow, cy + (y - cy) * grow])), cuts: inner ? [] : cutouts(this.spec, p.bezel, p.mid).map((c) => c.map(([x, y]) => px([x, y - lift]))),
+      ring: ring.map(([x, y]) => px([cx + (x - cx) * grow, cy + (y - cy) * grow])), cuts: inner ? innerHole(this.spec).map((c) => c.map(([x, y]) => px([x + cx, y + cy]))) : cutouts(this.spec, p.bezel, p.mid).map((c) => c.map(([x, y]) => px([x - p.screen.position.x, y - lift]))),
       round: Math.max(0, (this.spec.r?.[1] ?? this.spec.r) - p.bezel) * k, picture: (inner ? fold.sheet.children.at(-1) : p.screen).material.map.image,
     };
   }
@@ -254,7 +264,7 @@ export class Stage {
     if (this.selected === 'battery' && this.unfolded && fold.lay) { const b = fold.lay.battery; ring({ x: b.x - size.W / 2, y: size.H / 2 - b.y, w: b.w, h: b.h }, true); }
   }
   /** Onderdelen die bij een opengeklapt toestel in de draaiende helft zitten. */
-  inHalf(id) { return id === 'port' && this.to.fold > 0; }
+  inHalf(id) { return this.to.fold > 0 && !!this.phone.fold?.holds.includes(id); }
 
   /** Hoe ver er is ingezoomd: 1 = de hele telefoon. */
   get zoom() { return 1 / this.to.span; }
@@ -323,7 +333,7 @@ export class Stage {
     const parts = Math.cos(this.now.yaw) * this.side > 0;
     const open = this.unfolded, seen = (t) => (t.userData.part === 'display' ? (t.userData.inner ? open && !parts : open ? parts && this.view !== 'inside' : !parts) : parts);
     // Opengeklapt zitten de poort en de tweede batterij in de draaiende helft
-    const there = (t) => (t.userData.half ? open && parts : seen(t) && !(open && t.userData.part === 'port'));
+    const there = (t) => (t.userData.half ? open && parts : seen(t) && !(open && this.inHalf(t.userData.part)));
     const hits = ray.intersectObjects(this.phone.targets.filter(there), false);
     const hit = hits.find((q) => q.object.userData.part !== 'battery') ?? hits[0]; // de batterij ligt onderop
     this.onPick?.(hit ? hit.object.userData.part : null);
@@ -344,7 +354,7 @@ export class Stage {
     const { W, H, t = 0 } = this.phone ? this.size : { W: 74, H: 158 };
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
     // Het vrije vlak tussen de balken; de telefoon staat daar in het midden, met op de mat wat ruimte ernaast
-    const m = { top: 0, bottom: 0, left: 0, right: 0, ...this.margin }; if (m.open) { m.right += m.open.right * t; m.top += m.open.top * t; }
+    const m = { top: 0, bottom: 0, left: 0, right: 0, ...this.margin }; if (m.open && !this.phone?.fold?.tall) { m.right += m.open.right * t; m.top += m.open.top * t; }
     const s = this.phone ? this.lifted : 0;
     const high = Math.max(0.2, (h - m.top - m.bottom) / h), broad = Math.max(0.2, (w - m.left - m.right) / w);
     this.dist = Math.max((H * (this.shades ? 1.06 : 1.045)) / 2 / half / high, (W * (this.shades ? 1.34 - 0.2 * t : 1.16)) / 2 / half / this.camera.aspect / broad) + 8;
@@ -390,9 +400,12 @@ export class Stage {
       this.now[k] += d * (1 - Math.exp(-dt * speed)); busy = true;
     };
     ease('yaw', 9); ease('pitch', 9); ease('open', 4.2); ease('heat', 5);
-    const fold = this.now.fold; ease('fold', 2.6); if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
+    if (this.borrowed && !this.to.near && this.now.near < 0.04) this.to.fold = 0;
+    const fold = this.now.fold; ease('fold', this.borrowed ? 9 : 2.6);
+    if (this.borrowed) { if (this.to.fold && this.now.fold > 0.97) this.now.fold = 1; else if (!this.to.fold && !this.now.fold) this.borrowed = false; }
+    if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
     const { span, zx, zy } = this.now; ease('span', 20); ease('zx', 20); ease('zy', 20); if (span !== this.now.span || zx !== this.now.zx || zy !== this.now.zy) this.aim();
-    if (this.now.near !== this.to.near) { // kritisch gedempte veer: vlot weg, zacht aankomen, nooit doorschieten
+    if (this.now.near !== this.to.near && !this.waiting) { // kritisch gedempte veer: vlot weg, zacht aankomen, nooit doorschieten
       const pace = 8, d = this.now.near - this.to.near, a = (this.speed + pace * d) * dt, fade = Math.exp(-pace * dt);
       this.now.near = clamp(this.to.near + (d + a) * fade); this.speed = (this.speed - pace * a) * fade;
       if (Math.abs(this.now.near - this.to.near) < 0.0015) { this.now.near = this.to.near; this.speed = 0; }
@@ -454,7 +467,7 @@ export class Stage {
     const { W, H, T } = this.phone.size, { fold } = this.phone, f = this.now.fold, half = f > 0 && this.inHalf(id);
     const v = new THREE.Vector3(a.x, a.y, a.z * (half ? 1 - 2 * f : this.side));
     // Het scherm zit aan de andere kant: van achteren wijst de druppel naar de rand
-    if (id === 'display') { const edge = this.partness > 0, t = f ? this.size.t : 0; v.set(edge ? (W / 2) * this.side + (fold ? fold.hinge * 2 * t : 0) : fold ? fold.hinge * t : 0, edge ? -H * 0.06 : 0, (-T / 2) * (1 - t)); }
+    if (id === 'display') { const edge = this.partness > 0, t = f ? this.size.t : 0; const d = fold ? fold.hinge * t : 0, z = (-T / 2) * (1 - t); if (fold?.tall) v.set(edge ? W / 2 : 0, (edge ? -H * 0.06 * (1 - t) : 0) - d * (edge ? 1.12 : 1), z); else v.set(edge ? (W / 2) * this.side + d * 2 : d, edge ? -H * 0.06 : 0, z); }
     v.applyMatrix4((half ? fold.half : this.phone.root).matrixWorld).project(this.camera);
     const box = this.canvas.parentElement;
     return { x: (v.x * 0.5 + 0.5) * box.clientWidth, y: (0.5 - v.y * 0.5) * box.clientHeight };
