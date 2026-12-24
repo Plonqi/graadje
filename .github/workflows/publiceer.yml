@@ -1,0 +1,21 @@
+# Publiceerknop: Actions > Zet versie online > Run workflow.
+# Start alleen als iemand op de knop drukt, nooit vanzelf.
+name: Zet versie online
+on:
+  workflow_dispatch:
+permissions:
+  contents: write # nodig om de release te maken
+concurrency:
+  group: publiceer
+jobs:
+  publiceer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Haal de klaargezette versie op
+        run: gh repo clone "$GH_REPO" . -- --quiet --depth 1 --branch main
+      - name: Controleer en zet online
+        run: bash uitgave/publiceer.sh

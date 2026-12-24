@@ -48,7 +48,12 @@ Je metingen blijven op je telefoon.
 
 Open je de app op wifi, dan kijkt hij één keer per dag bij de [releases](https://github.com/Plonqi/graadje/releases) van deze repository of er een nieuwe versie is. Is die er, dan komt er een stipje op het tandwiel en kun je hem bij Instellingen downloaden. Uitzetten kan daar ook. Alleen hiervoor gebruikt de app internet, en er gaat niets over je telefoon of je metingen mee.
 
-Een nieuwe versie aanbieden: maak een release met een tag zoals `v1.5` en voeg de APK toe. De APK moet met dezelfde sleutel ondertekend zijn als de vorige, anders weigert Android hem.
+Een nieuwe versie aanbieden:
+
+1. Zet hem klaar: verhoog het versienummer, schrijf in `uitgave/tekst.md` wat er nieuw is en draai `bash tools/uitgave.sh <apk>`. Zet dat op `main`.
+2. Druk op de knop: [Actions > Zet versie online](https://github.com/Plonqi/graadje/actions/workflows/publiceer.yml) > **Run workflow**. GitHub controleert de APK en maakt de release. Er gaat nooit iets vanzelf online.
+
+De APK moet met dezelfde sleutel ondertekend zijn als de vorige, anders weigert Android hem.
 
 ## Meten als de app dicht is
 
