@@ -3,12 +3,14 @@ package nl.graadje.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -36,7 +38,7 @@ public final class MainActivity extends Activity {
     private long widgetsAt;
 
     @Override
-    @SuppressLint("SetJavaScriptEnabled") // alleen eigen bestanden, geen internetrecht
+    @SuppressLint("SetJavaScriptEnabled") // alleen eigen bestanden, zie setBlockNetworkLoads
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         sensors = new Sensors(this);
@@ -47,6 +49,7 @@ public final class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setBlockNetworkLoads(true); // de pagina zelf mag nooit het internet op
         s.setDomStorageEnabled(true);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "GraadjeNative");
@@ -93,6 +96,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (Updates.due(this)) lookForUpdate();
     }
 
     @Override
@@ -136,6 +140,12 @@ public final class MainActivity extends Activity {
         boolean refused = results.length > 0 && results[0] != PackageManager.PERMISSION_GRANTED;
         if (refused && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings();
         refreshSettings();
+    }
+
+    private void lookForUpdate() {
+        Updates.checkSoon(this, () -> runOnUiThread(() -> {
+            if (!isDestroyed()) refreshSettings();
+        }));
     }
 
     private void refreshSettings() {
@@ -199,7 +209,7 @@ public final class MainActivity extends Activity {
             Context c = MainActivity.this;
             try {
                 return new JSONObject().put("alert", Prefs.alert(c)).put("limit", Prefs.limit(c)).put("min", Prefs.MIN).put("max", Prefs.MAX)
-                        .put("live", Prefs.live(c)).put("track", new JSONArray(Prefs.track(c))).put("allowed", Alerts.allowed(c)).put("canPin", Widgets.canPin(c)).put("widgets", Widgets.list(c)).toString();
+                        .put("live", Prefs.live(c)).put("track", new JSONArray(Prefs.track(c))).put("allowed", Alerts.allowed(c)).put("canPin", Widgets.canPin(c)).put("widgets", Widgets.list(c)).put("update", Updates.json(c)).toString();
             } catch (JSONException e) {
                 return "{}";
             }
@@ -213,6 +223,7 @@ public final class MainActivity extends Activity {
                 SharedPreferences.Editor to = Prefs.of(c).edit();
                 if (p.has("alert")) to.putBoolean("alert", p.getBoolean("alert"));
                 if (p.has("limit")) to.putInt("limit", Math.min(Prefs.MAX, Math.max(Prefs.MIN, p.getInt("limit"))));
+                if (p.has("autoUpdate")) to.putBoolean("update.auto", p.getBoolean("autoUpdate"));
                 if (p.has("live")) to.putBoolean("live", p.getBoolean("live"));
                 if (p.has("track")) to.putString("track", p.getJSONArray("track").join(",").replace("\"", ""));
                 to.apply();
@@ -220,6 +231,21 @@ public final class MainActivity extends Activity {
                 Monitor.sync(c);
             } catch (JSONException e) {
                 // Onleesbaar: alles blijft zoals het was
+            }
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            lookForUpdate();
+        }
+
+        /** Downloaden gaat via de browser; de app installeert zelf niets. */
+        @JavascriptInterface
+        public void openUpdate() {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.url(MainActivity.this))));
+            } catch (ActivityNotFoundException e) {
+                copy(Updates.url(MainActivity.this)); // geen browser: dan staat het adres op het klembord
             }
         }
 

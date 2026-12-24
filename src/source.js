@@ -18,6 +18,9 @@ export function nativeSource(bridge) {
     /** { alert, limit, min, max, live, track: [...], allowed, canPin, widgets: [{ id, wide, items }] } */
     settings: () => ({ alert: false, limit: 42, min: 30, max: 55, live: false, track: ['battery'], allowed: true, canPin: true, widgets: [], ...parse(bridge.settings?.() ?? '{}', {}) }),
     save: (patch) => bridge.save?.(JSON.stringify(patch)),
+    /** { auto, current, latest, ready, notes, at, state: '' | 'bezig' | 'goed' | 'leeg' | 'fout' } staat in settings().update */
+    checkUpdate: () => bridge.checkUpdate?.(),
+    openUpdate: () => bridge.openUpdate?.(),
     askNotifications: () => bridge.askNotifications?.(),
     testAlert: () => bridge.testAlert?.(),
     pin: (wide, items) => { bridge.pin?.(wide, items.join()); },
@@ -79,6 +82,7 @@ export function demoSource() {
     copy: (text) => navigator.clipboard.writeText(text),
     settings: () => ({ ...S, min: 30, max: 55, allowed: true, canPin: true, widgets: [] }),
     save(patch) { Object.assign(S, patch); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* geen opslag */ } },
+    checkUpdate: () => 'Dit werkt alleen in de Android-app. De browser laat altijd de nieuwste versie zien.',
     askNotifications() {},
     testAlert() { const now = this.sample(); toast(title(now), tipOf(now)); },
     pin: () => 'In de Android-app zet deze knop de widget op je startscherm. In de browser kan dat niet.',

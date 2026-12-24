@@ -1,0 +1,147 @@
+package nl.graadje.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Kijkt op GitHub of er een nieuwere versie staat. Alleen hiervoor gebruikt de app internet; er gaat niets
+ * over jou, je telefoon of je metingen mee. Downloaden en installeren doe je zelf, via je browser.
+ */
+final class Updates {
+    static final String HOME = "https://github.com/gabrielkunne/graadje/";
+    /** Alleen de tests veranderen dit. */
+    static String source = "https://api.github.com/repos/gabrielkunne/graadje/releases/latest";
+    private static final long DAY = 24 * 3_600_000L;
+    private static final int MOST = 512 * 1024;
+    private static boolean busy;
+
+    private Updates() { }
+
+    static String current(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "0";
+        }
+    }
+
+    /** Is a nieuwer dan b? 1.10 is nieuwer dan 1.9. */
+    static boolean newer(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int left = i < x.length ? Integer.parseInt(x[i]) : 0, right = i < y.length ? Integer.parseInt(y[i]) : 0;
+            if (left != right) return left > right;
+        }
+        return false;
+    }
+
+    /** Op wifi, en vandaag nog niet gekeken? */
+    static boolean due(Context c) {
+        SharedPreferences p = Prefs.of(c);
+        long since = System.currentTimeMillis() - p.getLong("update.at", 0);
+        if (!p.getBoolean("update.auto", true) || (since >= 0 && since < DAY)) return false;
+        ConnectivityManager net = c.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities now = net == null ? null : net.getNetworkCapabilities(net.getActiveNetwork());
+        return now != null && now.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && now.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+    }
+
+    static void checkSoon(Context context, Runnable done) {
+        Context c = context.getApplicationContext();
+        synchronized (Updates.class) {
+            if (busy) return;
+            busy = true;
+        }
+        new Thread(() -> {
+            try {
+                check(c);
+            } finally {
+                synchronized (Updates.class) {
+                    busy = false;
+                }
+                done.run();
+            }
+        }, "graadje-update").start();
+    }
+
+    /** Niet op de hoofdthread. Lukt het niet, dan blijft staan wat we al wisten. */
+    static void check(Context c) {
+        SharedPreferences.Editor to = Prefs.of(c).edit();
+        try {
+            HttpURLConnection web = (HttpURLConnection) new URL(source).openConnection();
+            try {
+                web.setConnectTimeout(10_000);
+                web.setReadTimeout(10_000);
+                web.setRequestProperty("Accept", "application/vnd.github+json");
+                web.setRequestProperty("User-Agent", "Graadje"); // anders stuurt Android je model en versie mee
+                int code = web.getResponseCode();
+                if (code == 404) to.remove("update.latest").putString("update.state", "leeg");
+                else if (code == 200) keep(to, new JSONObject(read(web.getInputStream())));
+                else throw new IOException("antwoord " + code);
+                to.putLong("update.at", System.currentTimeMillis());
+            } finally {
+                web.disconnect();
+            }
+        } catch (IOException | JSONException e) {
+            to.putString("update.state", "fout");
+        }
+        to.apply();
+    }
+
+    private static void keep(SharedPreferences.Editor to, JSONObject release) throws JSONException {
+        String version = release.getString("tag_name").replaceFirst("^v", "");
+        if (!version.matches("\\d{1,6}(\\.\\d{1,6}){0,3}")) throw new JSONException("vreemd versienummer");
+        String url = release.optString("html_url");
+        JSONArray files = release.optJSONArray("assets");
+        for (int i = 0; files != null && i < files.length(); i++) {
+            String file = files.getJSONObject(i).optString("browser_download_url");
+            if (file.endsWith(".apk")) url = file;
+        }
+        String notes = release.isNull("body") ? "" : release.optString("body").replaceAll("[#*`_>\\r]", "").replaceAll("\\n{2,}", "\n").trim();
+        to.putString("update.latest", version).putString("update.url", url.startsWith(HOME) ? url : HOME + "releases")
+                .putString("update.notes", notes.length() > 400 ? notes.substring(0, 400) + "…" : notes).putString("update.state", "goed");
+    }
+
+    private static String read(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] part = new byte[8192];
+        for (int n; (n = in.read(part)) > 0; ) {
+            out.write(part, 0, n);
+            if (out.size() > MOST) throw new IOException("te groot");
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    static boolean ready(Context c) {
+        String latest = Prefs.of(c).getString("update.latest", "");
+        return !latest.isEmpty() && newer(latest, current(c));
+    }
+
+    static String url(Context c) {
+        return Prefs.of(c).getString("update.url", HOME + "releases");
+    }
+
+    /** Voor het instellingenmenu. */
+    static JSONObject json(Context c) throws JSONException {
+        SharedPreferences p = Prefs.of(c);
+        boolean now;
+        synchronized (Updates.class) {
+            now = busy;
+        }
+        return new JSONObject().put("auto", p.getBoolean("update.auto", true)).put("current", current(c)).put("latest", p.getString("update.latest", "")).put("ready", ready(c))
+                .put("notes", p.getString("update.notes", "")).put("at", p.getLong("update.at", 0)).put("state", now ? "bezig" : p.getString("update.state", ""));
+    }
+}

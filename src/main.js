@@ -354,7 +354,7 @@ if (!source.live) {
   const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
   extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
 }
-const menu = settingsMenu({ root: $('menu'), source, extra, onTrack: () => showHistory(), now: () => ({ parts, sample: last, peak }) });
+const menu = settingsMenu({ root: $('menu'), source, extra, onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? 'Instellingen, er is een update' : 'Instellingen'); }, now: () => ({ parts, sample: last, peak }) });
 $('open-settings').onclick = () => { menu.reload(); menu.show(); openSettings(); };
 $('open-tracks').onclick = () => { $('open-settings').onclick(); $('tracks').scrollIntoView({ block: 'center' }); };
 $('track').onchange = () => { prefs.track = $('track').value; save(); showHistory(); };

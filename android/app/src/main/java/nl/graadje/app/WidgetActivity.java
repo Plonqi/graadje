@@ -27,7 +27,7 @@ public final class WidgetActivity extends Activity {
     private Sensors sensors;
 
     @Override
-    @SuppressLint("SetJavaScriptEnabled") // alleen eigen bestanden, geen internetrecht
+    @SuppressLint("SetJavaScriptEnabled") // alleen eigen bestanden, zie setBlockNetworkLoads
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         id = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -42,6 +42,7 @@ public final class WidgetActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setBlockNetworkLoads(true);
         web.getSettings().setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "GraadjeWidget");
         web.setWebViewClient(new WebViewClient() {

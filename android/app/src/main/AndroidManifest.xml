@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Geen internetrecht: metingen verlaten de telefoon niet. -->
+    <!-- Alleen om op GitHub te kijken of er een nieuwe versie is, zie Updates.java. Metingen verlaten de telefoon niet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Voor de waarschuwing bij hitte; de app vraagt het pas als je die aanzet. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

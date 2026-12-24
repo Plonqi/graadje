@@ -1,4 +1,4 @@
-/* Het instellingenmenu: waarschuwen bij hitte, widgets, en meten als de app dicht is. */
+/* Het instellingenmenu: waarschuwen bij hitte, widgets, meten als de app dicht is, en updates. */
 import { partById, levelOf, rampCss, stateOf } from './heat.js';
 import { DEFAULTS, INFO, TRACKS } from './info.js';
 import { widgetEditor, el } from './widget.js';
@@ -14,9 +14,9 @@ function choice(label, options, onpick) {
   return { box, set: (now) => options.forEach(([value], i) => { const b = box.children[i]; b.setAttribute('aria-checked', value === now); b.tabIndex = value === now ? 0 : -1; }) };
 }
 
-export function settingsMenu({ root, source, now, onTrack, extra = [] }) {
+export function settingsMenu({ root, source, now, onTrack, onUpdate, extra = [] }) {
   let S = source.settings();
-  const save = (patch) => { S = { ...S, ...patch }; source.save(patch); refresh(); };
+  const save = (patch, tell = patch) => { S = { ...S, ...patch }; source.save(tell); refresh(); };
 
   /* Waarschuwen */
   const onOff = toggle('Waarschuwing bij hitte', () => { const alert = !S.alert; save({ alert }); if (alert && !S.allowed) source.askNotifications(); });
@@ -60,11 +60,30 @@ export function settingsMenu({ root, source, now, onTrack, extra = [] }) {
   const chips = TRACKS.map(({ id, name }) => el('button', { textContent: name, onclick: () => { save({ track: TRACKS.map((x) => x.id).filter((x) => S.track.includes(x) !== (x === id)) }); onTrack?.(); } }));
   const tracks = el('div', { id: 'tracks', className: 'chips' }, ...chips); tracks.setAttribute('role', 'group'); tracks.setAttribute('aria-label', 'Wat Graadje bijhoudt');
 
+  /* Updates */
+  const auto = toggle('Zelf naar updates kijken op wifi', () => { const on = !(S.update?.auto ?? true); save({ update: { ...S.update, auto: on } }, { autoUpdate: on }); });
+  const news = el('h4'), notes = el('p', { className: 'news' }), found = el('p');
+  const get = el('button', { className: 'main', textContent: 'Downloaden', onclick: () => source.openUpdate() });
+  const look = el('button', { className: 'soft', textContent: 'Nu kijken', onclick: () => { const no = source.checkUpdate(); if (no) { found.textContent = no; return; } S = { ...S, update: { ...S.update, state: 'bezig' } }; refresh(); } });
+  function updates() {
+    const u = S.update ?? { auto: true }, day = u.at && new Date(u.at), today = day && day.toDateString() === new Date().toDateString();
+    const when = day ? ` Laatst gekeken: ${today ? 'vandaag' : day.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })} om ${day.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.` : '';
+    auto.setAttribute('aria-checked', u.auto); about.textContent = u.auto ? 'Open je de app op wifi, dan kijkt Graadje één keer per dag of er een nieuwe versie is. Je metingen blijven op je telefoon.' : 'Graadje gaat nu alleen het internet op als je op Nu kijken drukt.';
+    news.hidden = get.hidden = !u.ready; notes.hidden = !u.ready || !u.notes; news.textContent = `Versie ${u.latest} staat klaar`; notes.textContent = u.notes ?? '';
+    look.disabled = u.state === 'bezig'; look.textContent = look.disabled ? 'Even kijken…' : 'Nu kijken';
+    found.textContent = u.state === 'fout' ? 'Kijken lukte niet. Heb je internet? Probeer het dan straks opnieuw.'
+      : u.ready ? `Je hebt nu versie ${u.current}. Open na het downloaden het bestand om te installeren. Je instellingen en metingen blijven bewaard.`
+        : u.state === 'leeg' ? `Er staat nog geen versie klaar om te downloaden.${when}` : u.state === 'goed' ? `Je hebt de nieuwste versie: ${u.current}.${when}` : u.current ? `Je hebt versie ${u.current}.${when}` : '';
+    found.hidden = !found.textContent; auto.closest('.card').classList.toggle('first', !!u.ready); onUpdate?.(!!u.ready);
+  }
+  const about = el('p');
+
   const card = (title, side, ...kids) => el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: title }), side), ...kids);
   root.replaceChildren(
     card('Waarschuwing bij hitte', onOff, alertBody),
     card('Widgets', size.box, el('div', { className: 'body' }, holder, S.canPin === false ? el('p', { textContent: 'Houd je startscherm ingedrukt, kies Widgets en zoek Graadje. Je kiest daarna wat erop komt.' }) : pin, note, placed)),
-    card('Meten als de app dicht is', '', el('div', { className: 'body' }, el('h4', { textContent: 'Hoe vaak' }), often.box, why, el('h4', { textContent: 'Wat' }), tracks, what)), ...extra);
+    card('Meten als de app dicht is', '', el('div', { className: 'body' }, el('h4', { textContent: 'Hoe vaak' }), often.box, why, el('h4', { textContent: 'Wat' }), tracks, what)),
+    card('Updates', auto, el('div', { className: 'body' }, news, notes, get, found, look, about)), ...extra);
 
   function refresh() {
     onOff.setAttribute('aria-checked', S.alert); alertBody.hidden = !S.alert; blocked.hidden = S.allowed; tryIt.hidden = !S.allowed;
@@ -75,7 +94,7 @@ export function settingsMenu({ root, source, now, onTrack, extra = [] }) {
     chips.forEach((b, i) => b.setAttribute('aria-pressed', S.track.includes(TRACKS[i].id)));
     what.textContent = S.track.length ? `Wat je aantikt, zie je terug bij Verloop. ${S.track.some((x) => partById(x) && x !== 'battery') ? 'Van de meeste onderdelen is dat een schatting. ' : ''}De waarschuwing en je widgets meten altijd zelf wat ze nodig hebben.`
       : S.alert || S.widgets.length ? 'Er komt niets bij in Verloop. Graadje meet nu alleen voor je waarschuwing en widgets.' : 'Alles staat uit. Graadje meet nu niets als de app dicht is.';
-    list();
+    updates(); list();
   }
   build(); refresh();
   return {

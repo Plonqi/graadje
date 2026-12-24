@@ -35,7 +35,13 @@ adb shell pm grant nl.graadje.app android.permission.DUMP
 
 Wat dat oplevert, verschilt per fabrikant. Een iPhone geeft apps geen temperaturen in graden; iPhones kun je dus bekijken, maar niet meten.
 
-De app heeft geen internetrecht. Alles blijft op je telefoon.
+Je metingen blijven op je telefoon.
+
+## Updates
+
+Open je de app op wifi, dan kijkt hij één keer per dag bij de [releases](https://github.com/gabrielkunne/graadje/releases) van deze repository of er een nieuwe versie is. Is die er, dan komt er een stipje op het tandwiel en kun je hem bij Instellingen downloaden. Uitzetten kan daar ook. Alleen hiervoor gebruikt de app internet, en er gaat niets over je telefoon of je metingen mee.
+
+Een nieuwe versie aanbieden: maak een release met een tag zoals `v1.5` en voeg de APK toe. De APK moet met dezelfde sleutel ondertekend zijn als de vorige, anders weigert Android hem.
 
 ## Meten als de app dicht is
 
@@ -95,6 +101,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |
 | `android/.../Alerts.java` | de waarschuwing bij hitte |
 | `android/.../Widgets.java` | de twee widgets |
+| `android/.../Updates.java` | kijkt of er een nieuwe versie is |
 | `android/.../LogJob.java` | het meten als de app dicht is |
 
 `heat.js` en `info.js` hebben een tweeling in Java. Verander je daar iets, pas dan ook de Java-kant aan en draai `BIJWERKEN=1 npm test`; de Android-tests vergelijken daarna de uitkomsten.
