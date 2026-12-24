@@ -22,6 +22,10 @@ import { pixel10fold } from './inside-pixel10-fold.js';
 import { assemble, place } from './inside-s26-kit.js';
 import { iphone14, iphone14plus } from './inside-iphone14.js';
 import { s25ultra } from './inside-s25-ultra.js';
+import { s24, s24plus } from './inside-s24.js';
+import { s24ultra } from './inside-s24-ultra.js';
+import { s23 } from './inside-s23.js';
+import { s23ultra } from './inside-s23-ultra.js';
 import { iphone15, iphone15plus } from './inside-iphone15.js';
 import { iphone16, iphone16plus, iphone17 } from './inside-iphone16.js';
 import { iphone16pro, iphone16promax } from './inside-iphone16pro.js';
@@ -44,12 +48,13 @@ import { duoWall } from './wall-duo.js';
 import { zWall, darkClockZ } from './wall-z.js';
 import { s25UltraWall } from './wall-s25-ultra.js';
 import { s26Wall } from './wall-s26.js';
+import { samsungWall, darkClockSamsung } from './wall-samsung.js';
 import { pixel10Wall, darkClock } from './wall-pixel10.js';
 import { iphoneWall, darkClockApple } from './wall-iphone.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -375,6 +380,10 @@ function screenTexture(ph, color) {
     g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); s26Wall(g, W, H, color.wall); g.restore();
     g.fillStyle = /white|mint|pink|blue/.test(color.wall) ? 'rgba(20,34,58,.84)' : 'rgba(255,255,255,.95)'; clockAt(g, w, 21 * 12, 36 * 12, 15 * 12);
   });
+  if (samsungWall[ph.wall]) return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g, w) => {
+    g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); samsungWall[ph.wall](g, W, H, ph.bezel, color.wall); g.restore();
+    g.fillStyle = darkClockSamsung(ph.wall, color.wall) ? 'rgba(24,28,44,.82)' : 'rgba(255,255,255,.95)'; clockAt(g, w, 17 * 12, 29 * 12, 11.5 * 12);
+  });
   if (ph.wall === 'pixel10') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g, w) => {
     g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); pixel10Wall(g, W, H, color.wall); g.restore();
     // Uren boven minuten, zoals de klok van Google
@@ -577,6 +586,7 @@ export function buildPhone(ph, color, shared) {
     lensSide: outside({ color: color.frame, metalness: 1, roughness: 0.16 }, 0.8),
     lensTop: outside({ color: ph.soft ? '#b7b5b3' : '#b4b5ba', map: tex.lathe, metalness: 0.72, roughness: 0.3 }, 0.5),
     rim: outside({ color: '#8d8c93', metalness: 0.62, roughness: 0.34 }, 0.5),
+    ring: outside({ color: color.ring ?? '#8d8c93', metalness: 0.8, roughness: 0.24 }, 0.6),
     rimTint: outside({ color: V(color.back).multiplyScalar(dark ? 1.5 : 0.8), metalness: 0.5, roughness: 0.3 }, 0.7),
     lensGap: outside({ color: '#08090b', metalness: 0.2, roughness: 0.6 }, 0.5),
     logo: ph.apple ? outside({ color: studio(color.logo), metalness: 0.3, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.06 }, 0.8, true) : ph.logo?.own ? (Array.isArray(color.logo) ? outside({ color: '#ffffff', metalness: 0.25, roughness: 0.22 }, 0.8) : outside({ color: color.logo, metalness: 0.1, roughness: 0.3, clearcoat: ph.finish === 'gloss' ? 0.6 : 0, clearcoatRoughness: 0.05 }, 0.8, true)) : ph.logo?.quiet ? outside({ color: color.top ? V(color.top).multiplyScalar(0.17) : V(color.back).multiplyScalar(0.46), metalness: 0.25, roughness: 0.34 }, 0.8) : ph.logo?.tint ? outside({ color: V(color.back).multiplyScalar(dark ? 1.7 : ph.logo.tint), metalness: 0.1, roughness: 0.3 }, 0.8) : color.mark ? outside({ color: color.mark, metalness: 0.1, roughness: 0.4 }, 0.8) : ph.logo?.mirror ? outside({ color: V(color.back).multiplyScalar(dark ? 0.9 : 0.66), metalness: 1, roughness: 0.14 }, 0.8) : outside({ color: dark ? V(color.back).lerp(V('#ffffff'), 0.42) : V(color.back).multiplyScalar(0.42), metalness: 0.65, roughness: 0.25 }, 0.8),
@@ -852,12 +862,13 @@ export function buildPhone(ph, color, shared) {
     sh.position.set(x + 0.6, y - 0.8, z + 0.02); sh.renderOrder = 1; exterior.add(sh);
   }
   for (const l of ph.lenses.filter((q) => q.ring === 'rim')) {
-    // Galaxy S26: een dunne, donkere metalen ring op het eiland, met een vlak stuk zwart glas erin
-    const x = X(l.x), y = Y(l.y), z = B + 0.12 + l.up, tall = l.up ? 1.25 : 0.95, gap = 0.14, wide = l.r * 0.066, o = outline(l.r * 2, l.r * 2, l.r, 2, 24);
-    const metal = l.tint ? M.rimTint : M.rim, at = (geo, mat) => add(exterior, geo, mat, x, y, z);
+    // Galaxy S26: een dunne, donkere metalen ring op het eiland, met een vlak stuk zwart glas erin.
+    // Oudere toestellen: een bredere ring (wide) met een schuine binnenrand (cone), in de kleur van het toestel
+    const x = X(l.x), y = Y(l.y), z = B + 0.12 + l.up, tall = l.tall ?? (l.up ? 1.25 : 0.95), gap = 0.14, wide = l.r * (l.wide ?? 0.066), cone = l.r * (l.cone ?? 0), sink = cone ? 0.4 : 0, o = outline(l.r * 2, l.r * 2, l.r, 2, 24);
+    const metal = l.black ? M.lensBlack : l.tint ? M.rimTint : color.ring ? M.ring : M.rim, at = (geo, mat) => add(exterior, geo, mat, x, y, z);
     at(new THREE.CylinderGeometry(l.r - 0.35, l.r - 0.35, gap + 0.1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, gap / 2), M.lensGap);
-    at(sweep(o, [[[0.8, gap], [0.08, gap]], arc(0.08, gap, 0, gap + 0.08, 2), [[0, gap + 0.08], [0, tall - 0.14]], arc(0, tall - 0.14, 0.14, tall, 4), [[0.14, tall], [wide, tall - 0.03]], [[wide, tall - 0.03], [wide, tall - 0.3]]]), metal);
-    at(lensDisc(l.r - wide + 0.02, tall - 0.1), M.optic(tex.eyes[l.eye]));
+    at(sweep(o, [[[0.8, gap], [0.08, gap]], arc(0.08, gap, 0, gap + 0.08, 2), [[0, gap + 0.08], [0, tall - 0.14]], arc(0, tall - 0.14, 0.14, tall, 4), [[0.14, tall], [wide, tall - 0.03]], ...(cone ? [[[wide, tall - 0.03], [wide + cone, tall - 0.03 - sink]]] : []), [[wide + cone, tall - 0.03 - sink], [wide + cone, tall - 0.3 - sink]]]), metal);
+    at(lensDisc(l.r - wide - cone + 0.02, tall - 0.1 - sink), M.optic(tex.eyes[l.eye]));
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(l.r * 2.75, l.r * 2.75), new THREE.MeshBasicMaterial({ map: tex.soft, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); sh.material.userData.seeThrough = true;
     sh.position.set(x + 0.3, y - 0.4, z + 0.02); sh.renderOrder = 1; exterior.add(sh);
   }

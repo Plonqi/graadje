@@ -105,6 +105,7 @@ function battery(k, s, d) {
   const L = { align: 'left', weight: 500 }, C = { weight: 600 };
   p.fill(s, d.tone ?? '#dfe1e6');
   p.clip(s, () => {
+    d.under?.(k); // gekleurd vel of tape onder de opdruk
     for (const v of d.veil ?? []) p.fill(v, 'rgba(96,100,110,.2)');
     g.fillStyle = 'rgba(255,255,255,.12)'; const r = rng(3); for (let i = 0; i < 40; i++) { const x = x0 + r() * (x1 - x0); g.fillRect(x, y0, 0.08 + r() * 0.2, y1 - y0); }
     g.fillStyle = p.grad(x0, 0, x1, 0, [[0, 'rgba(96,104,122,.65)'], [0.012, 'rgba(255,255,255,.75)'], [0.05, 'rgba(255,255,255,0)'], [0.955, 'rgba(255,255,255,0)'], [0.985, 'rgba(255,255,255,.8)'], [1, 'rgba(96,104,122,.65)']]); g.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -163,6 +164,29 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
   for (const [i, r, z0, len, glass, dx = 0, dy = 0] of model.tubes) tube((lenses[i]?.x ?? i[0]) + dx, (lenses[i]?.y ?? i[1]) + dy, r, z(z0), len, glass);
   for (const [s, h] of model.prisms ?? []) piece(s, z(h), z(h) + 0.08, M.glass, 0.02);
   chips(model.chips); parts([], scatter(model.fields, board, sub)); screws(model.screws.map(([x, y, h, solid]) => [x, y, 'any', z(h), solid]));
+}
+
+/**
+ * Pasvorm: hetzelfde binnenwerk in een groter of kleiner toestel. xs en ys zijn ijkpunten [maat in de tekening, maat in dit toestel];
+ * daartussen rekt alles gelijkmatig mee. `cell` tekent de batterij, die een eigen opdruk heeft, in de maten van dit toestel.
+ */
+export function fit(model, xs, ys, { cell, ...over } = {}) {
+  const map = (q) => (v) => { let i = 1; while (i < q.length - 1 && v > q[i][0]) i += 1; const [a, c] = q[i - 1], [b, d] = q[i]; return c + ((v - a) * (d - c)) / (b - a); };
+  const X = map(xs), Y = map(ys), pt = ([x, y, ...more]) => [X(x), Y(y), ...more], four = ([a, b, c, d, ...more]) => [X(a), Y(b), X(c), Y(d), ...more];
+  const move = (s) => { const o = s.map(pt); return s.L ? Object.assign(o, { L: s.L.map(pt), R: s.R.map(pt) }) : o; };
+  // Per vak een eigen schaal; de vakken overlappen een haartje, zodat er geen naad te zien is
+  const paint = (draw) => (k) => {
+    const { g } = k;
+    for (let i = 1; i < xs.length; i++) for (let j = 1; j < ys.length; j++) {
+      const [[a, A], [b, B]] = [xs[i - 1], xs[i]], [[c, C], [d, D]] = [ys[j - 1], ys[j]], x0 = i === 1 ? -20 : A, x1 = i === xs.length - 1 ? 200 : B + 0.05, y0 = j === 1 ? -20 : C, y1 = j === ys.length - 1 ? 300 : D + 0.05, sx = (B - A) / (b - a), sy = (D - C) / (d - c);
+      g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); g.transform(sx, 0, 0, sy, A - a * sx, C - c * sy); draw(k); g.restore();
+    }
+  };
+  const at = ([x, y, w, h]) => { const [a, b, c, d] = four([x - w / 2, y - h / 2, x + w / 2, y + h / 2]); return [(a + c) / 2, (b + d) / 2, c - a, d - b]; };
+  return {
+    ...model, places: Object.fromEntries(Object.entries(model.places).map(([n, q]) => [n, at(q)])), sockets: model.sockets.map(four), chips: model.chips.map(four), fields: model.fields.map(four), screws: model.screws.map(pt), pieces: model.pieces.map(([s, ...more]) => [move(s), ...more]),
+    base(k) { paint(model.base)(k); cell?.(k); }, top: paint(model.top), ...over,
+  };
 }
 
 /** Plaats van de onderdelen voor de warmte en de labels: [midden x, midden y, breedte, hoogte]. */
