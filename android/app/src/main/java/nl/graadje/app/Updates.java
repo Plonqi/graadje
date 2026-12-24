@@ -22,9 +22,9 @@ import java.nio.charset.StandardCharsets;
  * over jou, je telefoon of je metingen mee. Downloaden en installeren doe je zelf, via je browser.
  */
 final class Updates {
-    static final String HOME = "https://github.com/gabrielkunne/graadje/";
+    static final String HOME = "https://github.com/Plonqi/graadje/";
     /** Alleen de tests veranderen dit. */
-    static String source = "https://api.github.com/repos/gabrielkunne/graadje/releases/latest";
+    static String source = "https://api.github.com/repos/Plonqi/graadje/releases/latest";
     private static final long DAY = 24 * 3_600_000L;
     private static final int MOST = 512 * 1024;
     private static boolean busy;
