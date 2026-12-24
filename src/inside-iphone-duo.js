@@ -9,7 +9,7 @@ const oog = (x, y, r = 1.45, z = 1.6) => ['staal', [x - r, y - r, x + r, y + r, 
 const cirkel = (cx, cy, r, a0, a1, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0]; });
 
 export const iphoneduo = apple({
-  size: [84.1, 117.8], hoek: 12, floor: -0.8, ledge: { l: 3, r: 1.6, t: 1.8, b: 2.2, straal: 9 },
+  size: [84.1, 117.8], hoek: 12, floor: -0.8, ledge: { vouw: 1, l: 3, r: 2.8, t: 1.8, b: 2.2, straal: 9 },
   places: { camera: [24.6, 14.6, 38.6, 20.6], soc: [55.6, 49, 22.4, 38.4], memory: [60.2, 19.8, 9, 19], modem: [67.9, 53, 6, 23.6], battery: [38.7, 65, 65.2, 68.4], port: [40.7, 113.2, 11, 4.4], speaker: [26, 107, 30, 14], subboard: [59, 112.8, 24, 5] },
   zij: [['l', 34, 48, 'veer'], ['l', 51, 60, 'veer'], ['l', 62, 74, 'strip'], ['l', 76, 90, 'veer'], ['l', 92, 97, 'knop']],
   delen: [

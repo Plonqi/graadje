@@ -85,14 +85,16 @@ export function paintSockets(p, list) {
 
 /* ---------- Opbouwen ---------- */
 
-const cache = {};
+const slots = [{}, {}];
 /** Twee grote tekeningen (onderlaag en bovenlaag) ter grootte van de telefoon, plus lensglas. */
-export function atlases(key, W, H, paintBase, paintTop) {
+export function atlases(key, W, H, paintBase, paintTop, slot = 0) {
+  const cache = slots[slot];
   const ready = document.fonts?.check?.(`500 20px "Geist Variable"`) ?? true;
   if (cache.key === key && cache.ready === ready) return cache;
   const k = 15;
   const make = (draw) => { const t = canvasTexture(Math.round(W * k), Math.round(H * k), (g) => { g.scale(k, k); draw(painter(g, k), k); }); t.userData.keep = true; return t; };
-  cache.base?.dispose(); cache.top?.dispose();
+  // Plek 1 is voor de tweede helft van een vouwtoestel; een ander toestel ruimt die mee op
+  for (const c of slot ? [cache] : slots) { c.base?.dispose(); c.top?.dispose(); c.key = c.base = c.top = null; }
   // Donkere ondergrond: doorschijnende randlijnen op een lege tekening worden anders wit op de zijkanten.
   const onDark = (paint) => (p, n) => { p.g.fillStyle = '#26262b'; p.g.fillRect(0, 0, W, H); paint(p, n); };
   Object.assign(cache, { key, ready, base: make(paintBase), top: make(onDark(paintTop)) });

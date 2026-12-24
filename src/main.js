@@ -65,7 +65,7 @@ glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
 for (const id of ['flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
-glass($('colors'), { bezel: 22, bend: 36, blur: 1.8 });
+for (const id of ['colors', 'fold']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
@@ -123,7 +123,9 @@ function placeDrops() {
 function frame() {
   const top = $('top').getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
   const small = low.matches; // liggende telefoon: de balken staan ernaast in plaats van erboven
-  const margin = small ? { top: 6, bottom: 12, left: 0, right: 0 } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
+  // Een vouwtoestel is breed: dicht schuift het iets naar links, en open komt het tussen de titel en de knoppen te staan
+  const folds = !!stage?.phone?.fold;
+  const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' || folds ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
   if (stage) { stage.margin = margin; stage.resize(); }
   // De mat ligt vast; alleen een ander schermformaat vraagt om een nieuwe
   const w = box.clientWidth, h = box.clientHeight, { left, right } = margin, nav = $('dock').querySelector('nav').getBoundingClientRect();
@@ -158,12 +160,15 @@ function showView(instant) {
     const on = b.dataset.view === prefs.view; b.setAttribute('aria-checked', on);
     if (on && lens.dataset.at !== String(i)) { lens.style.setProperty('--at', i); if (lens.dataset.at) { lens.classList.remove('go'); void lens.offsetWidth; lens.classList.add('go'); } lens.dataset.at = i; }
   });
-  $('colors').hidden = prefs.view !== 'outside' || !stage;
+  $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('extra').hidden = $('colors').hidden && $('fold').hidden;
   frame();
   if (stage) stage.setView(prefs.view, instant);
   flipLabel();
 }
-const flipLabel = () => $('flip').setAttribute('aria-label', !stage || stage.facingBack() ? 'Voorkant tonen' : 'Achterkant tonen');
+const flipLabel = () => {
+  $('flip').setAttribute('aria-label', !stage || stage.facingBack() ? (stage?.unfolded ? 'Binnenscherm tonen' : 'Voorkant tonen') : 'Achterkant tonen');
+  $('fold-label').textContent = stage?.unfolded ? 'Dichtklappen' : 'Openklappen';
+};
 
 const rows = {};
 for (const p of PARTS) {
@@ -270,7 +275,7 @@ function showHow(s) {
     : phone.inside?.startsWith('pixel10')
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit ${phone.inside === 'pixel10pro' ? 'de reparatiehandleidingen van iFixit en Google' : 'Googles eigen reparatiehandleiding'}. De draadloze oplader is weggelaten. ${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : phone.inside === 'pixel10proxl' ? 'De usb-poort zit onder de metalen plaat. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
     : phone.inside?.startsWith('iphone')
-    ? `De ${phone.name} is nagemeten op Apples eigen productfoto’s, en het binnenwerk is nagetekend van foto’s uit Apples reparatiehandleiding. ${phone.front ? 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. ' : ''}${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
+    ? `De ${phone.name} is nagemeten op Apples eigen productfoto’s, en het binnenwerk is nagetekend van foto’s uit Apples reparatiehandleiding. ${phone.front ? 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. ' : ''}${phone.fold ? 'Met de knop Openklappen zie je het binnenscherm. Kijk je opengeklapt binnenin, dan zie je beide helften, elk met een eigen batterij. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
     : phone.inside
     ? `De buitenkant van de ${phone.name} is nagemeten op productfoto’s. Het binnenwerk is nagetekend van foto’s van een opengemaakte S25+${phone.inside === 's25' ? ' en op maat gemaakt voor de S25' : ''}. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.' }));
@@ -281,7 +286,7 @@ function showHow(s) {
 /* ---------- Telefoon kiezen ---------- */
 const dlg = $('picker');
 const thumb = (id) => el('img', { src: `thumbs/${id}.webp`, alt: '', loading: 'lazy', width: 78, height: 120 });
-function choose(id) { prefs.phone = id; save(); dlg.close(); showPhone(); showView(true); update(); }
+function choose(id) { prefs.phone = id; save(); dlg.close(); stage?.setFold(false, true); showPhone(); showView(true); update(); }
 function listPhones() {
   const q = $('search').value.trim().toLowerCase(), out = [];
   if (source.live && !q) {
@@ -323,6 +328,8 @@ $('flip').onclick = () => {
   if (stage.facingBack() === was) stage.flip(); // een Pro draait daarbij vanzelf al om
   flipLabel();
 };
+
+$('fold').onclick = () => { stage.setFold(!stage.unfolded); flipLabel(); };
 
 /* Paneel met alle gegevens */
 const sheetOpen = () => !wide.matches && document.body.classList.contains('sheet-open');

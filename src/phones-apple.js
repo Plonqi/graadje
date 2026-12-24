@@ -167,7 +167,7 @@ export function applePhones({ base, c, p }) {
   ];
   const duo = {
     ...apple, size: [84.1, 117.8, 11.3], ...corner(13.6, 2.4), edge: 0.95, edgeB: 1, polish: true, magsafe: true, layout: 'left', bezel: 1.75, design: 'duo', logo: { ...LOGO, x: 0.488, y: 0.507 },
-    fold: { x1: 82, r: [1.6, 12, 12, 1.6], glass: { x0: 1, y0: 1, x1: 81, y1: 116.8, r: [0.9, 11.2, 11.2, 0.9] }, gap: 0.9 }, hole: { kind: 'punch', r: 2.75, x: 10.4, y: 10 },
+    fold: { x1: 82, r: [1.6, 12, 12, 1.6], glass: { x0: 1, y0: 1, x1: 81, y1: 116.8, r: [0.9, 11.2, 11.2, 0.9] }, gap: 0.9, open: { hinge: 82.3, border: 3.45, screen: 9.4, inside: 'iphoneduo2' } }, hole: { kind: 'punch', r: 2.75, x: 10.4, y: 10 },
     buttons: [...keys(117.8, [[32.9, 51.2], [77.5, 95.6]], [], { z: 3 }).map((b) => ({ ...b, w: 2.45 })), { side: 'top', x: 25.9, len: 11.3, w: 2.45, z: 3 }, { side: 'top', x: 39.5, len: 11.3, w: 2.45, z: 3 }],
     antennas: { left: [14.5, 103.4], right: [], top: [15, 67], bottom: [28.1, 53.2], half: 0.6 },
     ports: { z: -3, bottom: [['usb', 40.7], ['screw', 33.2], ['screw', 48.2], ['dots', 14.9, 22.2, 4, 3], ['dots', 58.7, 66.1, 4, 3], ['screw', 33.2, 33.2, 3], ['screw', 48.1, 48.1, 3]], top: [], more: [['dots', 34.4, 47.9, 6]] },

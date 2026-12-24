@@ -21,6 +21,9 @@ import { iphone16pro, iphone16promax } from '../src/inside-iphone16pro.js';
 import { iphone16e, iphone17e } from '../src/inside-iphone16e.js';
 import { iphoneair } from '../src/inside-iphone-air.js';
 import { iphoneduo } from '../src/inside-iphone-duo.js';
+import { iphoneduo2 } from '../src/inside-iphone-duo2.js';
+import { buildFold } from '../src/fold3d.js';
+import * as THREE from 'three';
 import { iphone17pro, iphone17promax } from '../src/inside-iphone17pro.js';
 import { iphone18pro, iphone18promax } from '../src/inside-iphone18pro.js';
 
@@ -63,4 +66,27 @@ for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE })) test(`binn
   model.screws.forEach(([x, y]) => fits(x, y, 'schroef'));
   if (!ph.front) assert.equal(model.tubes.length + (model.prisms?.length ?? 0), ph.lenses.filter((l) => l.eye !== 'laser').length);
   for (const [id, q] of Object.entries(place(model, ph.lenses))) if (id !== 'boards') { fits(q.x - q.w / 2, q.y - q.h / 2, id); fits(q.x + q.w / 2, q.y + q.h / 2, id); }
+});
+
+test('de tweede helft van de iPhone Duo past in de plaat met het buitenscherm', () => {
+  const ph = PHONES.find((p) => p.id === 'iphone-duo'), [W, H] = ph.size;
+  assert.equal(ph.fold.open.inside, 'iphoneduo2'); assert.ok(iphoneduo2.front && iphoneduo2.slot === 1);
+  assert.deepEqual(PHONES.filter((p) => p.fold?.open).map((p) => p.id), ['iphone-duo']); // alleen de Duo klapt open
+  const fits = (x, y, what) => assert.ok(x >= 1.6 && x <= W && y >= 1.4 && y <= H - 1.4 && Number.isFinite(x + y), `${what} op ${x}, ${y}`);
+  iphoneduo2.pieces.forEach(([s, z0, z1], i) => { s.forEach(([x, y]) => fits(x, y, `onderdeel ${i}`)); assert.ok(z0 === 'floor' || z1 > z0, `hoogte van onderdeel ${i}`); });
+  iphoneduo2.screws.forEach(([x, y]) => fits(x, y, 'schroef'));
+  iphoneduo2.fields.forEach(([x0, y0, x1, y1]) => { fits(x0, y0, 'weerstandje'); fits(x1, y1, 'weerstandje'); });
+  const q = place(iphoneduo2, [{ x: 0, y: 0, r: 1 }]);
+  for (const id of ['battery', 'port', 'speaker']) { fits(q[id].x - q[id].w / 2, q[id].y - q[id].h / 2, id); fits(q[id].x + q[id].w / 2, q[id].y + q[id].h / 2, id); }
+});
+
+test('het binnenscherm buigt mee bij het openklappen en ligt open helemaal vlak', () => {
+  const ph = PHONES.find((p) => p.id === 'iphone-duo'), [W, H, T] = ph.size, O = ph.fold.open, mesh = () => new THREE.Mesh(), root = new THREE.Group();
+  const fold = buildFold({ root, half: new THREE.Group(), spine: [mesh()], seam: mesh(), W, H, T, cut: ph.fold.gap / 2, spec: { ...O, r: ph.fold.r[1] }, skin: [0, 1].map(() => new THREE.MeshBasicMaterial()), picture: [0, 1].map(() => new THREE.MeshBasicMaterial()) });
+  /** Lengte van het vel, dwars over de vouw gemeten. */
+  const length = () => fold.sheet.children.slice(0, 2).reduce((sum, m) => { const P = m.geometry.attributes.position; let l = 0; for (let i = 2; i < P.count; i += 2) l += Math.hypot(P.getX(i) - P.getX(i - 2), P.getZ(i) - P.getZ(i - 2)); return sum + l; }, 0);
+  fold.set(0); assert.equal(fold.sheet.visible, false); assert.deepEqual([fold.size(0).W, fold.size(0).H, fold.size(0).T].map((v) => +v.toFixed(3)), [W, H, T]);
+  for (const f of [0.3, 0.45, 0.6, 0.8, 1]) { fold.set(f); assert.ok(fold.sheet.visible); assert.ok(Math.abs(length() / (fold.wide - 0.7) - 1) < 0.05, `lengte bij ${f}: ${length()}`); }
+  for (const m of fold.sheet.children) { const P = m.geometry.attributes.position; for (let i = 1; i < P.count; i++) assert.ok(Math.abs(P.getZ(i) - P.getZ(0)) < 0.02, 'open is het scherm vlak'); }
+  assert.equal(+fold.size(1).W.toFixed(1), O.hinge * 2); assert.ok(fold.size(1).T < T / 2);
 });

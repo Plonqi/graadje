@@ -153,7 +153,7 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
   // Bij de iPhones heeft het frame binnenin dezelfde kleur als buiten
   const art = atlases(model.tone ? `${kind} ${tone}` : kind, W, H,
     (p) => { const k = brushes(p); k.tone = tone; model.base(k); model.sockets.forEach((q) => k.socket(...q)); model.after?.(k); },
-    (p) => { const k = brushes(p); k.tone = tone; model.top(k); });
+    (p) => { const k = brushes(p); k.tone = tone; model.top(k); }, model.slot);
   const b = bench({ W, H, group, inside, ...art, level: (z) => (z === 'top' ? board : sub) }), { M, piece, tube, chips, parts, screws } = b;
   const z = (v) => (v === 'floor' ? floor : v + lift);
   if (model.glass) M.lens.color.set(model.glass);

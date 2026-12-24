@@ -31,16 +31,15 @@ export class Stage {
     if (ground) this.shade();
     this.glass = glass ? new GlassLayer(this.renderer, reducedMotion) : null;
 
-    const data = new Uint8Array(GX * GY * 4).fill(255);
-    this.heatTex = new THREE.DataTexture(data, GX, GY, THREE.RGBAFormat);
-    this.heatTex.colorSpace = THREE.SRGBColorSpace;
-    this.heatTex.magFilter = this.heatTex.minFilter = THREE.LinearFilter;
+    const heatMap = () => { const t = new THREE.DataTexture(new Uint8Array(GX * GY * 4).fill(255), GX, GY, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
+    this.heatTex = heatMap(); this.heatTex2 = heatMap(); // de tweede is voor de draaiende helft van een vouwtoestel
     this.shared = {
       uHeat: { value: this.heatTex }, uInside: { value: 1 }, uOutside: { value: 0 },
       uToPhone: { value: new THREE.Matrix4() }, uSize: { value: new THREE.Vector2(72, 150) },
     };
+    this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
-    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, zoom: 1 };
+    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0 };
     this.to = { ...this.now };
     this.levels = {}; this.shown = {};
     this.selected = null;
@@ -76,7 +75,7 @@ export class Stage {
     this.shades = [make(40, 0.42), make(13, 0.5)];
   }
   castShade() {
-    const { W, H, T } = this.phone.size, e = this.pivot.updateMatrix() ?? this.pivot.matrix.elements;
+    const { W, H, T } = this.size, e = this.pivot.updateMatrix() ?? this.pivot.matrix.elements;
     // Hoogte van het midden boven de mat, zodat de laagste hoek hem net raakt
     const up = (Math.abs(e[2]) * W + Math.abs(e[6]) * H + Math.abs(e[10]) * T) / 2 + 0.4;
     for (const [i, [dx, dy]] of [[0.2, -0.28], [0.55, -0.7]].entries()) {
@@ -90,8 +89,8 @@ export class Stage {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.dispose(); this.marker = null; }
     this.phone = buildPhone(ph, color, this.shared); this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
-    const { W, H } = this.phone.size;
-    this.shared.uSize.value.set(W, H);
+    const { W, H } = this.phone.size, { fold } = this.phone;
+    this.shared.uSize.value.set(W, H); if (!fold) this.now.fold = this.to.fold = 0;
     if (!keepPose) Object.assign(this.now, HOME), Object.assign(this.to, HOME);
     // Wat eraf gaat is meestal de achterkant; bij de iPhone Pro's is het de voorkant. Materialen die ook in het
     // frame zitten krijgen een eigen kopie om te vervagen
@@ -106,8 +105,16 @@ export class Stage {
       }
       o.material = swap.get(o.material);
     });
-    this.fadeMats = new Map();
+    this.fadeMats = new Map(); this.fadeMats2 = new Map();
     const still = (m) => ({ base: 1, clear: !!m.userData.seeThrough, write: !m.polygonOffset });
+    if (fold) { // de tweede plaat heeft een eigen deksel: het buitenscherm
+      const busy = new Set(), copy = new Map(); fold.half.traverse((o) => { let q = o; while (q && q !== fold.lid) q = q.parent; if (o.isMesh && !q) busy.add(o.material); });
+      fold.lid.traverse((o) => {
+        if (!o.isMesh) return; const m = o.material;
+        if (busy.has(m)) { if (!copy.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; copy.set(m, c); } o.material = copy.get(m); }
+        this.fadeMats2.set(o.material, still(o.material));
+      });
+    }
     if (side > 0) lid.traverse((o) => o.isMesh && this.fadeMats.set(o.material, still(o.material)));
     else {
       lid.traverse((o) => o.isMesh && !this.fadeMats.has(o.material) && this.fadeMats.set(o.material, { base: o.material.opacity, clear: o.material.transparent, write: o.material.depthWrite }));
@@ -116,6 +123,17 @@ export class Stage {
     if (this.view === 'inside' && !this.facingParts()) this.face('parts');
     this.resize(); this.paintHeat(); this.mark();
   }
+
+  /** Klapt een vouwtoestel open of dicht. Van buiten draait hij meteen naar het binnenscherm. */
+  setFold(on, instant = false) {
+    if (!this.phone?.fold) return;
+    this.to.fold = on ? 1 : 0; if (instant || this.calm) this.now.fold = this.to.fold;
+    if (on && this.view === 'outside') this.face('front');
+    this.aim(); this.kick();
+  }
+  get unfolded() { return this.to.fold > 0.5; }
+  /** Breedte, hoogte en dikte van dit moment. */
+  get size() { const p = this.phone; return p.fold && this.now.fold ? p.fold.size(this.now.fold) : p.size; }
 
   /** 'outside' | 'inside' | 'heat' */
   setView(view, instant = false) {
@@ -133,7 +151,7 @@ export class Stage {
   facingParts() { return Math.cos(this.to.yaw) * this.side > 0; }
   face(side) {
     const turn = Math.round(this.to.yaw / (Math.PI * 2)) * Math.PI * 2;
-    this.to.yaw = turn + (side === 'front' ? Math.PI + 0.34 : side === 'parts' && this.side < 0 ? Math.PI + HOME.yaw : HOME.yaw);
+    this.to.yaw = turn + (side === 'front' ? Math.PI + (this.unfolded ? 0.16 : 0.34) : side === 'parts' && this.side < 0 ? Math.PI + HOME.yaw : HOME.yaw);
     this.to.pitch = HOME.pitch;
     if (this.calm) Object.assign(this.now, { yaw: this.to.yaw, pitch: this.to.pitch });
     this.kick();
@@ -149,13 +167,18 @@ export class Stage {
   /** Verdeelt de warmte van de onderdelen vloeiend over de hele telefoon. */
   paintHeat() {
     if (!this.phone || !Object.keys(this.shown).length) return;
-    const { W, H } = this.phone.size, lay = this.phone.lay, d = this.heatTex.image.data;
-    const src = [];
-    const push = (r, level, reach, weight = 1) => r && level !== undefined && src.push([r.x, r.y, r.w / 2, r.h / 2, level, 2 * reach * reach, weight]);
-    const s = this.shown;
-    push(lay.battery, s.battery, 9); push(lay.battery2, s.battery, 6);
-    push(lay.soc, s.soc, 7.5, 1.7); push(lay.memory, s.memory, 6, 1.2); push(lay.modem, s.modem, 6, 1.1);
-    push(lay.camera, s.camera, 6); push(lay.port, s.port, 3.4, 1.1); push(lay.speaker, s.speaker, 5); push(lay.motor, s.speaker, 5);
+    const { lay, fold } = this.phone;
+    this.spread(this.heatTex, lay, 1);
+    // Dicht liggen de helften tegen elkaar en delen ze hun warmte; open heeft de tweede helft zijn eigen bronnen
+    if (fold) this.spread(this.heatTex2, lay, 1 - this.now.fold, fold.lay);
+  }
+  spread(tex, lay, share, own) {
+    const { W, H } = this.phone.size, d = tex.image.data, s = this.shown, src = [];
+    const push = (r, level, reach, weight = 1) => r && level !== undefined && weight > 0.002 && src.push([r.x, r.y, r.w / 2, r.h / 2, level, 2 * reach * reach, weight]);
+    if (own) { const k = 1 - share; push(own.battery, s.battery, 9, k); push(own.port, s.port, 3.4, 1.1 * k); push(own.speaker, s.speaker, 5, k); push(own.subboard, s.port, 5, k); }
+    push(lay.battery, s.battery, 9, share); push(lay.battery2, s.battery, 6, share);
+    push(lay.soc, s.soc, 7.5, 1.7 * share); push(lay.memory, s.memory, 6, 1.2 * share); push(lay.modem, s.modem, 6, 1.1 * share);
+    push(lay.camera, s.camera, 6, share); push(lay.port, s.port, 3.4, 1.1 * share); push(lay.speaker, s.speaker, 5, share); push(lay.motor, s.speaker, 5, share);
     const rest = Math.max(0, (s.battery ?? 0.3) - 0.09);
     for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
       const x = ((i + 0.5) / GX) * W, y = (1 - (j + 0.5) / GY) * H; // rij 0 = onderkant
@@ -168,7 +191,7 @@ export class Stage {
       const c = rampRgb(sum / tot), k = (j * GX + i) * 4;
       d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = clamp(sum / tot) * 255;
     }
-    this.heatTex.needsUpdate = true;
+    tex.needsUpdate = true;
   }
 
   select(id) { this.selected = id; this.mark(); this.kick(); }
@@ -183,8 +206,10 @@ export class Stage {
     const g = sweep(o, [[[0, 0], [0.75, 0]]]);
     this.marker = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, depthTest: false, toneMapped: false }));
     this.marker.position.set(a.x, a.y, 0); this.marker.userData.z = a.z + 1.2; this.marker.renderOrder = 10;
-    this.phone.root.add(this.marker);
+    this.markerHalf = this.inHalf(this.selected); (this.markerHalf ? this.phone.fold.half : this.phone.root).add(this.marker);
   }
+  /** Onderdelen die bij een opengeklapt toestel in de draaiende helft zitten. */
+  inHalf(id) { return id === 'port' && this.to.fold > 0; }
 
   controls() {
     // Luister op het hele podium, zodat slepen ook werkt als je op een druppel begint
@@ -213,7 +238,8 @@ export class Stage {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
     const parts = Math.cos(this.now.yaw) * this.side > 0;
-    const hits = ray.intersectObjects(this.phone.targets.filter((t) => (t.userData.part === 'display') !== parts), false);
+    const open = this.unfolded, seen = (t) => (t.userData.part === 'display' ? (t.userData.inner ? open && !parts : open ? parts && this.view !== 'inside' : !parts) : parts);
+    const hits = ray.intersectObjects(this.phone.targets.filter(seen), false);
     const hit = hits.find((q) => q.object.userData.part !== 'battery') ?? hits[0]; // de batterij ligt onderop
     this.onPick?.(hit ? hit.object.userData.part : null);
   }
@@ -223,17 +249,22 @@ export class Stage {
     if (!w || !h) return;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.sharp));
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    const { W, H } = this.phone?.size || { W: 74, H: 158 };
+    this.camera.aspect = w / h; this.aim();
+    this.kick(true);
+  }
+  /** Zet de camera zo ver weg dat de telefoon net in het vrije vlak past. */
+  aim() {
+    const box = this.canvas.parentElement; const w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return;
+    const { W, H, t = 0 } = this.phone ? this.size : { W: 74, H: 158 };
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
     // Het vrije vlak tussen de balken; de telefoon staat daar in het midden, met op de mat wat ruimte ernaast
-    const m = this.margin ?? { top: 0, bottom: 0, left: 0, right: 0 };
+    const m = { top: 0, bottom: 0, left: 0, right: 0, ...this.margin }; if (m.open) { m.right += m.open.right * t; m.top += m.open.top * t; }
     const high = Math.max(0.2, (h - m.top - m.bottom) / h), broad = Math.max(0.2, (w - m.left - m.right) / w);
-    this.dist = Math.max((H * (this.shades ? 1.06 : 1.045)) / 2 / half / high, (W * (this.shades ? 1.34 : 1.16)) / 2 / half / this.camera.aspect / broad) + 8;
-    this.camera.position.set(0, 0, this.dist);
+    this.dist = Math.max((H * (this.shades ? 1.06 : 1.045)) / 2 / half / high, (W * (this.shades ? 1.34 - 0.2 * t : 1.16)) / 2 / half / this.camera.aspect / broad) + 8;
+    this.camera.position.set(0, 0, this.dist); this.camera.near = this.phone?.fold ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
     this.camera.setViewOffset(w, h, (m.right - m.left) / 2, (m.bottom - m.top) / 2, w, h);
     this.camera.updateProjectionMatrix();
-    this.kick(true);
   }
   /** Hoogte van de telefoon op het scherm in px. */
   scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.dist)) * h; }
@@ -266,6 +297,7 @@ export class Stage {
       this.now[k] += d * (1 - Math.exp(-dt * speed)); busy = true;
     };
     ease('yaw', 9); ease('pitch', 9); ease('open', 4.2); ease('heat', 5);
+    const fold = this.now.fold; ease('fold', 2.6); if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
     let repaint = false;
     for (const id in this.levels) {
       const d = this.levels[id] - (this.shown[id] ?? 0);
@@ -287,30 +319,39 @@ export class Stage {
     this.pivot.rotation.set(pitch, yaw, 0);
     // Het achterglas komt los, tilt op en verdwijnt
     p.lid.position.z = open * open * 46 * p.side;
+    this.lift(p.lid, this.fadeMats, open);
+    p.internals.visible = open > 0.002;
+    if (p.fold) {
+      const both = open * clamp(this.now.fold * 1.6 - 0.5); // dicht blijft het buitenscherm zitten
+      p.fold.set(this.now.fold); p.fold.lid.position.z = both * both * -46; this.lift(p.fold.lid, this.fadeMats2, both); p.fold.internals.visible = both > 0.002;
+    }
+    this.shared.uInside.value = clamp(open * 1.6 - 0.6);
+    this.shared.uOutside.value = Math.max(heat, 0);
+    if (this.marker) { this.marker.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) * this.side > 0.15; this.marker.position.z = this.marker.userData.z * (this.markerHalf ? -1 : this.side); }
+    if (this.shades) this.castShade();
+    this.scene.updateMatrixWorld(true);
+    this.shared.uToPhone.value.copy(p.root.matrixWorld).invert();
+    if (p.fold) this.shared.second.uToPhone.value.copy(p.fold.half.matrixWorld).invert();
+    this.renderer.render(this.scene, this.camera);
+  }
+  lift(lid, mats, open) {
     const alpha = clamp(1 - open * 1.25);
-    p.lid.visible = alpha > 0.01;
-    for (const [m, q] of this.fadeMats) {
+    lid.visible = alpha > 0.01;
+    for (const [m, q] of mats) {
       const clear = alpha < 0.995 || q.clear;
       if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
       m.opacity = alpha * q.base; m.depthWrite = q.write && (!clear || alpha > 0.5);
     }
-    p.internals.visible = open > 0.002;
-    this.shared.uInside.value = clamp(open * 1.6 - 0.6);
-    this.shared.uOutside.value = Math.max(heat, 0);
-    if (this.marker) { this.marker.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) * this.side > 0.15; this.marker.position.z = this.marker.userData.z * this.side; }
-    if (this.shades) this.castShade();
-    this.scene.updateMatrixWorld(true);
-    this.shared.uToPhone.value.copy(p.root.matrixWorld).invert();
-    this.renderer.render(this.scene, this.camera);
   }
 
   /** Schermpositie van een onderdeel, voor de druppels. */
   where(id) {
     const a = this.phone?.anchors[id]; if (!a) return null;
-    const v = new THREE.Vector3(a.x, a.y, a.z * this.side), { W, H, T } = this.phone.size;
+    const { W, H, T } = this.phone.size, { fold } = this.phone, f = this.now.fold, half = f > 0 && this.inHalf(id);
+    const v = new THREE.Vector3(a.x, a.y, a.z * (half ? 1 - 2 * f : this.side));
     // Het scherm zit aan de andere kant: van achteren wijst de druppel naar de rand
-    if (id === 'display') { const edge = this.partness > 0; v.set(edge ? (W / 2) * this.side : 0, edge ? -H * 0.06 : 0, -T / 2); }
-    v.applyMatrix4(this.phone.root.matrixWorld).project(this.camera);
+    if (id === 'display') { const edge = this.partness > 0, t = f ? this.size.t : 0; v.set(edge ? (W / 2) * this.side + (fold ? fold.hinge * 2 * t : 0) : fold ? fold.hinge * t : 0, edge ? -H * 0.06 : 0, (-T / 2) * (1 - t)); }
+    v.applyMatrix4((half ? fold.half : this.phone.root).matrixWorld).project(this.camera);
     const box = this.canvas.parentElement;
     return { x: (v.x * 0.5 + 0.5) * box.clientWidth, y: (0.5 - v.y * 0.5) * box.clientHeight };
   }

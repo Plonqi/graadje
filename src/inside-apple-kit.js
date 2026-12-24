@@ -97,9 +97,10 @@ function accu(k, q, s, o) {
 }
 
 /** Rand waar het glas op ligt, in twee helften rond de binnenruimte. */
-function ledge(W, H, n, { l, r, t, b, straal = 8, uit = 1.75, hoek }) {
+function ledge(W, H, n, { l, r, t, b, straal = 8, uit = 1.75, hoek, vouw }) {
   const half = (side) => {
     const m = W / 2, R = hoek - uit, X = (x) => (side ? W - x : x), a = [], c = [], ln = side ? r : l;
+    if (side === vouw) { a.push([X(m), uit], [X(2.6), uit], [X(2.6), H - uit], [X(m), H - uit]); c.push([X(m), H - b], [X(ln), H - b], [X(ln), t], [X(m), t]); return Object.assign([...a, ...c], { binnen: c }); } // aan de kant van het scharnier zijn de hoeken recht
     const bow = (cx, cy, q, from, to, out) => { for (let i = 0; i <= 14; i++) { const u = from + ((to - from) * i) / 14; out.push([X(cx + Math.cos(u) * q), cy + Math.sin(u) * q]); } };
     a.push([X(m), uit]); bow(uit + R, uit + R, R, -Math.PI / 2, -Math.PI, a); bow(uit + R, H - uit - R, R, Math.PI, Math.PI / 2, a); a.push([X(m), H - uit]);
     c.push([X(m), H - b]); bow(ln + straal, H - b - straal, straal, Math.PI / 2, Math.PI, c); bow(ln + straal, t + straal, straal, Math.PI, Math.PI * 1.5, c); c.push([X(m), t]);
@@ -140,7 +141,7 @@ export function apple(d) {
     if (atlas === 'base') d.basis?.(q, k); else d.boven?.(q, k);
   };
   return {
-    bron: d, front: d.front, width: W, floor: d.floor, glass: d.glass, tone: true, places: d.places, sockets: (d.stekkers ?? []), tubes: d.lenzen ?? [], prisms: d.ruit ?? [], chips: d.chips ?? [], fields: d.velden ?? [], screws,
+    bron: d, slot: d.slot, front: d.front, width: W, floor: d.floor, glass: d.glass, tone: true, places: d.places, sockets: (d.stekkers ?? []), tubes: d.lenzen ?? [], prisms: d.ruit ?? [], chips: d.chips ?? [], fields: d.velden ?? [], screws,
     pieces: list.filter((e) => e.z1 !== null).map((e) => [e.s, e.z0, e.z1, e.mat, e.bevel]), base: paint('base'), top: paint('top'),
   };
 }
