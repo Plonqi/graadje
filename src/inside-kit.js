@@ -93,7 +93,9 @@ export function atlases(key, W, H, paintBase, paintTop) {
   const k = 15;
   const make = (draw) => { const t = canvasTexture(Math.round(W * k), Math.round(H * k), (g) => { g.scale(k, k); draw(painter(g, k), k); }); t.userData.keep = true; return t; };
   cache.base?.dispose(); cache.top?.dispose();
-  Object.assign(cache, { key, ready, base: make(paintBase), top: make(paintTop) });
+  // Donkere ondergrond: doorschijnende randlijnen op een lege tekening worden anders wit op de zijkanten.
+  const onDark = (paint) => (p, n) => { p.g.fillStyle = '#26262b'; p.g.fillRect(0, 0, W, H); paint(p, n); };
+  Object.assign(cache, { key, ready, base: make(paintBase), top: make(onDark(paintTop)) });
   cache.lens ??= Object.assign(canvasTexture(256, 256, (g, s) => {
     const c = s / 2, circle = (r, f) => { g.beginPath(); g.arc(c, c, r * c, 0, 7); g.fillStyle = f; g.fill(); };
     circle(1, '#1a1b1e'); for (let r = 0.98; r > 0.62; r -= 0.06) { circle(r, '#0a0b0d'); circle(r - 0.02, '#222429'); }

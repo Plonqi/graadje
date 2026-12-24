@@ -263,6 +263,8 @@ function showHow(s) {
   if (!source.live) kids.push(el('p', { textContent: 'In de browser zie je voorbeeldwaarden, want een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel. Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.' }));
   kids.push(el('p', { textContent: phone.inside === 'a57'
     ? 'De Galaxy A57 is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s van een opengemaakte A57. Daar was de luidspreker al uit gehaald: het label wijst naar de opening waar hij zit. Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.'
+    : phone.inside?.startsWith('s26')
+    ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${phone.inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : phone.inside
     ? `De buitenkant van de ${phone.name} is nagemeten op productfoto’s. Het binnenwerk is nagetekend van foto’s van een opengemaakte S25+${phone.inside === 's25' ? ' en op maat gemaakt voor de S25' : ''}. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.' }));

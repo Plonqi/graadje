@@ -99,6 +99,10 @@ test('toestellen herkennen', () => {
   const id = (d) => detectPhone(d)?.phone.id;
   assert.equal(id({ model: 'SM-S938B' }), 's25-ultra');
   assert.equal(id({ model: 'SM-S931U1' }), 's25');
+  assert.equal(id({ model: 'SM-S942B' }), 's26');
+  assert.equal(id({ model: 'SM-S947U' }), 's26-plus');
+  assert.equal(id({ model: 'SM-S948B/DS' }), 's26-ultra');
+  assert.equal(id({ model: 'SM-S741B' }), 's26-fe');
   assert.equal(id({ model: 'Pixel 10' }), 'pixel-10');
   assert.equal(id({ model: 'Pixel 10 Pro' }), 'pixel-10-pro');
   assert.equal(id({ model: 'Pixel 10 Pro XL' }), 'pixel-10-pro-xl');

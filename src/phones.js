@@ -43,14 +43,38 @@ const s25p = {
   antennas: { left: [12.9, 145.3], right: [12.9, 145.3], top: [47], bottom: [12.7, 63.1] },
   ports: { bottom: [['slot', 16, 26.6], ['usb', 37.9], ['hole', 44.7], ['sim', 47.4, 61.9]], top: [21.6, 24.7] },
 };
-const s26 = {
-  ...base, brand: 'Samsung', logo: samsungLogo, size: [71.7, 149.6, 7.2], r: 10.4,
-  islands: [{ x: 12.9, y: 29.4, w: 18, h: 50.4, r: 9, up: 1.1, mat: 'body' }],
-  lenses: [lens(12.9, 13.4, 6.4, 1.1), lens(12.9, 29.4, 6.4, 1.1), lens(12.9, 45.4, 6.4, 1.1)],
-  dots: [dot(27, 21.3, 2.3)],
-};
 const eyes = (x, r, up, ring, ...ys) => ys.map((y, i) => ({ ...lens(x, y, r, up, ring), eye: ['wide', 'main', 'tele'][i] }));
 const keys = (vol, len1, power, len2) => [{ side: 'right', y: vol, len: len1, w: 2.5, z: -0.2 }, { side: 'right', y: power, len: len2, w: 2.5, z: -0.2 }];
+// Nagemeten op Samsungs eigen productfoto's (ruim 10 beeldpunten per mm) en reviewfoto's; zie README.
+// Het eiland is een pil die overal even ver om de drie lenzen heen loopt: rand = afstand van lens tot rand.
+const pill = (x, ys, half, up, more) => [{ x, y: (ys[0] + ys[2]) / 2, w: half * 2, h: ys[2] - ys[0] + half * 2, r: half, up, mat: 'body', ...more }];
+const rims = (x, r, up, ys) => ys.map((y, i) => ({ ...lens(x, y, r, up, 'rim'), eye: ['wide26', 'main26', 'tele26'][i] }));
+const s26 = {
+  ...base, brand: 'Samsung', size: [71.7, 149.6, 7.2], r: 7.7, n: 2, edge: 0.56, edgeB: 0.9, seam: 0.17, bezel: 2.5, wall: 's26', marks: 12.2,
+  logo: { icon: 'samsung', w: 23.7, y: 0.7941, quiet: true }, hole: { kind: 'punch', r: 1.9, y: 6.35 },
+  islands: pill(13.79, [13.81, 29.86, 45.92], 10, 1.9, { step: 0.55 }), lenses: rims(13.78, 7.5, 1.9, [13.81, 29.86, 45.92]), dots: [dot(29.3, 21.86, 2.14)],
+  inside: 's26', buttons: keys(0.2394, 20, 0.4145, 13.4), antennas: { left: [14], right: [14, 135.8], top: [45.5], bottom: [10.4, 61.2] },
+  ports: { bottom: [['slot', 13.5, 24], ['usb', 35.85], ['hole', 42.8], ['sim', 45.6, 60.2]], top: [20.4, 23.5] },
+};
+const s26p = {
+  ...s26, inside: 's26plus', size: [75.8, 158.4, 7.3], r: 7.85, bezel: 2.55, logo: { ...s26.logo, y: 0.8047 },
+  islands: pill(13.4, [13.48, 29.7, 45.95], 10, 1.9, { step: 0.55 }), lenses: rims(13.4, 7.5, 1.9, [13.48, 29.7, 45.95]), dots: [dot(28.92, 21.62, 2.14)],
+  buttons: keys(0.2271, 20, 0.3923, 13.4), antennas: { left: [12.95], right: [12.95, 145.6], top: [47.5], bottom: [12.6, 63.05] },
+  ports: { bottom: [['slot', 16, 26.6], ['usb', 37.9], ['hole', 44.8], ['sim', 47.6, 62.1]], top: [21.6, 24.7] },
+};
+const s26u = {
+  ...s26, inside: 's26ultra', size: [78.1, 163.6, 7.9], r: 7.9, bezel: 2.5, logo: { ...s26.logo, w: 23.3, y: 0.8123 }, hole: { kind: 'punch', r: 2, y: 6.44 },
+  islands: pill(14.82, [14.86, 33.04, 51.21], 10.5, 2, { step: 0.55 }),
+  lenses: [...rims(14.82, 8.4, 2, [14.86, 33.04, 51.21]).map((l, i) => (i === 2 ? { ...l, eye: 'peri26' } : l)), { ...lens(32.82, 33.06, 4.68, 0, 'rim'), eye: 'aux26' }, { ...lens(32.82, 14.88, 4.68, 0, 'rim'), eye: 'laser' }], dots: [dot(32.82, 23.99, 1.95)],
+  buttons: keys(0.2506, 20, 0.4102, 13.3), antennas: { left: [15, 148.76], right: [15], top: [51], bottom: [13.05, 64.95] },
+  ports: { bottom: [['simL', 15.2, 29.7], ['hole', 32.2], ['usb', 39.05], ['slot', 51.6, 62.2], ['pen', 69.4, 75.4]], top: [20.7, 23.6] },
+};
+const s26fe = {
+  ...s26, inside: 's26fe', size: [76.9, 161.6, 7.4], r: 9.5, edge: 0.45, edgeB: 0.75, seam: 0.25, bezel: 2.4, chin: 1, finish: 'gloss', logo: { ...s26.logo, w: 23.8, y: 0.8096 }, hole: { kind: 'punch', r: 1.85, y: 6.11 },
+  islands: pill(13.21, [13.23, 30.07, 46.89], 10.1, 1.7, { soft: 1.05 }), lenses: rims(13.21, 7.65, 1.7, [13.23, 30.07, 46.89]).map((l) => ({ ...l, tint: true })), dots: [dot(29.16, 21.7, 1.9)],
+  buttons: keys(0.236, 20, 0.3982, 13.4), antennas: { left: [14], right: [14, 147.6], top: [47.8], bottom: [12.9, 64] },
+  ports: { bottom: [['slot', 17.6, 28.2], ['usb', 38.45], ['hole', 45.4], ['sim', 48.2, 62.7]], top: [23.7, 26.6] },
+};
 const s24 = {
   ...s25, size: [70.6, 147, 7.6], wall: null, inside: null, marks: false, seam: 0,
   lenses: eyes(12.5, 6.83, 1.5, 'metal', 12.7, 28.6, 44.8), dots: [dot(26.2, 20.7, 2.2)], hole: { kind: 'punch', r: 1.7, y: 5.8 },
@@ -215,8 +239,12 @@ const fair5 = {
 
 /* ---------- Kleuren ---------- */
 const S26C = [
-  c('Cobalt Violet', '#6f6c93', '#8b88ab'), c('Sky Blue', '#b9cfdf', '#c6d7e3'),
-  c('Black', '#25262a', '#3a3b40'), c('White', '#eceeed', '#d9dbdb'),
+  c('Cobalt Violet', '#5f5f7e', '#777d9c', { top: '#8f8fae', wall: 'violet' }), c('Sky Blue', '#d2e0ec', '#c3d0dd', { wall: 'blue' }),
+  c('Black', '#36393e', '#4b4f53', { top: '#5c5f64', wall: 'black' }), c('White', '#f4f5f6', '#cfd1d4', { wall: 'white' }),
+  c('Silver Shadow', '#a5a6a9', '#b0b1b5', { top: '#d6d7d9', wall: 'silver' }), c('Pink Gold', '#f3e4d9', '#e6d7cc', { wall: 'pink' }),
+];
+const S26FEC = [
+  c('Blueberry', '#3d4679', '#c4c6ca', { top: '#6b76ab', wall: 'violet' }), c('Pistachio', '#cfe5dc', '#c9cccd', { wall: 'mint' }), c('Graphite', '#33383f', '#bfc1c5', { top: '#555a62', wall: 'graphite' }),
 ];
 const S25C = [
   c('Navy', '#2b4377', '#41598f', { top: '#3d5b98' }), c('Icyblue', '#cdd6e6', '#cdd7e8'), c('Mint', '#d2e4d8', '#d3e3da'), c('Silver Shadow', '#a2a3a7', '#b9babe', { top: '#c6c7cb' }),
@@ -230,14 +258,10 @@ const PIX = {
 const p = (id, name, spec, more) => ({ ...spec, id, name, ...more });
 
 export const PHONES = [
-  p('s26-ultra', 'Galaxy S26 Ultra', s25u, {
-    codes: ['SM-S948'], size: [78.1, 163.6, 7.9], r: 10.6, n: 2.3, colors: S26C,
-    islands: [{ x: 13.8, y: 33, w: 20.4, h: 57.2, r: 10.2, up: 1.3, mat: 'body' }],
-    lenses: [lens(13.8, 14.6, 7.3, 1.3), lens(13.8, 33, 7.3, 1.3), lens(13.8, 51.4, 7.3, 1.3), lens(31.4, 42.4, 4.3)],
-    dots: [dot(31.4, 17.5, 1.7, 'sensor'), dot(31.4, 27, 2.3)],
-  }),
-  p('s26-plus', 'Galaxy S26+', s26, { codes: ['SM-S947'], size: [75.8, 158.4, 7.3], r: 10.8, colors: S26C }),
+  p('s26-ultra', 'Galaxy S26 Ultra', s26u, { codes: ['SM-S948'], colors: S26C }),
+  p('s26-plus', 'Galaxy S26+', s26p, { codes: ['SM-S947'], colors: S26C }),
   p('s26', 'Galaxy S26', s26, { codes: ['SM-S942'], colors: S26C }),
+  p('s26-fe', 'Galaxy S26 FE', s26fe, { codes: ['SM-S741'], colors: S26FEC }),
   p('s25-ultra', 'Galaxy S25 Ultra', s25u, {
     codes: ['SM-S938'],
     colors: [

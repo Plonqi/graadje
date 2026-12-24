@@ -17,12 +17,13 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
-De app herkent je toestel vanzelf. Er zitten 41 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 42 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
 | Toestel | Buitenkant | Binnenwerk |
 |---|---|---|
+| Galaxy S26, S26+, S26 Ultra en S26 FE | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de draadloze oplader en met een deel van de luidsprekerkap |
 | Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
 | Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
 | Galaxy A57 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte A57, zonder de luidspreker |
@@ -92,6 +93,9 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/phones.js` | alle toestellen en de herkenning |
 | `src/phone3d.js` | bouwt een toestel in 3D |
 | `src/heat.js` | grenzen per onderdeel, sensoren lezen, schatten |
+| `src/inside-s26.js`, `-plus`, `-ultra`, `-fe` | het binnenwerk van de Galaxy S26-serie |
+| `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie |
+| `src/wall-s26.js` | de schermachtergrond van de S26-serie |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
 | `src/inside-a57.js` | het binnenwerk van de Galaxy A57 |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
