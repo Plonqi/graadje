@@ -6,7 +6,7 @@
 const hexes = (s) => s.split(' ').map((c) => (c.startsWith('rgba') ? c : `#${c}`));
 
 /** Tekenhulp: vormen met een verloop, met eventueel een lichte rand of een zachte schaduw. */
-function kit(g) {
+export function kit(g) {
   const stops = (q, s) => { const l = hexes(s); l.forEach((c, i) => q.addColorStop(i / (l.length - 1), c)); return q; };
   const d = {
     lin: (x0, y0, x1, y1, s) => stops(g.createLinearGradient(x0, y0, x1, y1), s),

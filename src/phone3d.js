@@ -17,6 +17,11 @@ import { s26fe } from './inside-s26-fe.js';
 import { pixel10 } from './inside-pixel10.js';
 import { pixel10pro } from './inside-pixel10-pro.js';
 import { pixel10proxl } from './inside-pixel10-proxl.js';
+import { pixel9proxl } from './inside-pixel9-proxl.js';
+import { pixel9pro } from './inside-pixel9-pro.js';
+import { pixel9 } from './inside-pixel9.js';
+import { pixel9a } from './inside-pixel9a.js';
+import { pixel8pro } from './inside-pixel8-pro.js';
 import { pixel10a } from './inside-pixel10a.js';
 import { pixel10fold } from './inside-pixel10-fold.js';
 import { assemble, place } from './inside-s26-kit.js';
@@ -53,11 +58,12 @@ import { s25UltraWall } from './wall-s25-ultra.js';
 import { s26Wall } from './wall-s26.js';
 import { samsungWall, darkClockSamsung } from './wall-samsung.js';
 import { pixel10Wall, darkClock } from './wall-pixel10.js';
+import { pixel9Wall, darkClock9 } from './wall-pixel9.js';
 import { iphoneWall, darkClockApple } from './wall-iphone.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8: pixel9proxl, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -403,10 +409,10 @@ function screenTexture(ph, color) {
     g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); samsungWall[ph.wall](g, W, H, ph.bezel, color.wall); g.restore();
     g.fillStyle = darkClockSamsung(ph.wall, color.wall) ? 'rgba(24,28,44,.82)' : 'rgba(255,255,255,.95)'; clockAt(g, w, 17 * 12, 29 * 12, 11.5 * 12);
   });
-  if (ph.wall === 'pixel10') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g, w) => {
-    g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); pixel10Wall(g, W, H, color.wall); g.restore();
+  if (ph.wall === 'pixel10' || ph.wall === 'pixel9') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g, w) => {
+    g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); (ph.wall === 'pixel9' ? pixel9Wall : pixel10Wall)(g, W, H, color.wall); g.restore();
     // Uren boven minuten, zoals de klok van Google
-    const now = new Date(), two = (n) => String(n).padStart(2, '0'); g.fillStyle = darkClock(color.wall) ? 'rgba(24,38,34,.82)' : 'rgba(255,255,255,.93)'; g.textAlign = 'center';
+    const now = new Date(), two = (n) => String(n).padStart(2, '0'); g.fillStyle = (ph.wall === 'pixel9' ? darkClock9 : darkClock)(color.wall) ? 'rgba(24,38,34,.82)' : 'rgba(255,255,255,.93)'; g.textAlign = 'center';
     g.font = `500 ${3.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 22 * 12);
     g.font = `300 ${25 * 12}px "Geist Variable", sans-serif`; g.fillText(two(now.getHours()), w / 2, 48 * 12); g.fillText(two(now.getMinutes()), w / 2, 69.5 * 12);
   });
@@ -523,7 +529,14 @@ function paneTexture(q) {
 
 function buildVisor({ body, panes }, { add, base, M, outside }) {
   let z = base;
-  if (body) {
+  if (body?.band) { // metalen band over de hele breedte, die aan de zijkanten in het frame overgaat; hol, zodat hij niet door het binnenwerk loopt
+    const W = body.x1 - body.x0, h = body.y1 - body.y0, up = body.up, y = (body.y0 + body.y1) / 2, r = 3, side = 0.06, low = -2.2;
+    const s = new THREE.Shape(), leg = W / 2 - 1.2; s.moveTo(-W / 2 - side, low); s.lineTo(-leg, low); s.lineTo(-leg, -0.05); s.lineTo(leg, -0.05); s.lineTo(leg, low); s.lineTo(W / 2 + side, low); s.lineTo(W / 2 + side, up - r); s.absarc(W / 2 + side - r, up - r, r, 0, Math.PI / 2, false); s.lineTo(-W / 2 - side + r, up); s.absarc(-W / 2 - side + r, up - r, r, Math.PI / 2, Math.PI, false); s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: h - 0.3, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelOffset: -0.15, bevelSegments: 2, curveSegments: 20 });
+    g.translate(0, 0, -(h - 0.3) / 2).rotateX(Math.PI / 2); add(g, M.frame, W / 2 + body.x0, y, base);
+    const top = new THREE.PlaneGeometry(W - r * 2, h - 0.4); add(top, M.bar, W / 2 + body.x0, y, base + up + 0.006);
+    z = base + up;
+  } else if (body) {
     const w = body.x1 - body.x0, h = body.y1 - body.y0, x = (body.x0 + body.x1) / 2, y = (body.y0 + body.y1) / 2, o = oval(w, h, body.rx, body.ry), up = body.up, s = 0.5;
     // Schaduw die de balk op het glas werpt
     const pad = 7, k = 8, map = canvasTexture((w + pad * 2) * k, (h + pad * 2) * k, (g) => { g.scale(k, k); g.shadowColor = 'rgba(4,8,24,.62)'; g.shadowBlur = 3.2 * k; g.shadowOffsetY = 1.5 * k; g.fillStyle = '#000'; g.beginPath(); g.roundRect(pad, pad, w, h, Math.min(body.rx, h / 2)); g.fill(); g.globalCompositeOperation = 'destination-out'; g.shadowColor = 'transparent'; g.beginPath(); g.roundRect(pad + 0.6, pad + 0.6, w - 1.2, h - 1.2, Math.min(body.rx, h / 2)); g.fill(); });
