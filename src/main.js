@@ -172,7 +172,7 @@ function showView(instant) {
   flipLabel();
 }
 const flipLabel = () => {
-  $('flip').setAttribute('aria-label', !stage || stage.facingBack() ? (stage?.unfolded ? 'Binnenscherm tonen' : 'Voorkant tonen') : 'Achterkant tonen');
+  $('flip').setAttribute('aria-label', stage?.phone?.fold?.tall && !stage.unfolded ? 'Andere kant tonen' : !stage || stage.facingBack() ? (stage?.unfolded ? 'Binnenscherm tonen' : 'Voorkant tonen') : 'Achterkant tonen');
   $('fold-label').textContent = stage?.unfolded ? 'Dichtklappen' : 'Openklappen';
 };
 
@@ -278,6 +278,8 @@ function showHow(s) {
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${phone.inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : phone.inside === 's25ultra'
     ? 'De Galaxy S25 Ultra is nagemeten op Samsungs productfoto’s. Het binnenwerk is nagetekend van foto’s uit Samsungs reparatiehandleiding en van iFixit. De draadloze oplader is weggelaten, en van de luidsprekerkap zie je alleen het rechterdeel. Waar de processor, de opslag en het modem onder de afschermkap zitten, komt uit het chipoverzicht van iFixit.'
+    : phone.inside?.startsWith('zf')
+    ? `De ${phone.name} is nagemeten op Samsungs productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader en de afdekplaten zijn weggelaten. Met de knop Openklappen zie je het binnenscherm. Kijk je opengeklapt binnenin, dan zie je beide helften, elk met een eigen batterij. Waar de chips precies onder de afschermkap zitten, is een inschatting.`
     : phone.inside?.startsWith('pixel10')
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit ${phone.inside === 'pixel10pro' ? 'de reparatiehandleidingen van iFixit en Google' : 'Googles eigen reparatiehandleiding'}. De draadloze oplader is weggelaten. ${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : phone.inside === 'pixel10proxl' ? 'De usb-poort zit onder de metalen plaat. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
     : phone.inside?.startsWith('iphone')

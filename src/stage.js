@@ -229,7 +229,8 @@ export class Stage {
     if (own) { const k = 1 - share; push(own.battery, s.battery, 9, k); push(own.port, s.port, 3.4, 1.1 * k); push(own.speaker, s.speaker, 5, k); push(own.subboard, s.port, 5, k); }
     push(lay.battery, s.battery, 9, share); push(lay.battery2, s.battery, 6, share);
     push(lay.soc, s.soc, 7.5, 1.7 * share); push(lay.memory, s.memory, 6, 1.2 * share); push(lay.modem, s.modem, 6, 1.1 * share);
-    push(lay.camera, s.camera, 6, share); push(lay.port, s.port, 3.4, 1.1 * share); push(lay.speaker, s.speaker, 5, share); push(lay.motor, s.speaker, 5, share);
+    push(lay.camera, s.camera, 6, share); push(lay.port, s.port, 3.4, 1.1 * share * (!own && this.phone.fold?.tall ? 1 - this.now.fold : 1)); // bij een Flip klapt de poort mee weg
+    push(lay.speaker, s.speaker, 5, share); push(lay.motor, s.speaker, 5, share);
     const rest = Math.max(0, (s.battery ?? 0.3) - 0.09);
     for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
       const x = ((i + 0.5) / GX) * W, y = (1 - (j + 0.5) / GY) * H; // rij 0 = onderkant
@@ -333,7 +334,7 @@ export class Stage {
     const parts = Math.cos(this.now.yaw) * this.side > 0;
     const open = this.unfolded, seen = (t) => (t.userData.part === 'display' ? (t.userData.inner ? open && !parts : open ? parts && this.view !== 'inside' : !parts) : parts);
     // Opengeklapt zitten de poort en de tweede batterij in de draaiende helft
-    const there = (t) => (t.userData.half ? open && parts : seen(t) && !(open && this.inHalf(t.userData.part)));
+    const there = (t) => (t.userData.half ? open && parts : seen(t) && !((open || this.phone.fold?.tall) && this.phone.fold?.holds.includes(t.userData.part)));
     const hits = ray.intersectObjects(this.phone.targets.filter(there), false);
     const hit = hits.find((q) => q.object.userData.part !== 'battery') ?? hits[0]; // de batterij ligt onderop
     this.onPick?.(hit ? hit.object.userData.part : null);

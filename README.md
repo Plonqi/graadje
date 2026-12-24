@@ -12,18 +12,19 @@ De temperaturen op deze beelden zijn voorbeelden.
 
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
-- **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo klap je open met de knop **Openklappen**.
+- **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
-De app herkent je toestel vanzelf. Er zitten 55 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 61 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
 | Toestel | Buitenkant | Binnenwerk |
 |---|---|---|
 | Galaxy S26, S26+, S26 Ultra en S26 FE | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de draadloze oplader en met een deel van de luidsprekerkap |
+| Galaxy Z Fold8 Ultra, Z Fold8, Z Flip8, Z Fold7, Z Flip7 en Z Flip7 FE | nagemeten op Samsungs productfoto's, dicht, open en met het binnenscherm | nagetekend van foto's uit Samsungs reparatiehandleidingen, beide helften met elk een eigen batterij, zonder de draadloze oplader en de afdekplaten |
 | Pixel 10, 10 Pro, 10 Pro XL, 10 Pro Fold en 10a | nagemeten op productfoto's | nagetekend van foto's uit Googles reparatiehandleidingen (de 10 Pro ook die van iFixit), zonder de draadloze oplader. De Fold is dichtgeklapt, met de helft waar de camera's zitten |
 | iPhone 14, 15 en 16 (ook Plus, Pro en Pro Max), 16e, 17, 17e, Air, 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max en Duo | nagemeten op Apples productfoto's | nagetekend van foto's uit Apples reparatiehandleidingen, zonder de draadloze oplader. De 14, 15, 17 en 18 Pro (ook Max) gaan van voren open, dus die zie je vanaf de schermkant. De Duo kan open en dicht: open zie je het binnenscherm, en binnenin beide helften met elk een eigen batterij |
 | Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
@@ -116,6 +117,10 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
 | `src/inside-pixel-kit.js` | tekengereedschap voor de Pixel 10-serie, boven op dat van de S26 |
 | `src/wall-pixel10.js` | de schermachtergronden van de Pixel 10-serie |
+| `src/phones-z.js` | de Galaxy Z-toestellen: maten, kleuren, camera's en scharnier |
+| `src/inside-z-fold8-ultra.js`, `-fold8`, `-fold7`, `-flip8`, `-flip7`, `-flip7-fe` | het binnenwerk van de Galaxy Z-toestellen, elk met twee helften |
+| `src/inside-z-kit.js` | tekengereedschap voor de Galaxy Z, boven op dat van de iPhones |
+| `src/wall-z.js` | de schermachtergronden van de Galaxy Z, voor het buiten- en binnenscherm |
 | `src/phones-apple.js` | de iPhones: maten, kleuren en camera's |
 | `src/apple3d.js` | de camera-eilanden en andere vormen van de iPhones |
 | `src/inside-iphone14.js` tot en met `src/inside-iphone18pro.js`, `-air`, `-duo`, `-duo2` | het binnenwerk van de iPhones (`-duo2` is de tweede helft van de Duo) |

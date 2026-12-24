@@ -7,7 +7,7 @@ const drie = [['plastic', [23.3, 73, 26.6, 78.4, 0.5], { z: 1.7, kleur: '#1b1c1f
 
 export const zflip8 = helft({
   T, size: [W, H], plaat: [0, 0, W, Y1], hoeken: [7, 7, 0.8, 0.8], dik: [2.4, 2.2, 2.4, 2],
-  places: { camera: [21, 12, 24, 16.5], soc: [38, 28, 12, 7], memory: [20.4, 27.6, 15, 13], modem: [64, 26, 12, 12], battery: [37, 56.9, 56, 29.2], port: [38, 60, 1, 1], speaker: [37.5, 8.2, 8, 9], subboard: [47, 37, 12, 7] },
+  places: { camera: [21, 12, 24, 16.5], soc: [38, 28, 12, 7], memory: [20.4, 27.6, 15, 13], modem: [64, 26, 12, 12], battery: [37, 56.9, 56, 29.2], port: [37.7, 9.2, 12, 8], speaker: [37.5, 8.2, 8, 9], subboard: [47, 37, 12, 7] },
   delen: [
     ['bodem', [1.6, 1.6, 73.8, 82, 5], { toon: 0.3 }],
     // moederbord
@@ -43,7 +43,7 @@ export const zflip8 = helft({
 const LUS = [[6, 23], [6, 15.4], [7.4, 12.6], [10.4, 10.4], [14, 10.4], [18, 12], [20.4, 14]];
 export const zflip8b = helft({
   T, slot: 1, size: [W, H], plaat: [0, H - Y1, W, H], hoeken: [0.8, 0.8, 7, 7], dik: [2.4, 2, 2.4, 2.2], ijk: { x: [[0, 0], [W, W]], y: [[0, H - Y1], [83.1, H]] },
-  places: { camera: [36, 40, 1, 1], soc: [36, 40, 1, 1], memory: [36, 40, 1, 1], modem: [36, 40, 1, 1], battery: [39.7, 39.8, 62.4, 51], port: [37.7, 75, 12, 9], speaker: [14, 72, 18, 11], subboard: [52, 72, 26, 11] },
+  places: { camera: [36, 40, 1, 1], soc: [36, 40, 1, 1], memory: [36, 40, 1, 1], modem: [36, 40, 1, 1], battery: [39.7, 39.8, 62.4, 51], port: [37.7, 76.5, 12, 8], speaker: [14, 72, 18, 11], subboard: [52, 72, 26, 11] },
   delen: [
     ['bodem', [1.6, 1, 73.8, 81.6, 5], { toon: 0.3 }],
     // scharnierkant

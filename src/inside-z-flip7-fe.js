@@ -6,7 +6,7 @@ const goud = (pts, w, z = 2.3) => lint(pts, w, '#c07a2c', { z, op: sporen(pts, [
 
 export const zflip7fe = helft({
   T, size: [W, H], plaat: [0, 0, W, Y1], hoeken: [6.4, 6.4, 0.8, 0.8], dik: [2.4, 2.2, 2.4, 2],
-  places: { camera: [20, 12, 24, 16], soc: [42.6, 30, 11, 15], memory: [16.4, 27, 7, 13], modem: [33, 34, 7, 10], battery: [34, 54.8, 52, 27.6], port: [36, 60, 1, 1], speaker: [37, 7.2, 8, 7.6], subboard: [58, 26.6, 14, 12] },
+  places: { camera: [20, 12, 24, 16], soc: [42.6, 30, 11, 15], memory: [16.4, 27, 7, 13], modem: [33, 34, 7, 10], battery: [34, 54.8, 52, 27.6], port: [36.2, 9.1, 11, 7], speaker: [37, 7.2, 8, 7.6], subboard: [58, 26.6, 14, 12] },
   delen: [
     ['bodem', [1.6, 1.6, 70.3, 81.2, 5], { toon: 0.3 }],
     // moederbord

@@ -121,7 +121,7 @@ test('alle toestellen zijn compleet en camera’s vallen binnen de behuizing', (
   assert.equal(phoneById('bestaat-niet').id, DEFAULT_ID);
   for (const ph of PHONES) {
     const [w, h, t] = ph.size;
-    assert.ok(w > 60 && w < 85 && h > (ph.fold ? 110 : 135) && h < 175 && t > 5 && t < 12, ph.id);
+    assert.ok(w > 60 && w < 85 && h > (ph.fold?.tall ? 80 : ph.fold ? 110 : 135) && h < 175 && t > 5 && t < (ph.fold?.tall ? 15.5 : 12), ph.id);
     assert.ok(ph.colors.length && ph.lenses.length, ph.id);
     for (const l of ph.lenses) assert.ok(l.x - l.r > 1 && l.x + l.r < w - 1 && l.y - l.r > 1, `${ph.id} lens`);
     for (const i of ph.islands) {

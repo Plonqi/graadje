@@ -22,6 +22,12 @@ import { iphone16e, iphone17e } from '../src/inside-iphone16e.js';
 import { iphoneair } from '../src/inside-iphone-air.js';
 import { iphoneduo } from '../src/inside-iphone-duo.js';
 import { iphoneduo2 } from '../src/inside-iphone-duo2.js';
+import { zfold8, zfold8b } from '../src/inside-z-fold8.js';
+import { zfold8ultra, zfold8ultrab } from '../src/inside-z-fold8-ultra.js';
+import { zfold7, zfold7b } from '../src/inside-z-fold7.js';
+import { zflip8, zflip8b } from '../src/inside-z-flip8.js';
+import { zflip7, zflip7b } from '../src/inside-z-flip7.js';
+import { zflip7fe, zflip7feb } from '../src/inside-z-flip7-fe.js';
 import { buildFold } from '../src/fold3d.js';
 import * as THREE from 'three';
 import { iphone17pro, iphone17promax } from '../src/inside-iphone17pro.js';
@@ -29,6 +35,7 @@ import { iphone18pro, iphone18promax } from '../src/inside-iphone18pro.js';
 
 const S26 = { s26, s26plus, s26ultra, s26fe }, PIXEL = { pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold }, MODELS = { s25ultra, ...S26, ...PIXEL };
 const IPHONE = { iphone14, iphone14plus, iphone14pro, iphone14promax, iphone15, iphone15plus, iphone15pro, iphone15promax, iphone16, iphone16plus, iphone16pro, iphone16promax, iphone16e, iphone17, iphone17e, iphoneair, iphone17pro, iphone17promax, iphone18pro, iphone18promax, iphoneduo };
+const GALAXYZ = { zfold8ultra, zfold8, zflip8, zfold7, zflip7, zflip7fe }, HALVES = { iphoneduo2, zfold8ultrab, zfold8b, zflip8b, zfold7b, zflip7b, zflip7feb };
 
 test('de hele S26-serie heeft een nagetekend binnenwerk', () => {
   assert.deepEqual(PHONES.filter((p) => p.name.startsWith('Galaxy S26')).map((p) => p.inside).sort(), Object.keys(S26).sort());
@@ -56,11 +63,11 @@ test('de Pro’s die van voren opengaan, zijn ook van voren getekend', () => {
   for (const [kind, m] of Object.entries(IPHONE)) assert.equal(!!m.front, front.includes(kind), kind);
 });
 
-for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE })) test(`binnenwerk ${kind} past in de telefoon`, () => {
+for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE, ...GALAXYZ })) test(`binnenwerk ${kind} past in de telefoon`, () => {
   const ph = PHONES.find((p) => p.inside === kind), [W, H] = ph.size, wall = 2;
   const fits = (x, y, what, w = wall) => assert.ok(x >= w && x <= W - w && y >= w && y <= H - w, `${what} op ${x.toFixed(1)}, ${y.toFixed(1)}`);
   // Bij een iPhone en de S25 Ultra zijn de eerste twee stukken de rand van het frame zelf; die sluit aan op de wand van 1,4 mm
-  model.pieces.forEach(([s, z0, z1], i) => { s.forEach(([x, y]) => fits(x, y, `onderdeel ${i}`, i < 2 && /^iphone|s25ultra/.test(kind) ? 1.5 : wall)); assert.ok(z0 === 'floor' || z1 > z0, `hoogte van onderdeel ${i}`); });
+  model.pieces.forEach(([s, z0, z1], i) => { s.forEach(([x, y]) => fits(x, y, `onderdeel ${i}`, i < 2 && /^iphone|^z|s25ultra/.test(kind) ? 1.4 : wall)); assert.ok(z0 === 'floor' || z1 > z0, `hoogte van onderdeel ${i}`); });
   model.chips.forEach(([x0, y0, x1, y1]) => { fits(x0, y0, 'chip'); fits(x1, y1, 'chip'); assert.ok(x1 > x0 && y1 > y0); });
   model.fields.forEach(([x0, y0, x1, y1]) => { fits(x0, y0, 'weerstandje'); fits(x1, y1, 'weerstandje'); assert.ok(x1 >= x0 && y1 >= y0); });
   model.screws.forEach(([x, y]) => fits(x, y, 'schroef'));
@@ -68,16 +75,22 @@ for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE })) test(`binn
   for (const [id, q] of Object.entries(place(model, ph.lenses))) if (id !== 'boards') { fits(q.x - q.w / 2, q.y - q.h / 2, id); fits(q.x + q.w / 2, q.y + q.h / 2, id); }
 });
 
-test('de tweede helft van de iPhone Duo past in de plaat met het buitenscherm', () => {
-  const ph = PHONES.find((p) => p.id === 'iphone-duo'), [W, H] = ph.size;
-  assert.equal(ph.fold.open.inside, 'iphoneduo2'); assert.ok(iphoneduo2.front && iphoneduo2.slot === 1);
-  assert.deepEqual(PHONES.filter((p) => p.fold?.open).map((p) => p.id), ['iphone-duo']); // alleen de Duo klapt open
-  const fits = (x, y, what) => assert.ok(x >= 1.6 && x <= W && y >= 1.4 && y <= H - 1.4 && Number.isFinite(x + y), `${what} op ${x}, ${y}`);
-  iphoneduo2.pieces.forEach(([s, z0, z1], i) => { s.forEach(([x, y]) => fits(x, y, `onderdeel ${i}`)); assert.ok(z0 === 'floor' || z1 > z0, `hoogte van onderdeel ${i}`); });
-  iphoneduo2.screws.forEach(([x, y]) => fits(x, y, 'schroef'));
-  iphoneduo2.fields.forEach(([x0, y0, x1, y1]) => { fits(x0, y0, 'weerstandje'); fits(x1, y1, 'weerstandje'); });
-  const q = place(iphoneduo2, [{ x: 0, y: 0, r: 1 }]);
-  for (const id of ['battery', 'port', 'speaker']) { fits(q[id].x - q[id].w / 2, q[id].y - q[id].h / 2, id); fits(q[id].x + q[id].w / 2, q[id].y + q[id].h / 2, id); }
+test('elke Galaxy Z klapt open en heeft een nagetekend binnenwerk in beide helften', () => {
+  const all = PHONES.filter((p) => p.name.startsWith('Galaxy Z'));
+  assert.deepEqual(all.map((p) => p.inside).sort(), Object.keys(GALAXYZ).sort());
+  for (const p of all) { assert.equal(p.fold.open.inside, `${p.inside}b`); assert.equal(!!p.fold.tall, p.name.includes('Flip')); assert.equal(!!HALVES[`${p.inside}b`].front, !p.fold.tall); }
+  assert.deepEqual(PHONES.filter((p) => p.fold?.open).map((p) => p.fold.open.inside).sort(), Object.keys(HALVES).sort());
+});
+
+for (const [kind, model] of Object.entries(HALVES)) test(`tweede helft ${kind} past in zijn plaat`, () => {
+  const ph = PHONES.find((p) => p.fold?.open?.inside === kind), [W, H] = ph.size, x0 = ph.fold.tall ? 0 : W - ph.fold.x1, y0 = ph.fold.tall ? H - ph.fold.y1 : 0;
+  assert.equal(model.slot, 1);
+  const fits = (x, y, what) => assert.ok(x >= (x0 || 1.4) && x <= W && y >= y0 + (ph.fold.tall ? 0 : 1.4) && y <= H - 1.4 && Number.isFinite(x + y), `${what} op ${x}, ${y}`);
+  model.pieces.forEach(([s, z0, z1], i) => { s.forEach(([x, y]) => fits(x, y, `onderdeel ${i}`)); assert.ok(z0 === 'floor' || z1 > z0, `hoogte van onderdeel ${i}`); });
+  model.screws.forEach(([x, y]) => fits(x, y, 'schroef'));
+  model.fields.forEach(([a, b, c, d]) => { fits(a, b, 'weerstandje'); fits(c, d, 'weerstandje'); });
+  const q = place(model, [{ x: 0, y: 0, r: 1 }]);
+  for (const id of ['battery', 'speaker', ...(ph.fold.open.holds ?? ['port'])]) { fits(q[id].x - q[id].w / 2, q[id].y - q[id].h / 2, id); fits(q[id].x + q[id].w / 2, q[id].y + q[id].h / 2, id); }
 });
 
 test('het binnenscherm buigt mee bij het openklappen en ligt open helemaal vlak', () => {
