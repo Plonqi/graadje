@@ -1,0 +1,60 @@
+/*
+ * De achtergrond waarmee de Galaxy S25 Ultra uit de doos komt: twee cirkels die samen een S vormen.
+ * De lijnen zijn nagemeten op Samsungs productfoto's, in mm van het toestel (77,6 x 162,8).
+ * Elk vlak heeft een vloeiend kleurverloop over een grof raster van gemeten kleuren (de kleurcodes staan achter elkaar).
+ * Per kleur: het vlak links en in de onderste cirkel, het vlak rechts en in de bovenste cirkel, de hoeken,
+ * en de donkere randen van de bovenste en de onderste cirkel.
+ */
+const TINTS = {
+  blue: ['a1b4bac3ccb7dee0b4e9e7b4dadcb2b1b9ab7b8aa18095b3a1afb1c4c9afd8d8afbdc1a986909a515f8b667bab8092ada5b0adbdc1a991999b5b6588364179596b9f6676a077849e818a95636b87474f7a323a6f55618f5761875961815b637b555c764c51713e4068545a7f555a7853587153586b5457695251664e486152546f54556c5557695758675a55625b525c5d4d56504d6054505e5a535c60555a64535467514f6b504a4e4751564a4f5e4d4c6750486e50447451417b533e4c414257443f63483c6e4b38784e358151338b54304b3b33593e2f67422c744729814c268e51249b5623', '49495a4345593f435a3d445d3f4764424d6e47547848495b46495e454a61454b65474f6a4b54704f597645485a4a4e624d52694e536d505771535a73555d734044564c5166575c735a60795a60795a6074595f6e383e514b50655d627a656a8361667c5e62715a5d6830374c464b5f5a5d7363677c6365755f606b5557622c354d45495c5f5d6d706a776b66725c5b684a4e5e313a54515163776b73927e7d7f71765d596843485d464a616c646f9a827eb795879d847e6f656f494b616b63718d7a7bad8f84bc9889a98c838574765f5a69978183ac8f87ba9889bc9889b0918599817d7b6d73', 'c4d9d9c4d8d8c4d8d8c2d7d7c1d6d6afbabcafbabbafbabbaeb9bbacb8ba9a9b9e9a9b9e9a9b9e9a9b9e989a9e857c81867d82867d82857d81847c81705e64715f65725f65715f65715f655c40475d41485e41485e41485d4149', '2f375d', '3a2e37'],
+  black: ['5f6b659b9774cab97fdcc682c5b47a8884643a47473344496a6f5ea49b72c8b77e9f966e575c4f1726331327323c4948757762a39b75696b592b363a0313260b1b251f2d313c4541565a5139413f1f29300a1626111c211d2526282d2e33373a31363b2a30361d242d1c2224272a2c302f3534333b34343b3333382e2f3126282b2e2e3335333b38353d39353a3a35353b362f2d2c31322f353632363935343d363140372d44392a312e3634303337312f3c332a4136274639244c3c21332f383630313a32293f342345361e4c3a1a533d1735303a39312f3d322443341c4a3715513b10593f0c', '393126332f272f2e282c2e2a2b312e2c36332e3b39362f28332f2a30302c2f312f2f3433303838333c3c312b2832302e323332323535333839343a3c373c3e2a2627312f31373739383b3d373c3e383b3f393a3f211e252e2d31393b3d3d41443a3f423a3b4138363f15162429283037383c3d40433d3e433a3941312f3c0b10252626323f3c3f4e494747434537353f2426380b132b2d2d39594e4a79665560544c39373f1b21362025394d4649856e5aa88763856f5850484823283a4d474e7765599f8162ae8c64967a5d6a5b513d3b438370659e8267af8d67af8c64a08260836d585e544f', '828c6f818b6f818b6e7f896e7c876c767b65767b65767b657479647277636b6b5c6b6b5c6b6b5c6a6a5b68695b605a52615b53615b53605b525f5a52554a49564b4a574c4a574c4a564b494b3b404c3c414d3d414e3d414d3d41', '202424', '292425'],
+  gray: ['989870ccc396f5e7b4fff8c1fcefb8d0ca99949570727653a29e77d3c89cf3e5b3d9cfa09b96755f5e4d565c3f797b59aaa57ed2c79da7a07e6662523936354d503a5d5f4775735a8c856c70695a4d4743312a2f514f405953475e564b635b4f5c544c4f46423d31325650455d53495e52485d52485c504758493f4f3c32554d455a50465e534863554a665343654c3764452b4d4943544b415b4f3f66533b6e5132734f29774d204343404d4638584931664d28734f207f51198b5312373c3a46402f564424674819794d108b52089d58012b34353f3925543e1769440a7f4c00965400ae5c00', '8d5c1c7c541f6b4d225c48274f452f4344393743447e56227453286a502d5f4d33554b394b493e4147436d50276c523168543963543f5c5243544e434b49405c482b635138685945685d4f635a4f5b5246554b3d4a3e2d594d3d665b4e6a625a675d536254455d4d3b3a35304f483e61574c6a5f556e5f516d5948644d3b312f334d46406b5d4c816c53816851745b476349393732375c4f468c7354ae8d5e9e7d567d5f4562463655453c846a4dba9661dab171c09a6593704c6d4e38886846af8957d1a96adeb777cba66da98556856241c39252d5a763e0b571deb777d2ac71bd9762a27c4e', 'b7b897b8b997b9b998b8b997b7b896ada786afa886b0a987afa886ada785a49775a59775a69876a59875a497759b86659c87659d88659c87659c87649376549377549478549377549377548a66448b67448b67448b67448a6744', '321f05', '462c00'],
+  white: ['909580bfb793e3d2a1f0dca7e1cfa1b5ac8f7b7e75616c6393927bc5b992e2d0a0c4b7928886744f57553d4b4a676d629e9a7fc8bb9598937b5c5f57323c3d2e3a3a464e4a666a5e84816f68695d474d462c353231373640423f4f4f4b5e5d595959534a4b443739323c3c3a4a48465652535d585d595657514c48474036484442534e4f5c565b60595f5f55585d4d4a59443a524b4a5a50506154536754516a504c6a4c446b473a5b515062514e69504a704e44754c3f79493b7c47356456536b524a724e42794b3a8048358747318e452e6b59557352477b4c3b8348318c452b9544279f4325', '656a555b634c535e434e5a3d4b59394b5a364b5b345b5f4e595e4c565e49535c45515b42505a3e4e583a4f534656594c5a5e4f5a5f4e585e4c545a464f554042453e52544b5f605664645a60615658594d4f51443337364b4b47615f596c686365615d5956524e4c49292e324242435b5755696361655e605b55594b494e272d37444348635a5b7669677064665d565d4645503135435550577e6c6b9a7f7787726f63595f4543514a4753726265a08278bd9884a5867a776566504956726168937874b28f7fc09b85af8e7e8d746f695960a0807eb28e82be9885bf9a84b59280a18277876d6c', 'acb295acb396acb396acb396abb2959c9c879d9d879d9d889c9c879b9b878d86788d86788e87798d86788c85787d70697e706a7f716a7e706a7d706a6f5a5b6f5a5b705b5c705b5c6f5a5b60444d61454d61454d61454d60454d', '2b3121', '422f2e'],
+  pink: ['aa9f72d0bf7dedd785f8e088ead482c4b27392866183785ba99968d1bc76ead27ed0bb749d8c606e614c655846847554ae9c65d0ba73a9966278674c56463b5544366756417e6c4d958158806d4e67533f503d31523c2d5c4331674d3b755d49725c4766503a573f2d573c2d6345376f4f45765a4f74584a6c4e3b61402c5f41346c4c4177574d7b5c507954487349396c3d2969483c714d427850447c4e407c4739793f2f763623714d43764a3f7a46387c3f307e39297f33227f2c1a7850467a463a7c3d2e7e3423812c1b84261387200d7e52487e43367f352581291884200d8919058e1300', '6a593b65583460582e5e592a5f5d27626226666726645136665636665935675d34675f3268612f68622c5d48306653386d5c3d70613f70623d6e60386a5c31543e29664f38755f467c674c7a6648725e3f6a56374c3624624936795e4a866a567f644f7459456a513d4732255d433475564783635480605477584d6a4f454b373063483d7b594b8b6556876357795a52694e4a58423f74564e916758a5745e996b5a7f5c53694d4c6d4e4d896056ab765fc18866b07a608e6256714f4e8a5f5aa26f5eb98164c58c68b881649e6c5b825853ac7366ba8067c38a69c48c69bd8666ac7760986458', 'c2c185c3c386c4c586c4c586c4c586b3a777b4a978b5aa78b5aa78b4a977a48d6aa68e6aa68f6aa68e6aa68e6996735c97745c98745c98745c97735b88594f895a4f8a5a4f89594e89584d7a40417b40417b3f417b3e407b3d3f', '4e3924', '51251c'],
+};
+const W = 77.6, H = 162.8, UP = [38.7, 50.9, 22.5], LOW = [38.95, 105.8, 28.4], RU = 49.6, RL = 55;
+const spline = (t) => [(1 - t) ** 3, 3 * t ** 3 - 6 * t ** 2 + 4, -3 * t ** 3 + 3 * t ** 2 + 3 * t + 1, t ** 3].map((v) => v / 6);
+
+/** Een raster van nx bij ny vakken, vloeiend uitgerekend op één beeldpunt per mm. */
+function mesh(codes, nx, ny) {
+  const w = Math.ceil(W), h = Math.ceil(H), e = document.createElement('canvas'), g = e.getContext('2d'), d = g.createImageData(w, h);
+  e.width = w; e.height = h;
+  const c = Array.from({ length: codes.length / 2 }, (_, i) => parseInt(codes.substr(i * 2, 2), 16)), axis = (n, len, count) => Array.from({ length: count }, (_, i) => { const u = Math.min(n - 1e-6, ((i + 0.5) / len) * n), k = Math.floor(u); return [k, spline(u - k)]; });
+  const us = axis(nx, W, w), vs = axis(ny, H, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let q = 0; q < 4; q++) {
+    let sum = 255;
+    if (q < 3) { sum = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) sum += vs[y][1][j] * us[x][1][i] * c[((vs[y][0] + j) * (nx + 3) + us[x][0] + i) * 3 + q]; }
+    d.data[(y * w + x) * 4 + q] = sum;
+  }
+  g.putImageData(d, 0, 0); return e;
+}
+
+export function s25UltraWall(g, width, height, tint) {
+  const [left, right, corner, edgeUp, edgeLow] = TINTS[tint] ?? TINTS.blue, at = ([x, y, r], deg) => [x + r * Math.cos(deg), y + r * Math.sin(deg)];
+  const disc = ([x, y, r]) => { const p = new Path2D(); p.arc(x, y, r, 0, 7); return p; };
+  const fill = (img, path) => { g.save(); if (path) g.clip(path); g.drawImage(img, 0, 0, Math.ceil(W), Math.ceil(H)); g.restore(); };
+  g.save(); g.scale(width / W, height / H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const L = mesh(left, 4, 8), R = mesh(right, 4, 8);
+  fill(mesh(corner, 2, 3)); fill(L, disc([UP[0], UP[1], RU]));
+
+  // Het rechtervlak: van de lijn rechts, onder de onderste cirkel door, tot de lijn links; de S-lijn is de grens
+  const joint = 'C17.6 60.8 21.6 68.6 30 73.4 C37 77 45 76.6 53 81.4 C62 86.6 67.35 95.6 67.35 105.8', side = new Path2D(), a0 = Math.atan2(54.3 - LOW[1], 58 - LOW[0]), a1 = Math.atan2(99.3 - UP[1], 27.5 - UP[0]);
+  side.moveTo(...at(LOW, 0)); side.lineTo(LOW[0], LOW[1]); side.arc(UP[0], UP[1], RU, a1, Math.PI * 0.8); side.lineTo(-9, 170); side.lineTo(90, 170); side.lineTo(90, 70); side.arc(LOW[0], LOW[1], RL, 0, a0, true); side.lineTo(UP[0], UP[1]); side.lineTo(16.2, 50.9);
+  side.addPath(new Path2D(`M16.2 50.9 ${joint} L38.95 105.8 L58 54.3 Z`));
+  g.save(); g.clip(disc([LOW[0], LOW[1], RL])); fill(R, side); g.restore();
+  fill(R, disc(UP)); fill(L, disc(LOW));
+
+  // Donkere rand boven in de bovenste cirkel en onder in de onderste
+  const shade = (c, deg, shift, wide, col, power) => {
+    const x = c[0] - shift * Math.cos(deg), y = c[1] - shift * Math.sin(deg), r1 = c[2] + shift, q = g.createRadialGradient(x, y, r1 - wide, x, y, r1);
+    for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, `#${col}${Math.round(255 * (i / 8) ** power).toString(16).padStart(2, '0')}`);
+    g.fillStyle = q; g.fill(disc(c));
+  };
+  shade(UP, -Math.PI / 2, 14, 14, edgeUp, 1.5); shade(LOW, (70 / 180) * Math.PI, 7, 10, edgeLow, 1);
+
+  // Dunne lichte lijntjes op de randen
+  g.lineWidth = 0.12; g.strokeStyle = 'rgba(255,255,255,.3)'; g.stroke(new Path2D(`M16.2 50.9 ${joint}`));
+  const line = ([x, y], r, from, to, a) => { g.strokeStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); };
+  for (let i = 0; i < 6; i++) { line(UP, UP[2], Math.PI, Math.PI * (2 - i * 0.07), 0.045); line(LOW, LOW[2], 0, Math.PI * (1 - i * 0.07), 0.042); } for (let i = 0; i < 6; i++) { line(LOW, RL, a0 + i * 0.04, 0.1, 0.022); line(UP, RU, a1 + i * 0.05, Math.PI * 0.8, 0.022); } // loopt langzaam uit line(UP, RU, Math.PI, Math.PI * 2, 0.08); line(LOW, RL, 0, Math.PI, 0.08);
+  g.restore();
+}

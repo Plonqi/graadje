@@ -293,10 +293,14 @@ export const PHONES = [
   p('s26', 'Galaxy S26', s26, { codes: ['SM-S942'], colors: S26C }),
   p('s26-fe', 'Galaxy S26 FE', s26fe, { codes: ['SM-S741'], colors: S26FEC }),
   p('s25-ultra', 'Galaxy S25 Ultra', s25u, {
-    codes: ['SM-S938'],
+    codes: ['SM-S938'], inside: 's25ultra', lean: { soc: [6, 26], memory: [22, -2], modem: [-18, -26] }, wall: 's25u', soft: true, hole: { kind: 'punch', r: 1.85, y: 5.7 },
+    lenses: [...['wide25u', 'main25u', 'peri25u'].map((eye, i) => ({ ...lens(14.2, [14.2, 32.45, 50.7][i], 8.17, 0, 'float'), eye })), { ...lens(31, 32.44, 4.78, 1.1, 'black'), eye: 'tele25u' }, { ...lens(31, 14.2, 4.78, 1.1, 'black'), eye: 'laser' }], dots: [dot(31, 23.3, 1.72)],
+    ports: { bottom: [['simL', 15.2, 29.7], ['hole', 32.2], ['usb', 38.8], ['slot', 51.6, 62.2], ['pen', 69.4, 75.4]], top: [22.9, 25.7] },
     colors: [
-      c('Titanium Silverblue', '#8f97ad', '#c3cad8', { top: '#d6dcec' }), c('Titanium Black', '#2d2e31', '#47484b'),
-      c('Titanium Gray', '#a19e99', '#b3afa8'), c('Titanium Whitesilver', '#dfe1e2', '#d3d5d6'),
+      c('Titanium Silverblue', '#a7acbb', '#cdcdcf', { glow: 'dadee9 c1c6d3 a2a7b6 838a9c', mark: '#8b91a2', wall: 'blue' }), c('Titanium Black', '#2f3034', '#cac5c1', { glow: '68696d 47484c 313236 1f2024', mark: '#1c1d20', wall: 'black' }),
+      c('Titanium Gray', '#b5b0ac', '#cac5c1', { glow: 'efeae6 d3cecb afaaa6 8e8985', mark: '#86827e', wall: 'gray' }), c('Titanium Whitesilver', '#d3d3d5', '#cdcdcf', { glow: 'f9f9fb e4e4e6 cfcfd1 bdbdbf', mark: '#b6b6b8', wall: 'white' }),
+      c('Titanium Jadegreen', '#afb7a8', '#cac5c1', { glow: 'e3ebde ccd1c5 aab2a3 8d9387', mark: '#858d80', wall: 'white' }), c('Titanium Jetblack', '#303137', '#5c5f66', { glow: '686b72 484b52 323338 1f2025', mark: '#1c1d21', wall: 'black' }),
+      c('Titanium Pinkgold', '#ebdacf', '#cac5c1', { glow: 'fdf3e8 f3e4d9 ead9cd e3d1c5', mark: '#cbb6a8', wall: 'pink' }),
     ],
   }),
   p('s25-plus', 'Galaxy S25+', s25p, { codes: ['SM-S936'], colors: S25C }),

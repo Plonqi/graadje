@@ -73,7 +73,7 @@ for (const id of ['picker', 'settings']) glass($(id), { bezel: 34, bend: 64, blu
 
 // Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
 const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
-let built = false;
+let built = false, lean = LEAN;
 
 function placeDrops() {
   if (!built || !stage?.phone) return;
@@ -84,7 +84,7 @@ function placeDrops() {
     const D = drops[p.id], show = on && (p.id === 'display' ? back || front : back);
     D.b.classList.toggle('off', !show); D.b.tabIndex = show ? 0 : -1;
     if (!show) { D.g.classList.add('off'); continue; }
-    const at = stage.where(p.id), [lx, ly] = LEAN[p.id] || [0, 0], edge = p.id === 'display' && back;
+    const at = stage.where(p.id), [lx, ly] = lean[p.id] || [0, 0], edge = p.id === 'display' && back;
     const w = D.b.offsetWidth, h = D.b.offsetHeight;
     list.push({ D, at, w, h, x: at.x + lx * k + (edge ? w * 0.34 : 0), y: at.y + ly * k, firm: p.id === selected ? 6 : 1 });
   }
@@ -140,7 +140,7 @@ let laid = '', laying = 0;
 
 /* ---------- Tonen ---------- */
 function showPhone() {
-  const { phone, name } = current();
+  const { phone, name } = current(); lean = { ...LEAN, ...phone.lean };
   $('model-name').textContent = name;
   const k = Math.min(prefs.color[phone.id] || 0, phone.colors.length - 1), color = phone.colors[k];
   if (stage) stage.setPhone(phone, color); else $('photo').src = `thumbs/${phone.id}.webp`;
@@ -265,6 +265,8 @@ function showHow(s) {
     ? 'De Galaxy A57 is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s van een opengemaakte A57. Daar was de luidspreker al uit gehaald: het label wijst naar de opening waar hij zit. Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.'
     : phone.inside?.startsWith('s26')
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${phone.inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
+    : phone.inside === 's25ultra'
+    ? 'De Galaxy S25 Ultra is nagemeten op Samsungs productfoto’s. Het binnenwerk is nagetekend van foto’s uit Samsungs reparatiehandleiding en van iFixit. De draadloze oplader is weggelaten, en van de luidsprekerkap zie je alleen het rechterdeel. Waar de processor, de opslag en het modem onder de afschermkap zitten, komt uit het chipoverzicht van iFixit.'
     : phone.inside?.startsWith('pixel10')
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit ${phone.inside === 'pixel10pro' ? 'de reparatiehandleidingen van iFixit en Google' : 'Googles eigen reparatiehandleiding'}. De draadloze oplader is weggelaten. ${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : phone.inside === 'pixel10proxl' ? 'De usb-poort zit onder de metalen plaat. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
     : phone.inside?.startsWith('iphone')

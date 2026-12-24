@@ -29,7 +29,8 @@ De app herkent je toestel vanzelf. Er zitten 55 modellen in van Samsung, Google,
 | Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
 | Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
 | Galaxy A57 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte A57, zonder de luidspreker |
-| Galaxy S25 Ultra, S24, S24 Ultra | nagemeten op productfoto's | bij benadering |
+| Galaxy S25 Ultra | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleiding en van iFixit |
+| Galaxy S24, S24 Ultra | nagemeten op productfoto's | bij benadering |
 | Alle andere | officiële maten, details bij benadering | bij benadering |
 
 ## Wat is gemeten en wat is geschat?
@@ -104,7 +105,9 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/phone3d.js` | bouwt een toestel in 3D |
 | `src/heat.js` | grenzen per onderdeel, sensoren lezen, schatten |
 | `src/inside-s26.js`, `-plus`, `-ultra`, `-fe` | het binnenwerk van de Galaxy S26-serie |
-| `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie |
+| `src/inside-s25-ultra.js` | het binnenwerk van de Galaxy S25 Ultra |
+| `src/wall-s25-ultra.js` | de schermachtergrond van de Galaxy S25 Ultra |
+| `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie en de S25 Ultra |
 | `src/wall-s26.js` | de schermachtergrond van de S26-serie |
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
 | `src/inside-pixel-kit.js` | tekengereedschap voor de Pixel 10-serie, boven op dat van de S26 |
