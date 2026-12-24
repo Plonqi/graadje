@@ -93,12 +93,11 @@ export class Stage {
     const { W, H } = this.phone.size;
     this.shared.uSize.value.set(W, H);
     if (!keepPose) Object.assign(this.now, HOME), Object.assign(this.to, HOME);
-    this.fade = []; const seen = new Set();
-    this.phone.exterior.traverse((o) => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); this.fade.push(o); } });
-    // Materialen die ook in het frame zitten krijgen een eigen kopie om te vervagen
-    const used = new Set(); this.phone.shell.traverse((o) => o.isMesh && used.add(o.material));
+    // Wat eraf gaat is meestal de achterkant; bij de iPhone Pro's is het de voorkant. Materialen die ook in het
+    // frame zitten krijgen een eigen kopie om te vervagen
+    const { lid, side } = this.phone, used = new Set(); this.phone.shell.traverse((o) => o.isMesh && used.add(o.material));
     const swap = new Map();
-    this.phone.exterior.traverse((o) => {
+    lid.traverse((o) => {
       if (!o.isMesh || !used.has(o.material)) return;
       if (!swap.has(o.material)) {
         const src = o.material, m = src.clone();
@@ -107,24 +106,34 @@ export class Stage {
       }
       o.material = swap.get(o.material);
     });
-    this.fadeMats = new Set(); this.phone.exterior.traverse((o) => o.isMesh && this.fadeMats.add(o.material));
+    this.fadeMats = new Map();
+    const still = (m) => ({ base: 1, clear: !!m.userData.seeThrough, write: !m.polygonOffset });
+    if (side > 0) lid.traverse((o) => o.isMesh && this.fadeMats.set(o.material, still(o.material)));
+    else {
+      lid.traverse((o) => o.isMesh && !this.fadeMats.has(o.material) && this.fadeMats.set(o.material, { base: o.material.opacity, clear: o.material.transparent, write: o.material.depthWrite }));
+      this.phone.exterior.traverse((o) => { if (!o.isMesh) return; const m = o.material, q = still(m); m.opacity = 1; m.transparent = q.clear; m.depthWrite = q.write; });
+    }
+    if (this.view === 'inside' && !this.facingParts()) this.face('parts');
     this.resize(); this.paintHeat(); this.mark();
   }
 
   /** 'outside' | 'inside' | 'heat' */
   setView(view, instant = false) {
-    this.view = view;
+    const from = this.side; this.view = view;
     this.to.open = view === 'inside' ? 1 : 0;
     this.to.heat = view === 'heat' ? 1 : 0;
-    if (view === 'inside' && !this.facingBack()) this.face('back');
+    if ((view === 'inside' || from < 0) && !this.facingParts()) this.face('parts');
     if (instant || this.calm) Object.assign(this.now, { open: this.to.open, heat: this.to.heat });
     this.kick();
   }
 
+  /** Kant waar je de onderdelen ziet: 1 = achterkant, -1 = voorkant (iPhone Pro's, als ze open zijn). */
+  get side() { return this.view === 'inside' ? this.phone?.side ?? 1 : 1; }
   facingBack() { return Math.cos(this.to.yaw) > 0; }
+  facingParts() { return Math.cos(this.to.yaw) * this.side > 0; }
   face(side) {
     const turn = Math.round(this.to.yaw / (Math.PI * 2)) * Math.PI * 2;
-    this.to.yaw = turn + (side === 'front' ? Math.PI + 0.34 : HOME.yaw);
+    this.to.yaw = turn + (side === 'front' ? Math.PI + 0.34 : side === 'parts' && this.side < 0 ? Math.PI + HOME.yaw : HOME.yaw);
     this.to.pitch = HOME.pitch;
     if (this.calm) Object.assign(this.now, { yaw: this.to.yaw, pitch: this.to.pitch });
     this.kick();
@@ -173,7 +182,7 @@ export class Stage {
     const o = outline(a.w + 3.4, a.h + 3.4, 2.6, 2, 8);
     const g = sweep(o, [[[0, 0], [0.75, 0]]]);
     this.marker = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, depthTest: false, toneMapped: false }));
-    this.marker.position.set(a.x, a.y, a.z + 1.2); this.marker.renderOrder = 10;
+    this.marker.position.set(a.x, a.y, 0); this.marker.userData.z = a.z + 1.2; this.marker.renderOrder = 10;
     this.phone.root.add(this.marker);
   }
 
@@ -203,8 +212,9 @@ export class Stage {
     const r = this.canvas.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
-    const back = Math.cos(this.now.yaw) > 0;
-    const hit = ray.intersectObjects(this.phone.targets.filter((t) => (t.userData.part === 'display') !== back), false)[0];
+    const parts = Math.cos(this.now.yaw) * this.side > 0;
+    const hits = ray.intersectObjects(this.phone.targets.filter((t) => (t.userData.part === 'display') !== parts), false);
+    const hit = hits.find((q) => q.object.userData.part !== 'battery') ?? hits[0]; // de batterij ligt onderop
     this.onPick?.(hit ? hit.object.userData.part : null);
   }
 
@@ -276,18 +286,18 @@ export class Stage {
     const { yaw, pitch, open, heat } = this.now;
     this.pivot.rotation.set(pitch, yaw, 0);
     // Het achterglas komt los, tilt op en verdwijnt
-    p.exterior.position.z = open * open * 46;
+    p.lid.position.z = open * open * 46 * p.side;
     const alpha = clamp(1 - open * 1.25);
-    p.exterior.visible = alpha > 0.01;
-    for (const m of this.fadeMats) {
-      const clear = alpha < 0.995 || !!m.userData.seeThrough;
+    p.lid.visible = alpha > 0.01;
+    for (const [m, q] of this.fadeMats) {
+      const clear = alpha < 0.995 || q.clear;
       if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
-      m.opacity = alpha; m.depthWrite = !m.polygonOffset && (!clear || alpha > 0.5);
+      m.opacity = alpha * q.base; m.depthWrite = q.write && (!clear || alpha > 0.5);
     }
     p.internals.visible = open > 0.002;
     this.shared.uInside.value = clamp(open * 1.6 - 0.6);
     this.shared.uOutside.value = Math.max(heat, 0);
-    if (this.marker) { this.marker.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) > 0.15; }
+    if (this.marker) { this.marker.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) * this.side > 0.15; this.marker.position.z = this.marker.userData.z * this.side; }
     if (this.shades) this.castShade();
     this.scene.updateMatrixWorld(true);
     this.shared.uToPhone.value.copy(p.root.matrixWorld).invert();
@@ -297,14 +307,15 @@ export class Stage {
   /** Schermpositie van een onderdeel, voor de druppels. */
   where(id) {
     const a = this.phone?.anchors[id]; if (!a) return null;
-    const v = new THREE.Vector3(a.x, a.y, a.z), { W, H, T } = this.phone.size;
+    const v = new THREE.Vector3(a.x, a.y, a.z * this.side), { W, H, T } = this.phone.size;
     // Het scherm zit aan de andere kant: van achteren wijst de druppel naar de rand
-    if (id === 'display') v.set(Math.cos(this.now.yaw) > 0 ? W / 2 : 0, Math.cos(this.now.yaw) > 0 ? -H * 0.06 : 0, -T / 2);
+    if (id === 'display') { const edge = this.partness > 0; v.set(edge ? (W / 2) * this.side : 0, edge ? -H * 0.06 : 0, -T / 2); }
     v.applyMatrix4(this.phone.root.matrixWorld).project(this.camera);
     const box = this.canvas.parentElement;
     return { x: (v.x * 0.5 + 0.5) * box.clientWidth, y: (0.5 - v.y * 0.5) * box.clientHeight };
   }
-  get backness() { return Math.cos(this.now.yaw); }
+  /** Hoe recht je op de kant met de onderdelen kijkt: 1 = recht erop, -1 = de andere kant. */
+  get partness() { return Math.cos(this.now.yaw) * this.side; }
 
   /** Foto voor de modelkiezer. */
   snapshot(type = 'image/webp', q = 0.9) { this.draw(); return this.canvas.toDataURL(type, q); }

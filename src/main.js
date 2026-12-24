@@ -78,7 +78,7 @@ let built = false;
 function placeDrops() {
   if (!built || !stage?.phone) return;
   const W = box.clientWidth, H = box.clientHeight, m = stage.margin;
-  const back = stage.backness > 0.12, front = stage.backness < -0.12, on = prefs.view !== 'outside';
+  const back = stage.partness > 0.12, front = stage.partness < -0.12 && stage.side > 0, on = prefs.view !== 'outside';
   const k = stage.scale() / 520, list = [];
   for (const p of PARTS) {
     const D = drops[p.id], show = on && (p.id === 'display' ? back || front : back);
@@ -202,7 +202,7 @@ function pick(id) {
   selected = id;
   if (stage) {
     if (id && prefs.view === 'outside') { prefs.view = 'inside'; save(); showView(); }
-    if (id && id !== 'display' && !stage.facingBack()) stage.face('back');
+    if (id && id !== 'display' && !stage.facingParts()) stage.face('parts');
     stage.select(id); flipLabel();
   }
   show(); placeDrops(); stage?.wake(60);
@@ -267,6 +267,8 @@ function showHow(s) {
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${phone.inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : phone.inside?.startsWith('pixel10')
     ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit ${phone.inside === 'pixel10pro' ? 'de reparatiehandleidingen van iFixit en Google' : 'Googles eigen reparatiehandleiding'}. De draadloze oplader is weggelaten. ${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : phone.inside === 'pixel10proxl' ? 'De usb-poort zit onder de metalen plaat. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
+    : phone.inside?.startsWith('iphone')
+    ? `De ${phone.name} is nagemeten op Apples eigen productfoto’s, en het binnenwerk is nagetekend van foto’s uit Apples reparatiehandleiding. ${phone.front ? 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. ' : ''}${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
     : phone.inside
     ? `De buitenkant van de ${phone.name} is nagemeten op productfoto’s. Het binnenwerk is nagetekend van foto’s van een opengemaakte S25+${phone.inside === 's25' ? ' en op maat gemaakt voor de S25' : ''}. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
     : 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.' }));
@@ -314,8 +316,10 @@ $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view
 $('ranges').onclick = (e) => { const r = e.target.dataset?.range; if (r) { prefs.range = +r; save(); showHistory(); } };
 $('flip').onclick = () => {
   if (!stage) return;
-  if (stage.facingBack() && prefs.view === 'inside') { prefs.view = 'heat'; save(); showView(); } // binnenin heeft geen voorkant
-  stage.flip(); flipLabel();
+  const was = stage.facingBack();
+  if (stage.facingParts() && prefs.view === 'inside') { prefs.view = 'heat'; save(); showView(); } // binnenin heeft maar één kant
+  if (stage.facingBack() === was) stage.flip(); // een Pro draait daarbij vanzelf al om
+  flipLabel();
 };
 
 /* Paneel met alle gegevens */

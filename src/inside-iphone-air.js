@@ -9,7 +9,7 @@ const oog = (x, y, r = 1.45, z = 1.6) => ['staal', [x - r, y - r, x + r, y + r, 
 
 export const iphoneair = apple({
   size: [74.7, 156.2], hoek: 13.5, ledge: { l: 4.2, r: 4.2, t: 3, b: 3, straal: 11, z: 2.3 }, tint: (t) => t,
-  places: { camera: [16, 15.4, 20, 21], soc: [42.4, 36, 30.4, 14], memory: [20.4, 39.4, 14, 9.6], modem: [21.4, 46.9, 9, 5.2], battery: [38, 95, 63, 98], port: [37.9, 151, 18, 7], speaker: [59.4, 16, 20, 21], subboard: [37.6, 146.8, 64, 9] },
+  places: { camera: [16, 15.4, 20, 21], soc: [42.4, 36, 30.4, 14], memory: [20.4, 39.4, 14, 9.6], modem: [21.4, 46.9, 9, 5.2], battery: [38, 95, 63, 98], port: [37.9, 150.6, 18, 7], speaker: [59.4, 16, 20, 21], subboard: [37.6, 146.8, 64, 9] },
   zij: [['l', 48, 56, 'veer'], ['l', 58, 64, 'strip'], ['l', 70, 77, 'veer'], ['l', 80, 88, 'strip'], ['l', 94, 108, 'veer'], ['l', 113, 123, 'veer'], ['r', 31, 38, 'knop'], ['r', 42, 54, 'veer'], ['r', 56, 68, 'strip'], ['r', 76, 86, 'veer'], ['r', 88, 94, 'strip'], ['r', 100, 112, 'strip'], ['r', 118, 129, 'veer']],
   kant: 3.7,
   delen: [

@@ -10,14 +10,14 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 
 De temperaturen op deze beelden zijn voorbeelden.
 
-- **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
+- **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
-De app herkent je toestel vanzelf. Er zitten 44 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 55 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
@@ -25,6 +25,7 @@ De app herkent je toestel vanzelf. Er zitten 44 modellen in van Samsung, Google,
 |---|---|---|
 | Galaxy S26, S26+, S26 Ultra en S26 FE | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de draadloze oplader en met een deel van de luidsprekerkap |
 | Pixel 10, 10 Pro, 10 Pro XL, 10 Pro Fold en 10a | nagemeten op productfoto's | nagetekend van foto's uit Googles reparatiehandleidingen (de 10 Pro ook die van iFixit), zonder de draadloze oplader. De Fold is dichtgeklapt, met de helft waar de camera's zitten |
+| iPhone 14, 15 en 16 (ook Plus, Pro en Pro Max), 16e, 17, 17e, Air, 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max en Duo | nagemeten op Apples productfoto's | nagetekend van foto's uit Apples reparatiehandleidingen, zonder de draadloze oplader. De 14, 15, 17 en 18 Pro (ook Max) gaan van voren open, dus die zie je vanaf de schermkant. De Duo is dichtgeklapt, met de helft waar de camera's zitten |
 | Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
 | Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
 | Galaxy A57 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte A57, zonder de luidspreker |
@@ -108,6 +109,12 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
 | `src/inside-pixel-kit.js` | tekengereedschap voor de Pixel 10-serie, boven op dat van de S26 |
 | `src/wall-pixel10.js` | de schermachtergronden van de Pixel 10-serie |
+| `src/phones-apple.js` | de iPhones: maten, kleuren en camera's |
+| `src/apple3d.js` | de camera-eilanden en andere vormen van de iPhones |
+| `src/inside-iphone14.js` tot en met `src/inside-iphone18pro.js`, `-air`, `-duo` | het binnenwerk van de iPhones |
+| `src/inside-iphone-delen.js` | bouwstenen die in bijna elke iPhone terugkomen |
+| `src/inside-apple-kit.js` | tekengereedschap voor de iPhones, boven op dat van de S26 |
+| `src/wall-iphone.js` | de schermachtergronden van de iPhones |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
 | `src/inside-a57.js` | het binnenwerk van de Galaxy A57 |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |

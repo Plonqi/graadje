@@ -167,7 +167,8 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
 
 /** Plaats van de onderdelen voor de warmte en de labels: [midden x, midden y, breedte, hoogte]. */
 export function place(model, lenses) {
-  const at = ([x, y, w, h]) => ({ x, y, w, h }), l = lenses[1] ?? lenses[0], r = l.r * 2, q = model.places;
+  const at = ([x, y, w, h]) => ({ x: model.front ? model.width - x : x, y, w, h }), // van voren getekend: spiegelen
+     l = lenses[1] ?? lenses[0], r = l.r * 2, q = model.places;
   return { camera: q.camera ? at(q.camera) : { x: l.x, y: l.y, w: r, h: lenses[2].y - lenses[0].y + r }, soc: at(q.soc), memory: at(q.memory), modem: at(q.modem), battery: at(q.battery), port: at(q.port), speaker: at(q.speaker), subboard: at(q.subboard), boards: [] };
 }
 export { INK, LIGHT };

@@ -7,7 +7,9 @@
  *  dots    flits, gaasje (mesh), gaatje (hole) en lidar
  */
 /** Toestellen met een nagetekend binnenwerk. */
-const INSIDE = ['iphone-14', 'iphone-14-plus', 'iphone-15', 'iphone-15-plus', 'iphone-16', 'iphone-16-plus', 'iphone-17', 'iphone-16e', 'iphone-17e', 'iphone-air', 'iphone-duo', 'iphone-16-pro', 'iphone-16-pro-max'];
+const INSIDE = ['iphone-14', 'iphone-14-plus', 'iphone-15', 'iphone-15-plus', 'iphone-16', 'iphone-16-plus', 'iphone-17', 'iphone-16e', 'iphone-17e', 'iphone-air', 'iphone-duo', 'iphone-16-pro', 'iphone-16-pro-max', 'iphone-14-pro', 'iphone-14-pro-max', 'iphone-15-pro', 'iphone-15-pro-max', 'iphone-17-pro', 'iphone-17-pro-max', 'iphone-18-pro', 'iphone-18-pro-max'];
+/** Deze gaan van voren open: het scherm eraf in plaats van de achterkant. */
+const VAN_VOREN = /-(14|15|17|18)-pro/;
 const LOGO = { icon: 'apple', w: 15.9 };
 
 /** Knoppen in mm vanaf boven. l: linkerkant van de voorkant, r: rechterkant. */
@@ -198,6 +200,6 @@ export function applePhones({ base, c, p }) {
     p('iphone-14', 'iPhone 14', f14(71.5, 146.7, [12.75, 2.3], 0, 131.2, { isl: [3.2, 3.25, 33.5, 33.6, 9.4], a: [11.9, 11.85], b: [24.75, 24.55] }, { ports: under(71.5, 3, 5, light), dots: [dot(26.4, 10.2, 3.1, 'flash', 1.8), dot(10.65, 25.9, 1.1, 'mesh', 1.8)] }), { colors: COL14 }),
   ];
   // Het nagetekende binnenwerk heet net als het toestel zelf
-  for (const x of list) if (INSIDE.includes(x.id)) x.inside = x.id.replaceAll('-', '');
+  for (const x of list) if (INSIDE.includes(x.id)) { x.inside = x.id.replaceAll('-', ''); x.front = VAN_VOREN.test(x.id); }
   return list;
 }

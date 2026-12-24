@@ -24,6 +24,10 @@ import { iphone14, iphone14plus } from './inside-iphone14.js';
 import { iphone15, iphone15plus } from './inside-iphone15.js';
 import { iphone16, iphone16plus, iphone17 } from './inside-iphone16.js';
 import { iphone16pro, iphone16promax } from './inside-iphone16pro.js';
+import { iphone14pro, iphone14promax } from './inside-iphone14pro.js';
+import { iphone15pro, iphone15promax } from './inside-iphone15pro.js';
+import { iphone17pro, iphone17promax } from './inside-iphone17pro.js';
+import { iphone18pro, iphone18promax } from './inside-iphone18pro.js';
 import { iphone16e, iphone17e } from './inside-iphone16e.js';
 import { iphoneair } from './inside-iphone-air.js';
 import { iphoneduo } from './inside-iphone-duo.js';
@@ -33,7 +37,7 @@ import { iphoneWall, darkClockApple } from './wall-iphone.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphone16pro, iphone16promax })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -528,6 +532,7 @@ export function buildPhone(ph, color, shared) {
   shell.add(new THREE.Mesh(sweep(pts, [
     ...profile(),
     ...(F ? [] : rebate.map((q) => q.map(([d, z]) => [d === 1.4 ? 1.9 : d + e, z]))),
+    ...(ph.front ? [[[1.9, -T2 + 1.6], [1.9, -T2 + lip]], [[1.9, -T2 + lip], [eF + 0.5, -T2 + lip]], [[eF + 0.5, -T2 + lip], [eF, -T2]]] : []), // gaat van voren open: ook daar een sponning
   ]), M.frame));
   if (F) {
     // Vouwtoestel, dicht: kier tussen de twee platen, vlakke randen rond het glas en de rug van het scharnier
@@ -631,7 +636,8 @@ export function buildPhone(ph, color, shared) {
   }
 
   /* Voorkant: glas, scherm, camera in het scherm */
-  const front = new THREE.Group(); front.rotation.y = Math.PI; shell.add(front);
+  const front = new THREE.Group(); front.rotation.y = Math.PI; (ph.front ? root : shell).add(front);
+  if (ph.front) shell.add(exterior); // de iPhone Pro's gaan van voren open: het scherm komt los en de achterkant blijft zitten
   const fi = F ? 0.02 : eF + 0.02;
   const fpts = F ? flip(gpts) : outline(W, H, ph.r, ph.n, 22);
   const mid = F ? (W - G.x0 - G.x1) / 2 : 0, top0 = F ? G.y0 : 0; // midden en bovenkant van het voorglas
@@ -786,7 +792,8 @@ export function buildPhone(ph, color, shared) {
     flex: inside({ color: '#c4722f', roughness: 0.45, metalness: 0.2 }, 0.8),
     smd: inside({ color: '#8a8175', metalness: 0.4, roughness: 0.5 }),
   };
-  if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, tone: ph.innerTone ?? color.frame, lenses: ph.lenses, W, H, T, group: internals, inside, tray: (mat, z) => internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
+  const inner = new THREE.Group(); internals.add(inner); if (ph.front) inner.rotation.y = Math.PI;
+  if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, tone: ph.innerTone ?? color.frame, lenses: ph.lenses, W, H, T, group: inner, inside, tray: (mat, z) => inner.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
   else generic();
   function generic() {
   internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z0] }), I.tray));
@@ -869,7 +876,7 @@ export function buildPhone(ph, color, shared) {
 
   /* Ankerpunten voor de labels en vlakken om op te tikken */
   const anchors = {}, targets = [];
-  const tapMat = new THREE.MeshBasicMaterial({ visible: false });
+  const tapMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
   for (const id of ['battery', 'soc', 'memory', 'modem', 'camera', 'port', 'speaker']) {
     const r = lay[id];
     anchors[id] = { x: X(r.x), y: Y(r.y), z: B - 0.3, w: r.w, h: r.h };
@@ -884,7 +891,7 @@ export function buildPhone(ph, color, shared) {
   screen.userData.part = 'display'; targets.push(screen);
 
   return {
-    root, shell, exterior, internals, lay, anchors, targets, screen, size: { W, H, T },
+    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, size: { W, H, T },
     dispose() {
       const keep = new Set([...Object.values(sharedTex), ...Object.values(sharedTex.eyes)]);
       root.traverse((o) => {
