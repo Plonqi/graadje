@@ -14,6 +14,7 @@
 
 import { zPhones } from './phones-z.js';
 import { applePhones } from './phones-apple.js';
+import { otherPhones } from './phones-other.js';
 
 const lens = (x, y, r, up = 0, ring = 'metal') => ({ x, y, r, up, ring });
 const dot = (x, y, r, kind = 'flash', up = 0) => ({ x, y, r, kind, up });
@@ -275,50 +276,6 @@ const pix8 = {
   antennas: { left: [40.4, 136.4], right: [40.4, 136.4], top: [35.4], bottom: [27.4], half: 0.6 },
 };
 
-/* ---------- Overig ---------- */
-const oneplus = {
-  ...base, brand: 'OnePlus', size: [76.5, 162.9, 8.5], r: 9.6, logo: { icon: 'oneplus', w: 8.6, y: 0.5 },
-  buttons: [{ side: 'right', y: 0.38, len: 11 }, { side: 'right', y: 0.26, len: 20 }, { side: 'left', y: 0.24, len: 7 }],
-  islands: [
-    { x: 27.4, y: 29, w: 45, h: 45, r: 22.5, up: 1.6, mat: 'frame' },
-    { x: 27.4, y: 29, w: 41.4, h: 41.4, r: 20.7, up: 2, mat: 'glass' },
-  ],
-  lenses: [lens(18.6, 20.4, 6.4, 2, 'black'), lens(36.2, 20.4, 6.4, 2, 'black'), lens(18.6, 37.8, 6.4, 2, 'black')],
-  dots: [dot(36.2, 37.8, 2.8, 'flash', 2)],
-};
-const xiaomi = {
-  ...base, brand: 'Xiaomi', size: [71.2, 152.3, 8.1], r: 11.4, logo: { icon: 'xiaomi', w: 7.6, y: 0.88, x: 0.15 },
-  finish: 'matte',
-  islands: [
-    { x: 23.4, y: 23.4, w: 39.6, h: 39.6, r: 10.6, up: 1.9, mat: 'frame' },
-    { x: 23.4, y: 23.4, w: 37.4, h: 37.4, r: 9.6, up: 2.2, mat: 'glass' },
-  ],
-  lenses: [lens(14.4, 14.4, 6.2, 2.2, 'black'), lens(32.4, 14.4, 6.2, 2.2, 'black'), lens(14.4, 32.4, 6.2, 2.2, 'black')],
-  dots: [dot(32.4, 32.4, 2.8, 'flash', 2.2)],
-};
-const nothing3a = {
-  ...base, brand: 'Nothing', size: [77.5, 163.5, 8.35], r: 11.6, finish: 'gloss', wireless: false, layout: 'bar', bezel: 1.9,
-  logo: { text: 'NOTHING', w: 12, y: 0.93, x: 0.17 }, glyph: { x: 38.75, y: 31, r: 27 }, clear: true,
-  buttons: [{ side: 'right', y: 0.31, len: 12 }, { side: 'left', y: 0.27, len: 9 }, { side: 'left', y: 0.345, len: 9 }],
-  islands: [
-    { x: 0, y: 31, w: 46.5, h: 46.5, r: 23.2, up: 0.7, mat: 'body', center: true },
-    { x: 0, y: 31, w: 43, h: 15, r: 7.5, up: 1.7, mat: 'glass', center: true },
-  ],
-  lenses: [lens(24.6, 31, 5.6, 1.7, 'black'), lens(38.7, 31, 5.6, 1.7, 'black'), lens(52.9, 31, 5.6, 1.7, 'black')],
-  dots: [dot(51.5, 18.5, 2.2, 'flash', 0.7)],
-};
-const fair6 = {
-  ...base, brand: 'Fairphone', size: [73.3, 156.5, 9.6], r: 9.6, wireless: false, bezel: 2.6,
-  logo: { icon: 'fairphone', w: 24, y: 0.5 }, screws: true,
-  lenses: [lens(13.6, 14.4, 7, 0), lens(13.6, 33, 7, 0)], dots: [dot(13.6, 46.4, 2.8)],
-};
-const fair5 = {
-  ...fair6, size: [75.8, 161.6, 9.6], r: 10.6, bezel: 2.4,
-  islands: [{ x: 21.6, y: 22.6, w: 36, h: 38, r: 11, up: 1.4, mat: 'body' }],
-  lenses: [lens(13.4, 13.6, 6, 1.4), lens(13.4, 31.6, 6, 1.4), lens(29.6, 22.6, 6, 1.4)],
-  dots: [dot(30, 9.8, 1.9, 'flash', 1.4)],
-};
-
 /* ---------- Kleuren ---------- */
 const S26C = [
   c('Cobalt Violet', '#5f5f7e', '#777d9c', { top: '#8f8fae', wall: 'violet' }), c('Sky Blue', '#d2e0ec', '#c3d0dd', { wall: 'blue' }),
@@ -441,40 +398,7 @@ export const PHONES = [
 
   ...applePhones({ base, c, p }),
 
-  p('oneplus-13', 'OnePlus 13', oneplus, {
-    codes: ['CPH2649', 'CPH2653', 'CPH2655', 'PJZ110'],
-    colors: [c('Midnight Ocean', '#27344f', '#5d6677'), c('Black Eclipse', '#26262a', '#3d3d42'), c('Arctic Dawn', '#e8ecef', '#d2d7db')],
-  }),
-  p('oneplus-12', 'OnePlus 12', oneplus, {
-    codes: ['CPH2573', 'CPH2581', 'CPH2583', 'PJD110'], size: [75.8, 164.3, 9.2], edge: 2.4, polish: true,
-    islands: [
-      { x: 25.4, y: 29, w: 49, h: 49, r: 24.5, up: 1.8, mat: 'frame' },
-      { x: 25.4, y: 29, w: 44, h: 44, r: 22, up: 2.2, mat: 'glass' },
-    ],
-    lenses: [lens(16.4, 20.2, 6.6, 2.2, 'black'), lens(34.6, 20.2, 6.6, 2.2, 'black'), lens(16.4, 38, 6.6, 2.2, 'black')],
-    dots: [dot(34.6, 38, 3, 'flash', 2.2)],
-    colors: [c('Flowy Emerald', '#3f6a5b', '#6b8579'), c('Silky Black', '#2b2b2e', '#46464a')],
-  }),
-  p('xiaomi-15', 'Xiaomi 15', xiaomi, {
-    codes: ['24129PN74'],
-    colors: [c('Black', '#29292b', '#414144'), c('White', '#ededeb', '#d5d5d3'), c('Green', '#b9c9b5', '#aebda9')],
-  }),
-  p('xiaomi-14', 'Xiaomi 14', xiaomi, {
-    codes: ['23127PN0C'], size: [71.5, 152.8, 8.2],
-    colors: [c('Jade Green', '#a9bfb0', '#a0b3a6'), c('Black', '#29292b', '#414144'), c('White', '#ededeb', '#d5d5d3')],
-  }),
-  p('nothing-3a', 'Nothing Phone (3a)', nothing3a, {
-    codes: ['A059'],
-    colors: [c('White', '#e4e6e7', '#cfd1d3'), c('Black', '#2a2b2d', '#3b3c3f'), c('Blue', '#8fa6bd', '#8399ae')],
-  }),
-  p('fairphone-6', 'Fairphone (Gen. 6)', fair6, {
-    names: ['Fairphone (Gen. 6)', 'FP6'],
-    colors: [c('Forest Green', '#4d5f50', '#5b6c5e'), c('Cloud White', '#e9eae6', '#d5d6d2'), c('Horizon Black', '#2c2e31', '#3f4246')],
-  }),
-  p('fairphone-5', 'Fairphone 5', fair5, {
-    names: ['FP5', 'Fairphone 5'],
-    colors: [c('Sky Blue', '#a9c9dc', '#a5b7c2'), c('Matte Black', '#2b2c2e', '#4a4b4d')],
-  }),
+  ...otherPhones({ base, c, p }),
 
   /* Als je telefoon er niet tussen zit */
   p('standaard', 'Standaardtelefoon', base, {

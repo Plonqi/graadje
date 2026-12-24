@@ -61,6 +61,9 @@ import { samsungWall, darkClockSamsung } from './wall-samsung.js';
 import { pixel10Wall, darkClock } from './wall-pixel10.js';
 import { pixel9Wall, darkClock9 } from './wall-pixel9.js';
 import { iphoneWall, darkClockApple } from './wall-iphone.js';
+import { otherWall } from './wall-other.js';
+import { OTHER_ART } from './backs.js';
+import { buildDeck } from './decks.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
@@ -305,11 +308,13 @@ function textures() {
   return (sharedTex = { eyes: { wide: eye(0.62, 0.3, -0.6), main: eye(0.68, 0.33, -0.4), tele: eye(0.5, 0.27, -0.8), wide26: eye26(0.46, 0.24), main26: eye26(0.45, 0.2), tele26: eye26(0.38, 0.19), peri26: eye26(0.53, 0.36, 1), aux26: eye26(0.62, 0.26), macro: eye26(0.34, 0.1), wide25u: eye25u('wide'), main25u: eye25u('main'), peri25u: eye25u('peri'), tele25u: eye25u('tele'), laser }, lathe, lensTex, pcb, sheen, sheenDeep, soc: chip('SoC', 'processor'), ram: chip('RAM', 'opslag'), rf: chip('5G', 'modem'), holes, lamp, lampWhite, soft });
 }
 
+/** De kleurbewerking van de app maakt donkere kleuren feller; dit rekent dat terug, zodat een afgelezen kleur ook zo op het scherm komt. */
+const untone = (hex) => { const q = V(hex), m = Math.min(q.r, q.g, q.b), d = ((m < 0.04 ? Math.sqrt(m / 6.25) : m + 0.04) - m) * 0.42; q.r += d; q.g += d; q.b += d; return `#${q.getHexString()}`; };
 /** Glas dat van linksboven naar rechtsonder donkerder wordt, met de kleuren van de productfoto. `art` tekent daar de weerschijn van dat toestel overheen. */
-const glowTexture = (list, art, W, H) => canvasTexture(art ? Math.round(W * 6) : 64, art ? Math.round(H * 6) : 128, (g, w, h) => {
-  const q = g.createLinearGradient(w * 0.15, 0, w * 0.75, h), c = list.split(' ').map((x) => `#${x}`);
+const glowTexture = (list, art, W, H, color, k = OTHER_ART[art]?.k ?? 6) => canvasTexture(art ? Math.round(W * k) : 64, art ? Math.round(H * k) : 128, (g, w, h) => {
+  const q = g.createLinearGradient(w * 0.15, 0, w * 0.75, h), c = list.split(' ').map((x) => (color?.mark ? untone(`#${x}`) : `#${x}`));
   [0.1, 0.4, 0.65, 0.9].forEach((o, i) => q.addColorStop(o, c[i])); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  if (art) { g.scale(6, 6); BACK_ART[art](g, W, H, c); }
+  if (art) { g.scale(k, k); (OTHER_ART[art] ?? BACK_ART[art])(g, W, H, c, color); }
 });
 
 /** Lijnen en vegen licht in de achterkant, in millimeters van achteren gezien. */
@@ -424,6 +429,10 @@ function screenTexture(ph, color) {
     g.font = `600 ${3.7 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 20.5 * 12 * top);
     g.font = `600 ${16.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, 36 * 12 * (top === 1 ? 1 : 0.8));
   });
+  if (ph.view) { // OnePlus, Xiaomi, Nothing en Fairphone: precies zo groot als het beeld zelf
+    const w = ph.view.x1 - ph.view.x0, h = ph.view.y1 - ph.view.y0;
+    return canvasTexture(Math.round(w * 12), Math.round(h * 12), (g) => { g.scale(12, 12); const [ink, shadow] = otherWall(g, w, h, color.wall); if (shadow) { g.shadowColor = shadow; g.shadowBlur = 14; } g.fillStyle = ink; clockAt(g, w, 17.4, 29.4, 11.6); });
+  }
   if (ph.wall === 'z') { // buitenscherm van de Galaxy Z: precies zo groot als het beeld zelf
     const w = ph.cover.x1 - ph.cover.x0, h = ph.cover.y1 - ph.cover.y0;
     return canvasTexture(Math.round(w * 12), Math.round(h * 12), (g) => {
@@ -605,10 +614,10 @@ export function buildPhone(ph, color, shared) {
   const gloss = ph.finish === 'gloss';
   /** De kleuren van de iPhones zijn afgelezen onder studiolicht; dit haalt het verschil met het licht in de app eruit. */
   const studio = (x, f = 1.45) => { const q = V(x); return q.setRGB(q.r * f + 0.007, q.g * f + 0.007, q.b * f + 0.007); };
-  const metal = ph.apple && ph.unibody ? { metalness: 0.42, roughness: 0.5 } : { metalness: 0.92, roughness: ph.polish ? 0.13 : 0.34 };
+  const metal = ph.apple && ph.unibody ? { metalness: 0.42, roughness: 0.5 } : ph.plastic ? { metalness: 0.08, roughness: 0.5 } : { metalness: 0.92, roughness: ph.polish ? 0.13 : 0.34 };
   const M = {
     frame: outside({ color: ph.apple ? studio(color.frame, ph.unibody ? 1.45 : 1.2) : color.frame, ...metal }),
-    back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow, color.art, W, H), metalness: 0.05, roughness: gloss ? 0.3 : 0.5, clearcoat: gloss ? 0.8 : 0.2, clearcoatRoughness: gloss ? 0.05 : 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
+    back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow, color.art, W, H, ph.deck && { ...color, tones: color.tones && Object.fromEntries(Object.entries(color.tones).map(([k, v]) => [k, Array.isArray(v) ? v.map(untone) : /^#/.test(v) ? untone(v) : v])) }), metalness: 0.05, roughness: gloss ? 0.3 : 0.5, clearcoat: gloss ? 0.8 : 0.2, clearcoatRoughness: gloss ? 0.05 : 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
     island: outside({ color: ph.wall === 's26' || ph.wall === 'z' ? color.top ?? color.back : color.back, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : 0.42, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: 0.3 }, 1, true),
     islandGloss: outside({ color: color.back, metalness: 0.05, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 }, 1, true),
     glass: outside({ color: '#07080a', metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }, 0.85, true),
@@ -649,10 +658,11 @@ export function buildPhone(ph, color, shared) {
   const rebate = [[[0, T2], [0.5, T2 - lip]], [[0.5, T2 - lip], [1.4, T2 - lip]], [[1.4, T2 - lip], [1.4, -T2 + 1.6]]]; // sponning waar het glas in valt
   if (flap) low.add(new THREE.Mesh(sweep(pts, profile().slice(0, 3)), M.frame));
   shell.add(new THREE.Mesh(sweep(pts, [
-    ...(flap ? profile().slice(3) : profile()),
+    ...(flap ? profile().slice(3) : ph.wrap ? profile().slice(0, -1) : profile()),
     ...(F ? [] : rebate.map((q) => q.map(([d, z]) => [d === 1.4 ? 1.9 : d + e, z]))),
     ...(ph.front ? [[[1.9, -T2 + 1.6], [1.9, -T2 + lip]], [[1.9, -T2 + lip], [eF + 0.5, -T2 + lip]], [[eF + 0.5, -T2 + lip], [eF, -T2]]] : []), // gaat van voren open: ook daar een sponning
   ]), M.frame));
+  if (ph.wrap) shell.add(new THREE.Mesh(sweep(pts, profile().slice(-1)), outside({ color: color.wrapTone, metalness: 0.05, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3 }, 1, true))); // het achterglas loopt om de rand heen
   let seam; const spine = [];
   if (F) {
     // Vouwtoestel, dicht: kier tussen de twee platen, vlakke randen rond het glas en de rug van het scharnier
@@ -696,13 +706,18 @@ export function buildPhone(ph, color, shared) {
       if (b.kind === 'switch') { put(b.len, w, 0.03, 0.01, M.black); put(b.len * 0.62, w - 0.5, 0.45, 0.25, M.frame, b.len * 0.1); continue; }
       put(b.len, w, 0.5, 0.28, M.frame); continue;
     }
-    const up = (b.flush ? 0.12 : 0.55) + (ph.keyIsland?.up ?? 0);
+    const up = (b.flush ? 0.12 : b.up ?? 0.55) + (ph.keyIsland?.up ?? 0);
     const w = b.w ?? Math.min(2.7, T - 2.6), dz = b.z ?? 0;
     const rim = slab(w + 0.26, b.len + 0.26, w / 2 + 0.13, 0.02, { soft: 0.01, seg: 8 }); rim.rotateY((s * Math.PI) / 2);
     add(shell, rim, M.seam, s * (W / 2 - 0.005), Y(b.y * H), dz);
+    if (b.kind === 'slider') { // schuif van OnePlus: een geribbeld knopje in een donkere sleuf
+      add(shell, slab(w, b.len, w / 2, 0.03, { soft: 0.01 }).rotateY((s * Math.PI) / 2), M.black, s * (W / 2), Y(b.y * H), dz); add(shell, slab(w - 0.5, b.len * 0.74, (w - 0.5) / 2, 0.8, { soft: 0.3 }).rotateY((s * Math.PI) / 2), M.frame, s * (W / 2 - 0.2), Y(b.y * H) - b.len * 0.1, dz);
+      for (let i = 0; i < 6; i++) add(shell, slab(w - 0.9, 0.22, 0.1, 0.05).rotateY((s * Math.PI) / 2), M.seam, s * (W / 2 + 0.57), Y(b.y * H) - b.len * 0.1 + (i - 2.5) * 0.66, dz);
+      continue;
+    }
     const g = slab(w, b.len, w / 2, up + 0.3, { soft: 0.3, seg: 8 });
     g.rotateY((s * Math.PI) / 2);
-    add(shell, g, M.frame, s * (W / 2 - 0.3), Y(b.y * H), dz);
+    add(shell, g, b.tint ? outside({ color: b.tint, metalness: 0.05, roughness: 0.5 }) : M.frame, s * (W / 2 - 0.3), Y(b.y * H), dz);
     if (ph.keyIsland && b === ph.buttons[0]) {
       // Verhoogd vlak waar de knoppen op liggen, met een schuin oplopend begin en eind
       const { y: ky = H * 0.31, len = 42, w: kw = T - 2.2, up: ku = 0.4 } = ph.keyIsland;
@@ -761,6 +776,7 @@ export function buildPhone(ph, color, shared) {
       if (kind === 'usb') usb(x);
       if (kind === 'slot') { bottom(slab(w + 0.3, 1.6, 0.8, 0.03), M.antenna, x); bottom(slab(w, 1.3, 0.65, 0.06), M.black, x); }
       if (kind === 'hole') bottom(disc(0.5, 0.04), M.black, x);
+      if (kind === 'dots') for (let i = 0, n = rest[0]; i < n; i++) bottom(disc(0.72, 0.04), M.black, X(a + (w * i) / (n - 1)));
       if (kind === 'pen') penCap(x, w);
       if (kind === 'simL') { const g = sweep(outline(w, 3, 1.5, 2, 10), [[[0, 0.03], [0.1, 0.03]]]); bottom(g, M.seam, x); bottom(disc(0.48, 0.05), M.black, X(a + 1.5)); }
       if (kind === 'sim') { const g = sweep(outline(w, 3, 1.5, 2, 10), [[[0, 0.03], [0.1, 0.03]]]); bottom(g, M.seam, x); bottom(disc(0.48, 0.05), M.black, X(b - 1.5)); }
@@ -771,6 +787,7 @@ export function buildPhone(ph, color, shared) {
       if (q[0] === 'sim') simTray(q[2] - q[1], (g, mat, dx) => add(shell, g.rotateX(-Math.PI / 2), mat, X((q[1] + q[2]) / 2) - dx, H / 2, 0));
       else { const g = disc(0.45, 0.04); g.rotateX(-Math.PI / 2); add(shell, g, M.black, X(q), H / 2, pz); }
     }
+    if (ph.ports.topSlot) { const [a, b] = ph.ports.topSlot; add(shell, slab(b - a, 1.1, 0.55, 0.04).rotateX(-Math.PI / 2), M.black, X((a + b) / 2), H / 2, 0); }
     for (const [, a, b] of ph.ports.right ?? []) simTray(b - a, (g, mat, dx) => add(shell, g.rotateZ(Math.PI / 2).rotateY(Math.PI / 2), mat, W / 2, Y((a + b) / 2) + dx, 0));
   } else {
     usb();
@@ -798,8 +815,8 @@ export function buildPhone(ph, color, shared) {
     for (let i = 0; i < p.count; i++) g.attributes.uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
     const m = new THREE.Mesh(g, screenMat); m.position.set((tall ? 1 : -1) * X((q.x0 + q.x1) / 2), Y((q.y0 + q.y1) / 2), z); return m;
   };
-  const screen = ph.cover ? panel(ph.cover, T2 + 0.15) : new THREE.Mesh(own ? sweep(own, [], { cap: [0, T2 + 0.15], w: W - 3, h: H - 3 }) : sweep(F ? fpts : chin ? outline(W, H - chin, ph.r, ph.n, 22) : fpts, [], { cap: [bz, T2 + 0.15], w: W - 3, h: H - 3 }), screenMat);
-  if (!ph.cover) screen.position.y = chin / 2;
+  const screen = ph.cover ?? ph.view ? panel(ph.cover ?? ph.view, T2 + 0.15) : new THREE.Mesh(own ? sweep(own, [], { cap: [0, T2 + 0.15], w: W - 3, h: H - 3 }) : sweep(F ? fpts : chin ? outline(W, H - chin, ph.r, ph.n, 22) : fpts, [], { cap: [bz, T2 + 0.15], w: W - 3, h: H - 3 }), screenMat);
+  if (!ph.cover && !ph.view) screen.position.y = chin / 2;
   (tall ? exterior : front).add(screen); // bij een Flip ligt het buitenscherm naast de camera's
   const hole = ph.hole, zf = T2 + 0.17;
   const pit = new THREE.MeshPhysicalMaterial({ color: '#020203', roughness: 0.15, clearcoat: 1 });
@@ -852,20 +869,9 @@ export function buildPhone(ph, color, shared) {
     add(exterior, slab(i.w, i.h, i.r, i.up, { n: i.r * 2 >= Math.min(i.w, i.h) - 0.1 ? 2 : ph.n, soft: i.soft ?? Math.min(0.55, i.up * 0.6), seg: 22 }), mat, i.center ? 0 : X(i.x), Y(i.y), B + 0.06);
   }
 
-  if (ph.glyph) {
-    // Lichtstrips en zichtbare schroeven van Nothing
-    const glow = outside({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.5 });
-    for (const [a, len] of [[0.35, 1.15], [2.45, 0.9], [4.35, 0.55]]) add(exterior, new THREE.RingGeometry(ph.glyph.r - 0.75, ph.glyph.r + 0.75, 40, 1, a, len), glow, X(ph.glyph.x), Y(ph.glyph.y), face + 0.03);
-    const deco = outside({ color: V(color.back).multiplyScalar(dark ? 1.35 : 0.93), roughness: 0.4, metalness: 0.2 });
-    add(exterior, slab(W * 0.4, H * 0.26, 3, 0.05, { seg: 6 }), deco, -W * 0.22, -H * 0.17, face);
-    add(exterior, slab(W * 0.34, H * 0.4, 3, 0.05, { seg: 6 }), deco, W * 0.24, -H * 0.16, face);
-    add(exterior, slab(W * 0.8, 9, 3, 0.05, { seg: 6 }), deco, 0, -H * 0.42, face);
-    for (const [x, y] of [[-0.4, 0.12], [0.4, 0.12], [-0.4, -0.36], [0.4, -0.36]]) add(exterior, disc(1.1), M.frame, x * W, y * H, face + 0.06);
-  }
-  if (ph.screws) for (const x of [-1, 1]) add(exterior, disc(1.3), M.logo, x * (W / 2 - 6), -H / 2 + 6, face + 0.02);
   if (ph.logo) {
     const l = logoMesh(ph.logo, M.logo, color);
-    l.position.set((ph.logo.x ? ph.logo.x - 0.5 : 0) * W, Y(ph.logo.y * H), face + (ph.glyph ? 0.12 : 0.03));
+    l.position.set((ph.logo.x ? ph.logo.x - 0.5 : 0) * W, Y(ph.logo.y * H), face + 0.03);
     exterior.add(l);
   }
 
@@ -882,6 +888,12 @@ export function buildPhone(ph, color, shared) {
     // De tekening is zwart met alpha; de kleur komt uit het materiaal
     m.map = t; add(exterior, new THREE.PlaneGeometry(14.6, 6.4), m, 0.6, Y(ph.logo.y * H + (ph.marks === true ? 13.7 : ph.marks)), face + 0.02);
   }
+
+  if (ph.deck) buildDeck(ph, color, {
+    add, X, Y, base: face, M, outside, tex, group: exterior, logo: (w) => logoMesh({ icon: 'fairphone', w }, M.logo, color),
+    // Metalen stuk van de ronde rand, waar het achterglas niet omheen loopt
+    wrap: (side, y0, y1, mat) => { const s = side === 'left' ? -1 : 1, q = [{ x: (s * W) / 2, y: Y(s < 0 ? y0 : y1), nx: s, ny: 0 }, { x: (s * W) / 2, y: Y(s < 0 ? y1 : y0), nx: s, ny: 0 }]; shell.add(new THREE.Mesh(sweep(q, [profile(0.03).at(-1)], { from: 0, to: 0.5 }), mat)); },
+  });
 
   const optics = new THREE.Group(); (ph.inside ? exterior : shell).add(optics); // een nagetekend binnenwerk heeft eigen camera's
   if (ph.apple) buildApple(ph, color, { add, group: exterior, optics, X, Y, B, W, H, M, outside, tex, studio, look: { map: tex.sheen, metalness: 0.05, roughness: gloss ? 0.24 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 } });
@@ -910,7 +922,7 @@ export function buildPhone(ph, color, shared) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(l.r * 2.75, l.r * 2.75), new THREE.MeshBasicMaterial({ map: tex.soft, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); sh.material.userData.seeThrough = true;
     sh.position.set(x + 0.3, y - 0.4, z + 0.02); sh.renderOrder = 1; exterior.add(sh);
   }
-  for (const l of ph.lenses.filter((q) => !['float', 'rim', 'pane', 'apple'].includes(q.ring))) {
+  for (const l of ph.lenses.filter((q) => !['float', 'rim', 'pane', 'apple', 'deck'].includes(q.ring))) {
     // Zonder eiland staat de ring op het achterglas zelf en loopt hij door tot onderaan
     const alone = !ph.islands.length && l.up > 0, x = X(l.x), y = Y(l.y);
     const z = alone ? B + 0.05 : B + l.up + 0.05, rise = alone ? l.up + 0.4 : l.up > 1.4 ? 0.9 : 1.35;

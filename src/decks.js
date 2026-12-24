@@ -1,0 +1,201 @@
+/*
+ * Camera's en platen op de achterkant van de OnePlus-, Xiaomi-, Nothing- en Fairphone-toestellen.
+ * Nagemeten van productfoto's: mm, van achteren gezien (x vanaf links, y vanaf boven), z vanaf het achterglas.
+ * Een profiel is een lijst [inzet, z], van de voet naar binnen toe.
+ */
+import * as THREE from 'three';
+import { outline, sweep, slab, ring, disc, lensDisc, canvasTexture } from './shapes.js';
+import { marble } from './backs.js';
+
+const TAU = Math.PI * 2, FONT = '"Geist Variable", sans-serif';
+const circ = (r, seg = 40) => outline(r * 2, r * 2, r, 2, seg);
+
+/** Omtrek om drie even grote cirkels: de camera's van de Fairphone 5. */
+function hull(centers, r, seg = 24) {
+  const n = centers.length, pts = [];
+  centers.forEach(([x, y], i) => {
+    const [px, py] = centers[(i + n - 1) % n], [qx, qy] = centers[(i + 1) % n];
+    const a = Math.atan2(y - py, x - px) - Math.PI / 2; let b = Math.atan2(qy - y, qx - x) - Math.PI / 2; while (b < a) b += TAU;
+    for (let k = 0; k <= seg; k++) { const t = a + ((b - a) * k) / seg; pts.push({ x: x + r * Math.cos(t), y: y + r * Math.sin(t), nx: Math.cos(t), ny: Math.sin(t) }); }
+  });
+  return pts;
+}
+
+/* ---------- Lensglas ---------- */
+
+const COAT = { teal: ['#d8fff4', '#4fd0bd', '#1d5f66', '#141c33'], blue: ['#e6ecff', '#7c91dc', '#2d3570', '#14102a'], grey: ['#e8ecf4', '#8f96a8', '#3c4152', '#14151c'] };
+/** Tekent één lens met straal r om (x, y): zwart glas, een kom met ringen en klein glas met een weerschijn. */
+function drawEye(g, x, y, r, { well = 0.5, iris = 0.26, coat = 'blue', face = '#0b0b0c', wall = '#2a2a2c', sheen = 0.16, box, edge = 0 } = {}) {
+  const round = (R, fill, dx = 0, dy = 0) => { g.beginPath(); g.arc(x + dx * r, y + dy * r, R * r, 0, TAU); g.fillStyle = fill; g.fill(); };
+  const line = (R, col, w) => { g.beginPath(); g.arc(x, y, R * r, 0, TAU); g.strokeStyle = col; g.lineWidth = w * r; g.stroke(); };
+  const pane = (a, b, c, fill, stroke) => { g.beginPath(); g.roundRect(x - a * r, y - b * r, a * 2 * r, b * 2 * r, c * r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 0.02 * r; g.stroke(); } };
+  if (face) round(1, face);
+  if (sheen) { // gedraaid kunststof onder het glas vangt boven en onder licht
+    const q = g.createConicGradient(-Math.PI / 2, x, y), a = (v) => `rgba(255,255,255,${v})`;
+    [[0, sheen], [0.045, sheen * 0.7], [0.1, 0.01], [0.42, 0.01], [0.47, sheen * 0.5], [0.5, sheen * 0.7], [0.55, 0.01], [0.9, 0.01], [0.955, sheen * 0.7], [1, sheen]].forEach(([o, v]) => q.addColorStop(o, a(v)));
+    round(0.985, q); for (let R = 0.96; R > well + 0.03; R -= 0.045) line(R, 'rgba(0,0,0,.24)', 0.012);
+  }
+  if (edge) line(1 - edge / 2, 'rgba(255,255,255,.16)', edge);
+  if (box) { pane(box[0], box[1], 0.16, '#101012', 'rgba(255,255,255,.2)'); pane(box[0] - 0.09, box[1] - 0.09, 0.12, '#050506', 'rgba(255,255,255,.12)'); pane(box[0] * 0.62, box[1] * 0.72, 0.1, '#0a0b12'); }
+  else {
+    const q = g.createLinearGradient(x - well * r, y - well * r, x + well * r, y + well * r); q.addColorStop(0, '#060607'); q.addColorStop(0.55, wall); q.addColorStop(1, '#4a4b4f');
+    round(well, q); round(well * 0.93, '#111113'); for (let R = well * 0.86; R > iris * 1.2; R -= 0.05) line(R, 'rgba(255,255,255,.07)', 0.014);
+  }
+  round(iris * 1.14, '#020203'); const [c0, c1, c2, c3] = COAT[coat], q = g.createRadialGradient(x - iris * 0.16 * r, y - iris * 0.1 * r, 0, x, y, iris * r);
+  q.addColorStop(0, c1); q.addColorStop(0.3, c2); q.addColorStop(0.75, c3); q.addColorStop(1, '#050409'); round(iris, q); round(iris * 0.34, 'rgba(2,2,6,.8)');
+  const glint = (dx, dy, a, b, turn, col) => { g.save(); g.translate(x + dx * iris * r, y + dy * iris * r); g.rotate(turn); g.beginPath(); g.ellipse(0, 0, a * iris * r, b * iris * r, 0, 0, TAU); g.fillStyle = col; g.fill(); g.restore(); };
+  glint(-0.36, -0.42, 0.3, 0.17, -0.7, c0); glint(0.38, 0.36, 0.3, 0.13, -0.75, c1); glint(0.05, 0.64, 0.2, 0.08, 0.1, 'rgba(200,150,255,.5)');
+}
+const eyes = {};
+const eyeTexture = (o) => (eyes[JSON.stringify(o)] ??= canvasTexture(512, 512, (g, s) => { if (o.draw) { g.scale(s / 2, s / 2); g.translate(1, 1); SPECIAL[o.draw](g); } else drawEye(g, s / 2, s / 2, s / 2, o); }));
+const spot = (g, x, y, r, stops) => { const q = g.createRadialGradient(x, y, 0, x, y, r); stops.split(' ').forEach((c, i, a) => q.addColorStop(i / (a.length - 1), `#${c}`)); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = q; g.fill(); };
+const SPECIAL = {
+  // OnePlus 13: dubbele flits met twee kleine sensoren eronder
+  flash13(g) { drawEye(g, 0, 0, 1, { well: 0.01, iris: 0.001 }); spot(g, 0, 0, 0.36, 'f6f0dc e9e3cf cfc9b8 8f8a7c'); g.fillStyle = '#e2b13e'; for (const [x, y] of [[-0.13, -0.06], [-0.05, 0.12]]) { g.beginPath(); g.roundRect(x - 0.07, y - 0.07, 0.14, 0.14, 0.03); g.fill(); } g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.02; g.beginPath(); g.moveTo(-0.2, 0.2); g.lineTo(0.2, -0.2); g.moveTo(0, -0.34); g.lineTo(0, 0.34); g.stroke(); spot(g, -0.12, 0.72, 0.1, '2a2c33 08080a'); spot(g, 0.12, 0.72, 0.12, '2a2c33 08080a'); },
+  // OnePlus 12: lichtsensor en witte flits in een donkere pil
+  flash12(g) { drawEye(g, 0, 0, 1, { well: 0.01, iris: 0.001, sheen: 0.24 }); g.fillStyle = '#020203'; g.beginPath(); g.arc(0, 0, 0.58, 0, TAU); g.fill(); spot(g, -0.33, -0.02, 0.2, '5a5b60 2c2d31 0d0d0f'); g.strokeStyle = 'rgba(200,204,214,.35)'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(-0.45, -0.12); g.lineTo(-0.22, 0.1); g.moveTo(-0.22, -0.12); g.lineTo(-0.45, 0.1); g.stroke(); spot(g, 0.32, -0.02, 0.22, 'ffffff f1f0ee d9d8d6 b9b8b8'); },
+  plain(g) { const q = g.createLinearGradient(-0.7, -0.7, 0.7, 0.7); q.addColorStop(0, '#1b1b1d'); q.addColorStop(0.5, '#0b0b0c'); q.addColorStop(1, '#040405'); g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fillStyle = q; g.fill(); },
+};
+
+/* ---------- Letters ---------- */
+
+/** De H van de camera's van OnePlus: twee schuine poten met een streep die links uitsteekt. Hoogte 1, midden op 0,0. */
+function markH() {
+  const leg = (x) => { const s = new THREE.Shape(); s.moveTo(x - 0.17, -0.5); s.lineTo(x + 0.07, -0.5); s.lineTo(x + 0.33, 0.5); s.lineTo(x + 0.09, 0.5); return s; };
+  const bar = new THREE.Shape(); bar.moveTo(-0.66, -0.07); bar.lineTo(0.42, -0.07); bar.lineTo(0.45, 0.07); bar.lineTo(-0.63, 0.07);
+  return new THREE.ShapeGeometry([leg(-0.24), leg(0.26), bar]);
+}
+/** xiaomi in de eigen letters van het merk, als lijnen. Hoogte 1, breedte 5.9. */
+function drawXiaomi(g, s) {
+  g.save(); g.scale(s, s); g.lineWidth = 0.19; g.lineCap = 'butt'; g.lineJoin = 'round';
+  g.stroke(new Path2D('M0.04 0 L0.86 1 M0.86 0 L0.04 1 M1.18 0 V1 M1.62 0.095 H2.12 C2.34 0.095 2.43 0.2 2.43 0.4 V1 M2.43 0.5 H1.86 C1.64 0.5 1.6 0.6 1.6 0.7 C1.6 0.84 1.68 0.905 1.86 0.905 H2.43 M3.02 0.095 H3.42 C3.62 0.095 3.72 0.2 3.72 0.4 V0.6 C3.72 0.8 3.62 0.905 3.42 0.905 H3.02 C2.82 0.905 2.72 0.8 2.72 0.6 V0.4 C2.72 0.2 2.82 0.095 3.02 0.095 Z M4.1 1 V0.34 C4.1 0.18 4.2 0.095 4.36 0.095 H5.02 C5.18 0.095 5.28 0.18 5.28 0.34 V1 M4.69 0.36 V1 M5.72 0 V1'));
+  g.restore();
+}
+
+/* ---------- De platen ---------- */
+
+/** Straalsgewijs geborsteld metaal, zoals de cameraschijf van OnePlus. */
+const brushed = (dark, lines = true) => canvasTexture(1024, 1024, (g, s) => {
+  const c = s / 2, q = g.createConicGradient(-Math.PI / 2, c, c), tone = dark ? ['#212124', '#505055', '#303034'] : ['#c9c9cb', '#ffffff', '#e2e2e3'];
+  [[0, 0], [0.03, 2], [0.1, 0], [0.16, 2], [0.25, 0], [0.3, 1], [0.36, 2], [0.45, 0], [0.5, 2], [0.56, 0], [0.64, 2], [0.75, 0], [0.8, 1], [0.86, 2], [0.95, 0], [1, 0]].forEach(([o, t]) => q.addColorStop(o, tone[t])); g.fillStyle = q; g.fillRect(0, 0, s, s);
+  if (lines) for (let i = 0; i < 240; i++) { const a = (i / 240) * TAU; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.3, c + Math.sin(a) * c * 0.3); g.lineTo(c + Math.cos(a) * c, c + Math.sin(a) * c); g.lineWidth = 1.6; g.strokeStyle = i % 2 ? (dark ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.5)') : (dark ? 'rgba(0,0,0,.4)' : 'rgba(90,92,98,.17)'); g.stroke(); }
+});
+
+const DECKS = {
+  op13(k, color) {
+    const [x, y] = [30.1, 34.4], dark = !!color.darkDisc, metal = k.metal(color.disc, 0.2), line = k.outside({ color: color.disc, metalness: 0.4, roughness: 0.3 }, 0.8);
+    k.shade(x, y, 26.4); k.turn(circ(26.3, 60), x, y, [[[0, -0.1], [0.12, 0.25], [0.4, 0.7], [0.8, 1.2], [1.1, 1.55]], [[1.1, 1.55], [1.25, 1.7], [1.5, 1.72]], [[1.5, 1.72], [1.62, 1.6]]], metal);
+    k.turn(circ(24.68, 60), x, y, [[[0, 1.6], [0.42, 1.5]]], k.metal(dark ? '#0c0c0e' : '#6f7278', 0.3)); // smalle groef
+    k.turn(circ(24.26, 60), x, y, [[[0, 1.5], [0.32, 1.72]]], metal, { cap: [0.32, 1.72], w: 48.5, h: 48.5, face: k.plate(brushed(dark), 0.24, 0.4) });
+    const eye = [[20.95, 25.3, { well: 0.56, iris: 0.3, coat: 'teal' }], [39.25, 25.3, { well: 0.46, iris: 0.22, coat: 'teal' }], [20.95, 43.5, { well: 0.54, iris: 0.34, coat: 'teal' }], [39.25, 43.5, { draw: 'flash13' }]];
+    for (const [ex, ey, o] of eye) k.glass(ex, ey, 7.15, 1.72, o, { rim: 0.24, rise: 0.12, mat: metal });
+    k.dot(49, 34.4, 0.42, 1.74, '#101114');
+    // Metalen lijn over de rug, links en rechts van de schijf
+    for (const [a, b] of [[0.7, 4.3], [56, 75.8]]) { k.bar(a, b, 34.4, 1.5, 0.05, k.M.seam); k.bar(a, b, 34.4, 1.05, 0.12, line); }
+    k.mark(markH(), 65.9, 24, 5.4, k.ink(color.mark, 0.1));
+  },
+  op12(k, color) {
+    const [x, y] = [28.9, 36.95], steel = k.metal(color.disc, 0.1), W = 47.2;
+    k.slab(1.6, 9.75, 30, 64.15, 0.5, 0.1, k.M.seam); k.slab(1.6, 9.95, 30, 63.95, 0.4, 0.14, k.plate(canvasTexture(256, 8, (g) => { const q = g.createLinearGradient(0, 0, 256, 0), c = new THREE.Color(color.disc); [[0, 1.05], [0.07, 0.5], [0.13, 1.12], [0.19, 0.95], [0.3, 0.72], [0.6, 0.92], [1, 0.7]].forEach(([o, v]) => q.addColorStop(o, `#${c.clone().multiplyScalar(v).getHexString()}`)); g.fillStyle = q; g.fillRect(0, 0, 256, 8); }), 0.35, 0.2, 0.6)); k.edge('left', 9.9, 64, steel);
+    k.shade(x, y, 27.6); k.turn(circ(27.45, 64), x, y, [[[0, -0.1], [0.1, 0.4], [0.35, 1], [0.75, 1.6], [1.25, 2.15], [1.6, 2.45]], [[1.6, 2.45], [1.75, 2.58], [2.05, 2.6]], [[2.05, 2.6], [2.3, 2.5]]], steel);
+    k.turn(circ(25.15, 64), x, y, [[[0, 2.5], [1.5, 2.2]]], k.spun(color.disc), { w: 50.3, h: 50.3 }); // schuine, gedraaide binnenrand
+    const text = color.lite ? 'rgba(80,84,92,.75)' : color.art === 'marble' ? 'rgba(20,52,50,.6)' : 'rgba(255,255,255,.4)';
+    const face = canvasTexture(1180, 1180, (g) => {
+      const s = 1180 / W; if (color.art === 'marble') { g.scale(s, s); marble(g, W, W, 3); g.setTransform(1, 0, 0, 1, 0, 0); } else { g.drawImage(brushed(!color.lite, false).image, 0, 0, 1180, 1180); if (color.lite) { g.fillStyle = 'rgba(214,215,220,.35)'; g.fillRect(0, 0, 1180, 1180); } }
+      g.scale(s, s); g.translate(W / 2, W / 2); g.fillStyle = text; g.font = `500 1.75px ${FONT}`; g.textAlign = 'center';
+      for (const [str, mid] of [['F1.6 23mm', -Math.PI / 2 + 0.02], ['F2.2 14mm', 0.02], ['F2.6 70mm', Math.PI / 2]]) [...str].forEach((ch, i) => { const a = mid + (i - (str.length - 1) / 2) * 0.056; g.save(); g.rotate(a + Math.PI / 2); g.fillText(ch, 0, -20.6); g.restore(); });
+      g.save(); g.translate(-18.9, 0.1); g.scale(4.6, 4.6); g.fillStyle = color.art === 'marble' ? '#1f3b3c' : color.lite ? '#8a8d94' : '#7b7d83'; for (const lx of [-0.24, 0.26]) { g.beginPath(); g.moveTo(lx - 0.17, 0.5); g.lineTo(lx + 0.07, 0.5); g.lineTo(lx + 0.33, -0.5); g.lineTo(lx + 0.09, -0.5); g.fill(); } g.fillRect(-0.64, -0.07, 1.08, 0.14); g.restore();
+    });
+    k.turn(circ(23.65, 64), x, y, [], null, { cap: [0, 2.2], w: W, h: W, face: color.art === 'marble' ? k.plate(face, 0.15, 0.24, 1) : k.plate(face, 0.24, 0.4) });
+    for (const [ex, ey, o] of [[19.35, 27.25, { well: 0.52, iris: 0.33, coat: 'teal' }], [38.6, 27.25, { well: 0.44, iris: 0.22, coat: 'blue' }], [19.35, 46.7, { box: [0.5, 0.66], iris: 0.3, coat: 'blue' }], [38.6, 46.7, { draw: 'flash12' }]]) k.glass(ex, ey, 7.2, 2.2, o, { rim: 0.34, rise: 0.3, mat: steel });
+    k.lamp(9.1, 13.55, 2.5, 0.16);
+  },
+  xiaomi14(k, color) {
+    const [x, y] = [26.55, 26.2], rim = k.M.frame, o = (s, r) => outline(43.6 - s, 45 - s, r, 2.3, 24);
+    k.shade(x, y, 22, 1); k.turn(o(0, 10.6), x, y, [[[0, -0.1], [0.1, 0.7], [0.3, 1.1], [0.6, 1.25]], [[0.6, 1.25], [1.1, 1.3]], [[1.1, 1.3], [1.18, 1.75], [1.35, 1.95]], [[1.35, 1.95], [1.6, 2.02], [1.9, 2]]], rim);
+    k.turn(o(3.6, 8.9), x, y, [[[0, 1.9], [0.18, 2.06]]], k.M.black, { cap: [0.18, 2.06], w: 40, h: 41.4, face: k.panel(xiaomiGlass(x, y, 40, 41.4, true)) });
+  },
+  xiaomi15(k, color) {
+    const [x, y] = [26.5, 26.4], silver = !!color.silver, o = (s, r) => outline(44.4 - s, 44.6 - s, r, 2.4, 24);
+    k.shade(x, y, 23, 1); k.turn(o(-1.6, 11.6), x, y, [[[0, -0.06], [0.5, 0.05], [0.9, 0.3], [1.1, 0.7]]], silver ? k.M.frame : k.M.island);
+    k.turn(o(0.6, 10.4), x, y, [[[0, 0.5], [0, 1.2], [0.1, 1.6], [0.36, 1.9], [0.8, 2]]], silver ? k.M.frame : k.metal('#26272b', 0.12));
+    k.turn(o(2.2, 9.6), x, y, [], null, { cap: [0, 2], w: 42.2, h: 42.4, face: k.panel(xiaomiGlass(x, y, 42.2, 42.4, false, silver)) });
+    k.lozenge(55, 16.8, 2.4, 9.2);
+  },
+  nothing3a(k) {
+    const cx = 38.7, cy = 36.8, pill = (w, h) => outline(w, h, h / 2, 2, 30), bump = k.outside({ color: k.color.bump, metalness: 0.05, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02 }, 1, true);
+    k.turn(pill(50.2, 24), cx + 0.1, cy, [[[0, -0.05], [0.12, 0.3], [0.7, 0.75]], [[0.7, 0.75], [3.4, 1.1], [3.9, 1.12]]], bump, { cap: [3.9, 1.12], w: 50.2, h: 24 });
+    k.turn(pill(40.5, 14.7), cx, cy - 0.05, [[[0, 1], [0, 2], [0.14, 2.24], [0.5, 2.3]]], k.metal('#5a595a', 0.42), { cap: [0.5, 2.3], w: 40.5, h: 14.7 });
+    k.turn(pill(25.6, 12.5), 32.2, cy - 0.05, [], null, { cap: [0, 2.34], w: 25.6, h: 12.5, face: k.panel(canvasTexture(1024, 500, (g) => { g.scale(40, 40); g.fillStyle = '#0b0a0a'; g.fillRect(0, 0, 26, 13); g.translate(-19.4, -30.5); drawEye(g, 25.7, 36.75, 3.3, { well: 0.92, iris: 0.4, coat: 'blue', face: 0, wall: '#1d1d1f', sheen: 0 }); drawEye(g, 38.7, 36.75, 2.3, { well: 0.92, iris: 0.38, coat: 'grey', face: 0, wall: '#1d1d1f', sheen: 0 }); })) });
+    k.glass(51.8, 36.75, 5.2, 2.32, { well: 0.6, iris: 0.27, coat: 'blue', sheen: 0 }, { rim: 0.12, rise: 0.02, mat: k.M.black });
+    k.lamp(32.3, 17.45, 1.35, 0.14, '#cfc9bf');
+    const glow = k.outside({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.4, roughness: 0.5 });
+    for (const [r, a, b] of [[31.45, 198, 239.6], [31.9, -14, 30.9], [31.95, 133.2, 152.8]]) k.arcStrip(38.55, 36.9, r, 1.12, a, b, glow);
+  },
+  fair6(k, color) {
+    for (const [x, y, o] of [[15.1, 15.35, { well: 0.44, iris: 0.24, coat: 'grey', sheen: 0.05 }], [15.1, 32.4, { well: 0.44, iris: 0.24, coat: 'grey', sheen: 0.05 }], [32.1, 15.35, { draw: 'plain' }]]) {
+      k.shade(x, y, 7.1); k.turn(circ(7.05), x, y, [[[0, -0.05], [0, 1.2], [0.12, 1.42], [0.36, 1.5]], [[0.36, 1.5], [0.62, 1.44]]], k.gloss('#101112')); k.glass(x, y, 6.45, 1.36, o, { rim: 0, rise: 0.06 });
+    }
+    k.lamp(26.8, 26.95, 1.9, 0.1, '#d8dad9', k.M.lampWhite);
+    k.bar(-0.05, 73.35, 49.9, 0.22, 0.03, k.M.seam); // naad tussen de twee delen van de achterkant
+    for (const x of [6.75, 66.55]) { k.disc(x, 57.1, 1.85, 0.03, k.M.seam); k.disc(x, 57.1, 1.62, 0.05, k.ink(color.screw, 0.15)); k.disc(x, 57.1, 1.05, 0.07, k.M.seam); k.disc(x, 57.1, 0.82, 0.08, k.ink(color.screw, 0.15)); k.disc(x, 57.1, 0.42, 0.1, k.M.black); }
+    k.word('fairphone', 36.6, 146.6, 19.6, color.mark, 500);
+  },
+  fair5(k, color) {
+    const at = [[16.05, 16.35], [31.35, 16.35], [16.3, 31.35]].map(([x, y]) => [k.X(x), k.Y(y)]), mid = [k.X(21.6), k.Y(21.6)], list = [at[1], at[0], at[2]].map(([a, b]) => [a - mid[0], b - mid[1]]), body = k.color.clear ? k.outside({ color: color.isle, metalness: 0.25, roughness: 0.5 }) : k.M.island, steel = k.metal(color.lensRing ?? '#5b5e63', 0.24);
+    k.turn(hull(list, 9.1), 21.6, 21.6, [[[0, 0.03], [0.24, 0.03]]], k.M.seam); k.turn(hull(list, 8.85), 21.6, 21.6, [[[0, 0], [0, 1.05], [0.1, 1.3], [0.4, 1.4]]], body, { cap: [0.4, 1.4] });
+    for (const [x, y, o] of [[16.05, 16.35, { well: 0.72, iris: 0.3, coat: 'blue', wall: '#34363b', sheen: 0.03 }], [16.3, 31.35, { well: 0.62, iris: 0.28, coat: 'teal', wall: '#3a3b3e', sheen: 0.03 }], [31.35, 16.35, { draw: 'plain' }]]) k.glass(x, y, 6.2, 1.4, o, { rim: 0.34, rise: 0.22, mat: steel });
+    k.lamp(26.6, 27.1, 2.05, 1.42, '#cfcac0');
+    k.logo(37.9, 133.2, 29.2);
+  },
+};
+
+/** Het zwarte glas van Xiaomi: vier dunne cirkels, de lenzen en de letters in het midden. */
+const xiaomiGlass = (cx, cy, w, h, flash, silver) => canvasTexture(Math.round(w * 26), Math.round(h * 26), (g) => {
+  g.scale(26, 26); const q = g.createLinearGradient(0, 0, w, h);
+  if (silver) { q.addColorStop(0, '#f2f3f4'); q.addColorStop(0.5, '#e4e5e7'); q.addColorStop(1, '#d3d4d7'); } else { q.addColorStop(0, '#060607'); q.addColorStop(0.55, '#0a0a0c'); q.addColorStop(1, '#131316'); }
+  g.fillStyle = q; g.fillRect(0, 0, w, h); g.translate(w / 2 - cx, h / 2 - cy);
+  for (const [x, y, o] of [[17.35, 17.25, { well: 0.52, iris: 0.27, coat: 'blue' }], [17.35, 35.6, { well: 0.44, iris: 0.27, coat: flash ? 'teal' : 'blue' }], [35.3, 35.6, { well: 0.44, iris: 0.24, coat: 'grey' }], [35.3, 17.25, null]]) {
+    if (o) drawEye(g, x, y, 7.2, { ...o, face: silver ? '#111214' : 0, sheen: silver ? 0.05 : 0, wall: '#17181c' }); else if (silver) { g.beginPath(); g.arc(x, y, 7.2, 0, TAU); g.fillStyle = '#17181a'; g.fill(); }
+    g.beginPath(); g.arc(x, y, 7.2, 0, TAU); g.lineWidth = 0.13; g.strokeStyle = silver ? 'rgba(60,62,68,.8)' : 'rgba(255,255,255,.2)'; g.stroke();
+    if (!o && flash) { spot(g, x, y, 1.95, 'ffffff f4f1ea ded9cf c4bfb6'); g.strokeStyle = 'rgba(150,140,120,.5)'; g.lineWidth = 0.14; g.beginPath(); g.moveTo(x - 1.3, y); g.lineTo(x + 1.3, y); g.moveTo(x, y - 1.3); g.lineTo(x, y + 1.3); g.stroke(); }
+    if (!o && !flash) { spot(g, x, y, 1.6, '3c3e44 1b1c20 0b0b0d'); g.strokeStyle = 'rgba(210,214,224,.4)'; g.lineWidth = 0.22; g.beginPath(); g.moveTo(x - 0.9, y - 0.9); g.lineTo(x + 0.9, y + 0.9); g.moveTo(x + 0.9, y - 0.9); g.lineTo(x - 0.9, y + 0.9); g.stroke(); spot(g, x - 3.2, y - 2.8, 1.5, '17181b 0c0c0e'); }
+  }
+  g.save(); g.translate(26.35, 30.3); g.rotate(-Math.PI / 2); g.fillStyle = silver ? '#2a2b2e' : '#e9eaec'; g.font = `600 2.5px ${FONT}`; g.fillText('LEICA', 0, 0, 7.7); g.font = `500 0.86px ${FONT}`; g.fillStyle = silver ? '#4a4b50' : 'rgba(233,234,236,.8)'; g.fillText('VARIO-SUMMILUX', 0, 1.7, 7.7); g.fillText(flash ? '1:1.6-2.2/14-75 ASPH.' : '1:1.62-2.2/14-60 ASPH.', 0, 2.75, 7.7); g.restore();
+  g.beginPath(); g.arc(26.9, 42.7, 0.42, 0, TAU); g.fillStyle = silver ? '#26272a' : '#26272b'; g.fill();
+});
+
+export function buildDeck(ph, color, { add, X, Y, base, M, outside, tex, group, logo, wrap }) {
+  const put = (geo, mat, x, y, z) => add(group, geo, mat, x, y, base + z);
+  const k = {
+    M, X, Y, outside, color,
+    metal: (c, rough) => outside({ color: c, metalness: 0.95, roughness: rough }, 0.8),
+    gloss: (c) => outside({ color: c, metalness: 0.2, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03 }, 0.7, true),
+    ink: (c, metalness) => outside({ color: c, metalness, roughness: 0.34 }, 0.8),
+    plate: (map, metalness, roughness, clearcoat = 0) => outside({ map, metalness, roughness, clearcoat, clearcoatRoughness: 0.03 }, 0.8, true),
+    panel: (map) => outside({ map, metalness: 0.05, roughness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.02 }, 0.7, true),
+    spun: (c) => outside({ color: c, map: tex.lathe, metalness: 0.8, roughness: 0.28 }, 0.6),
+    /** Trekt een profiel langs een omtrek; cap sluit het af, met een eigen materiaal als `face` er is. */
+    turn(o, x, y, strips, mat, { cap, w = 1, h = 1, face } = {}) { const at = [X(x), Y(y)]; if (strips.length) put(sweep(o, strips, { cap: face ? undefined : cap, w, h }), mat, ...at, 0); if (cap && face) put(sweep(o, [], { cap, w, h }), face, ...at, 0); },
+    /** Rond lensglas met een dun metalen randje. */
+    glass(x, y, r, z, o, { rim = 0.2, rise = 0.1, mat } = {}) { if (rim) put(ring(r + rim, r - 0.12, rise, 0.08), mat, X(x), Y(y), z); put(lensDisc(r), M.optic(eyeTexture(o)), X(x), Y(y), z + rise * 0.6 + 0.02); },
+    disc: (x, y, r, z, mat) => put(disc(r), mat, X(x), Y(y), z),
+    dot: (x, y, r, z, c) => put(disc(r), outside({ color: c, roughness: 0.5 }, 0.5), X(x), Y(y), z),
+    bar: (a, b, y, w, t, mat) => put(slab(b - a, w, 0.05, t, { soft: 0.04 }), mat, X((a + b) / 2), Y(y), 0),
+    slab: (x0, y0, x1, y1, r, t, mat) => put(slab(x1 - x0, y1 - y0, r, t, { soft: 0.05 }), mat, X((x0 + x1) / 2), Y((y0 + y1) / 2), 0),
+    edge: (side, y0, y1, mat) => wrap(side, y0, y1, mat),
+    lamp(x, y, r, z, c = '#d9d6d0', mat = M.lamp) { put(ring(r + 0.24, r - 0.05, 0.1, 0.04), outside({ color: c, metalness: 0.7, roughness: 0.25 }, 0.5), X(x), Y(y), z - 0.02); put(lensDisc(r), mat, X(x), Y(y), z + 0.05); },
+    lozenge(x, y, w, h) { put(slab(w + 0.3, h + 0.3, w / 2 + 0.15, 0.04), M.seam, X(x), Y(y), 0); put(slab(w, h, w / 2, 0.08), outside({ map: canvasTexture(96, 368, (g) => { g.scale(40, 40); const q = g.createLinearGradient(0, 0, 0, 9.2); q.addColorStop(0, '#e9e8e4'); q.addColorStop(0.5, '#cfcdc8'); q.addColorStop(1, '#e4e2dd'); g.fillStyle = q; g.fillRect(0, 0, 3, 10); g.fillStyle = '#d2a63f'; for (const a of [1.7, 6.1]) { g.beginPath(); g.roundRect(0.55, a, 1.3, 1.5, 0.2); g.fill(); } g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0.4, 4.1, 1.6, 0.9); g.strokeStyle = 'rgba(90,88,82,.4)'; g.lineWidth = 0.1; g.strokeRect(0.35, 0.8, 1.7, 7.6); }), roughness: 0.25, metalness: 0.1 }, 0.6), X(x), Y(y), 0); },
+    arcStrip(x, y, r, half, a, b, mat) { const [p, q] = [-b, -a].map((d) => (d * Math.PI) / 180), s = new THREE.Shape(), at = (R, t) => [Math.cos(t) * R, Math.sin(t) * R]; s.absarc(0, 0, r + half, p, q, false); s.absarc(...at(r, q), half, q, q + Math.PI, false); s.absarc(0, 0, r - half, q, p, true); s.absarc(...at(r, p), half, p + Math.PI, p + TAU, false); put(new THREE.ShapeGeometry(s, 40), mat, X(x), Y(y), 0.05); },
+    mark(geo, x, y, h, mat) { put(geo, mat, X(x), Y(y), 0.03).scale.set(h, h, 1); },
+    /** Zachte schaduw rond een verhoogd deel. */
+    shade(x, y, r, square) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.55, r * 2.55), new THREE.MeshBasicMaterial({ map: tex.soft, transparent: true, depthWrite: false, opacity: square ? 0.7 : 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); m.material.userData.seeThrough = true; m.position.set(X(x) + r * 0.03, Y(y) - r * 0.05, base + 0.02); m.renderOrder = 1; group.add(m); },
+    word(text, x, y, w, c, weight) { const t = canvasTexture(1024, 256, (g) => { g.fillStyle = '#fff'; g.font = `${weight} 190px ${FONT}`; g.font = `${weight} ${(190 * 1000) / g.measureText(text).width}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 118); }), m = outside({ color: c, map: t, transparent: true, metalness: 0.2, roughness: 0.4 }, 0.8); m.userData.seeThrough = true; put(new THREE.PlaneGeometry(w, w / 4), m, X(x), Y(y), 0.03); },
+    logo: (x, y, w) => { const l = logo(w); l.position.set(X(x), Y(y), base + 0.03); group.add(l); },
+  };
+  DECKS[ph.deck](k, color);
+  if (ph.letters) { // xiaomi, van onder naar boven te lezen
+    const { x, y, w } = ph.letters, t = canvasTexture(1180, 220, (g) => { g.strokeStyle = '#fff'; g.translate(10, 10); drawXiaomi(g, 196); }), m = outside({ color: color.mark, map: t, transparent: true, metalness: 0.5, roughness: 0.32 }, 0.8);
+    m.userData.seeThrough = true; const q = put(new THREE.PlaneGeometry((w * 1180) / 1141, (w * 220) / 1141), m, X(x), Y(y), 0.03); q.rotation.z = Math.PI / 2;
+  }
+}
