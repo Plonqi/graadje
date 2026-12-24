@@ -126,6 +126,7 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
     white: inside({ map: top, metalness: 0, roughness: 0.4 }),
     barrel: inside({ color: '#0d0e10', metalness: 0.4, roughness: 0.35 }),
     lens: new THREE.MeshPhysicalMaterial({ map: lens, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.02 }),
+    glass: new THREE.MeshPhysicalMaterial({ map: base, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 }),
     smd: inside({ color: '#ffffff', metalness: 0.1, roughness: 0.5 }),
     tin: inside({ color: '#d7d9da', metalness: 0.75, roughness: 0.35 }),
     screw: inside({ color: '#c3c5c8', metalness: 0.95, roughness: 0.28 }),

@@ -149,22 +149,24 @@ export const eightSided = (x0, y0, x1, y1, c, r = 0.5) => shape([[x0 + c, y0], [
  */
 export function assemble({ kind, model, lenses, W, H, T, group, inside, tray }) {
   ready();
-  const lift = T / 2 - 3.6, floor = -T / 2 + 1.5, board = 0.35 + lift, sub = 0.1 + lift;
+  const lift = T / 2 - 3.6, floor = model.floor === undefined ? -T / 2 + 1.5 : model.floor + lift, board = 0.35 + lift, sub = 0.1 + lift;
   const art = atlases(kind, W, H,
     (p) => { const k = brushes(p); model.base(k); model.sockets.forEach((q) => k.socket(...q)); model.after?.(k); },
     (p) => model.top(brushes(p)));
   const b = bench({ W, H, group, inside, ...art, level: (z) => (z === 'top' ? board : sub) }), { M, piece, tube, chips, parts, screws } = b;
   const z = (v) => (v === 'floor' ? floor : v + lift);
+  if (model.glass) M.lens.color.set(model.glass);
   tray(M.tray, floor);
   for (const [s, z0, z1, mat, bevel = 0.12] of model.pieces) piece(s, z(z0), z(z1), M[mat], bevel);
   for (const [x0, y0, x1, y1, low = 0.35] of model.sockets) piece(box(x0, y0, x1, y1, 0.12), z(low), z(low + 0.55), M.print, 0.06);
   for (const [i, r, z0, len, glass, dx = 0, dy = 0] of model.tubes) tube(lenses[i].x + dx, lenses[i].y + dy, r, z(z0), len, glass);
+  for (const [s, h] of model.prisms ?? []) piece(s, z(h), z(h) + 0.08, M.glass, 0.02);
   chips(model.chips); parts([], scatter(model.fields, board, sub)); screws(model.screws.map(([x, y, h, solid]) => [x, y, 'any', z(h), solid]));
 }
 
 /** Plaats van de onderdelen voor de warmte en de labels: [midden x, midden y, breedte, hoogte]. */
 export function place(model, lenses) {
   const at = ([x, y, w, h]) => ({ x, y, w, h }), l = lenses[1], r = l.r * 2, q = model.places;
-  return { camera: { x: l.x, y: l.y, w: r, h: lenses[2].y - lenses[0].y + r }, soc: at(q.soc), memory: at(q.memory), modem: at(q.modem), battery: at(q.battery), port: at(q.port), speaker: at(q.speaker), subboard: at(q.subboard), boards: [] };
+  return { camera: q.camera ? at(q.camera) : { x: l.x, y: l.y, w: r, h: lenses[2].y - lenses[0].y + r }, soc: at(q.soc), memory: at(q.memory), modem: at(q.modem), battery: at(q.battery), port: at(q.port), speaker: at(q.speaker), subboard: at(q.subboard), boards: [] };
 }
 export { INK, LIGHT };

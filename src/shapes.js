@@ -4,13 +4,15 @@
  */
 import * as THREE from 'three';
 
-/** Omtrek met de klok tegen. n = 2 geeft een cirkelhoek, hoger een vloeiendere. */
+/**
+ * Omtrek met de klok tegen. n = 2 geeft een cirkelhoek, hoger een vloeiendere.
+ * r mag ook per hoek: [rechtsboven, linksboven, linksonder, rechtsonder].
+ */
 export function outline(w, h, r, n = 2, seg = 18) {
-  const R = Math.min(r * (1 + (n - 2) * 0.32), w / 2, h / 2);
   const pts = [];
-  const corners = [[w / 2 - R, h / 2 - R, 0], [-w / 2 + R, h / 2 - R, 1], [-w / 2 + R, -h / 2 + R, 2], [w / 2 - R, -h / 2 + R, 3]];
+  const corners = [0, 1, 2, 3].map((q) => { const R = Math.min((r[q] ?? r) * (1 + (n - 2) * 0.32), w / 2, h / 2); return [(q === 0 || q === 3 ? 1 : -1) * (w / 2 - R), (q < 2 ? 1 : -1) * (h / 2 - R), q, R]; });
   const pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
-  for (const [cx, cy, q] of corners) {
+  for (const [cx, cy, q, R] of corners) {
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * (Math.PI / 2);
       let x = Math.cos(a), y = Math.sin(a);
@@ -22,6 +24,14 @@ export function outline(w, h, r, n = 2, seg = 18) {
     }
   }
   return pts;
+}
+
+/** Afgeronde rechthoek met ellipshoeken: rx in de breedte, ry in de hoogte (standaard de halve hoogte: een pil). */
+export function oval(w, h, rx, ry = h / 2, seg = 24) {
+  return [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([sx, sy, q]) => Array.from({ length: seg + 1 }, (_, i) => {
+    const a = (q + i / seg) * (Math.PI / 2), x = Math.cos(a), y = Math.sin(a), l = Math.hypot(x / rx, y / ry);
+    return { x: sx * (w / 2 - rx) + rx * x, y: sy * (h / 2 - ry) + ry * y, nx: x / rx / l, ny: y / ry / l };
+  }));
 }
 
 /** Kwartboog als profiel: van (d0,z0) naar (d1,z1), bol naar buiten. */

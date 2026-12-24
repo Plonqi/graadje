@@ -106,11 +106,13 @@ test('toestellen herkennen', () => {
   assert.equal(id({ model: 'Pixel 10' }), 'pixel-10');
   assert.equal(id({ model: 'Pixel 10 Pro' }), 'pixel-10-pro');
   assert.equal(id({ model: 'Pixel 10 Pro XL' }), 'pixel-10-pro-xl');
+  assert.equal(id({ model: 'Pixel 10 Pro Fold' }), 'pixel-10-pro-fold');
+  assert.equal(id({ model: 'Pixel 10a' }), 'pixel-10a');
+  assert.equal(detectPhone({ model: 'Pixel 9 Pro Fold' }), null);
   assert.equal(id({ model: 'XX-123', marketName: 'Samsung Galaxy S26' }), 's26');
   assert.equal(detectPhone({ model: 'SM-A366B' }).name, 'Galaxy A36');
   assert.equal(detectPhone({ model: 'SM-A366B' }).exact, false);
   assert.equal(detectPhone({ model: 'moto g54' }), null);
-  assert.equal(detectPhone({ model: 'Pixel 10 Pro Fold' }), null);
   assert.equal(detectPhone(null), null);
 });
 

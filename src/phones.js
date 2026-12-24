@@ -154,6 +154,73 @@ const pixelA = {
   dots: [dot(46, 18.6, 2.3)],
 };
 
+/*
+ * Pixel 10-serie: nagemeten op Googles eigen productfoto's (ruim 11 beeldpunten per mm); zie README.
+ *  visor  body: metalen balk die op de achterkant ligt { x0, y0, x1, y1, rx } met hoogte up
+ *         panes: ruitjes van zwart glas, met daaronder de lenzen: [soort, x, y, straal van het huis, straal van het glas]
+ *  fold   dichtgeklapt vouwtoestel: twee platen met een kier, scharnier aan één kant
+ */
+const googleG = (w, y, x) => ({ own: true, w, y, x });
+const sides = (power, len1, volume, len2, more) => [{ side: 'right', y: power, len: len1, w: 3.45, ...more }, { side: 'right', y: volume, len: len2, w: 3.45, ...more }];
+/** De lenzen onder het glas, ook gebruikt om een onderdeel aan te wijzen. */
+const under = (visor) => ({ visor, lenses: visor.panes.flatMap((q) => q.eyes).filter(([kind]) => /wide|main|tele|peri/.test(kind)).map(([, x, y, r]) => lens(x, y, r, 0, 'pane')) });
+const pix10 = {
+  ...base, brand: 'Google', size: [72, 152.8, 8.6], r: 12.3, n: 2.12, edge: 1.15, edgeB: 1.15, seam: 0.1, bezel: 3.2, finish: 'gloss', layout: 'bar', wall: 'pixel10',
+  logo: googleG(13.6, 0.5), hole: { kind: 'punch', r: 2.35, y: 8.2 }, buttons: sides(0.3184, 11.9, 0.4722, 21.1),
+  ...under({
+    body: { x0: 3.6, y0: 14, x1: 68.5, y1: 36.7, rx: 12.6, up: 3.5 },
+    panes: [{ x0: 4.4, y0: 14.8, x1: 52.3, y1: 35.9, rx: 11.8, eyes: [['wide', 15, 25.35, 3.1, 1.35], ['spot', 24, 25.2, 0.5], ['main', 33.4, 25.4, 4, 2.7], ['tele', 45.4, 25.4, 2.8, 2.2]] }],
+  }),
+  dots: [dot(59.9, 25.4, 3.05, 'flash', 3.5)],
+  antennas: { left: [25.3, 136.8], right: [25.3, 136.8], top: [36], bottom: [27.4], half: 0.66 },
+  ports: { bottom: [['slot', 13.8, 23.2], ['usb', 36], ['slot', 48.8, 58.2]], top: [14.2, ['sim', 45.5, 64.5]] },
+};
+const pix10pro = {
+  ...pix10, r: 12.5, n: 2.2, polish: true, finish: 'matte', bezel: 3.1, logo: googleG(13.6, 0.5),
+  ...under({
+    body: { x0: 3.8, y0: 14, x1: 68.2, y1: 36.5, rx: 12.6, up: 3.5 },
+    panes: [{ x0: 4.5, y0: 14.65, x1: 52.2, y1: 35.9, rx: 11.9, shine: true, eyes: [['wide', 13.6, 25.2, 3.6, 1.8], ['main', 29.2, 25.2, 5.2, 2.9], ['peri', 41.9, 25.3, 3.6, 2.35], ['spot', 48.8, 25.3, 0.4]] }],
+  }),
+  dots: [dot(58.4, 20.75, 3, 'flash', 3.5), dot(58.4, 29.8, 3.1, 'temp', 3.5)],
+};
+const pix10xl = {
+  ...pix10pro, size: [76.6, 162.8, 8.5], r: 12.3, n: 2.14, bezel: 2.8, logo: googleG(14.2, 0.5), hole: { kind: 'punch', r: 2.35, y: 8 }, buttons: sides(0.3087, 11.9, 0.453, 20.9),
+  ...under({
+    body: { x0: 3.6, y0: 14, x1: 73, y1: 37, rx: 13, up: 3.5 },
+    panes: [{ x0: 4.35, y0: 14.65, x1: 57, y1: 36.3, rx: 12.2, shine: true, eyes: [['wide', 14.2, 25.5, 3.7, 1.8], ['spot', 20.6, 31.9, 0.35], ['main', 29.8, 25.5, 5, 2.9], ['peri', 42.3, 25.5, 3.6, 2.35], ['spot', 51.5, 25.6, 0.5]] }],
+  }),
+  dots: [dot(63.2, 20.9, 3.05, 'flash', 3.5), dot(63.2, 30.15, 3.1, 'temp', 3.5)],
+  antennas: { left: [25.5, 146.8], right: [25.5, 146.8], top: [38.3], bottom: [29.7], half: 0.66 },
+  ports: { bottom: [['slot', 16.1, 25.5], ['usb', 38.3], ['slot', 51.1, 60.5]], top: [15.4, ['sim', 49, 68]] },
+};
+const pix10a = {
+  ...pix10, size: [73, 153.9, 9], r: 12.7, n: 2.12, edge: 1.2, edgeB: 1.2, finish: 'matte', bezel: 3.95, logo: googleG(13.5, 0.499),
+  hole: { kind: 'punch', r: 2.4, y: 9.1 }, buttons: sides(0.3203, 11.4, 0.4734, 20.9),
+  ...under({ panes: [{ x0: 7.4, y0: 11.8, x1: 37.9, y1: 31.2, rx: 10.4, eyes: [['wide', 16, 21.5, 3.1, 1.3], ['main', 29.1, 21.45, 3.3, 2.5]] }] }),
+  dots: [dot(46.1, 21.5, 2.95, 'flash', 0)],
+  antennas: { left: [21.4, 133.5], right: [21.4, 133.5], top: [36.5], bottom: [26.9], half: 0.66 },
+  ports: { bottom: [['slot', 16.4, 25.7], ['usb', 36.5], ['slot', 47.3, 56.6]], top: [22], right: [['sim', 36.4, 51.3]] },
+};
+const pix10fold = {
+  ...pix10, size: [76.3, 155.2, 10.8], r: 12.6, n: 2.12, edge: 1.1, edgeB: 1.1, finish: 'matte', bezel: 2.7, logo: googleG(13.7, 0.5105, 0.49),
+  fold: { x1: 74.8, r: [3.2, 12.6, 12.6, 3.2], glass: { x0: 1.25, y0: 1.25, x1: 73.35, y1: 153.95, r: 10.6 }, gap: 0.45 },
+  hole: { kind: 'punch', r: 2.3, y: 8.6 }, buttons: sides(0.34, 14.4, 0.518, 20.1, { w: 2.5, z: 2.7 }),
+  ...under({
+    body: { x0: 4.5, y0: 4.4, x1: 52, y1: 39.4, rx: 11, ry: 10.4, up: 3 },
+    panes: [
+      { x0: 7, y0: 6.7, x1: 37.5, y1: 21.15, rx: 8, shine: true, eyes: [['spot', 14.7, 13.9, 0.4], ['main', 30.1, 14, 3.3, 2.2]] },
+      { x0: 7, y0: 22.45, x1: 37.5, y1: 36.9, rx: 8, shine: true, eyes: [['wide', 15.6, 29.6, 2.9, 1.5], ['peri', 30.3, 29.6, 2.8, 1.7]] },
+    ],
+  }),
+  dots: [dot(44.8, 14, 2.95, 'flash', 3), dot(44.7, 29.7, 0.6, 'hole', 3)],
+  antennas: { left: [40.9, 114.2], right: [], top: [18.9, 62.8], bottom: [18.9, 62.8], half: 0.55 },
+  ports: { z: 2.75, bottom: [['hole', 28.2], ['usb', 37.6], ['slot', 47.4, 57.4]], top: [24.4] },
+};
+const PRO10 = [
+  c('Moonstone', '#80879a', '#c6cad9', { top: '#8f95a8', bar: '#a9afc0', logo: ['#c3c8d5', '#373b4a'], wall: 'moonstone' }), c('Jade', '#d3e2c3', '#d9ccb4', { bar: '#dacfbd', logo: ['#fdfbee', '#8f8a7a'], wall: 'jade' }),
+  c('Porcelain', '#f1ebe3', '#e9dccb', { bar: '#e6d9ca', logo: ['#fffefa', '#9f968b'], wall: 'porcelain' }), c('Obsidian', '#383c3d', '#8f9596', { top: '#424748', bar: '#686d6d', logo: ['#8a9090', '#101113'], wall: 'obsidian' }),
+];
+
 /* ---------- Apple ---------- */
 const appleLogo = { icon: 'apple', w: 12.6, y: 0.5 };
 const appleButtons = [
@@ -321,18 +388,22 @@ export const PHONES = [
     colors: [c('Blue Black', '#2c313b', '#3d434f'), c('Light Green', '#c9dccb', '#bdd0c0'), c('Gray', '#b9bcc0', '#b4b7bb')],
   }),
 
-  p('pixel-10-pro-xl', 'Pixel 10 Pro XL', pixelPro, {
-    names: ['Pixel 10 Pro XL'], size: [76.6, 162.8, 8.5], r: 12,
-    ...pixelBar(67, [[16.4, 6.8], [32, 6.8], [46.4, 5.2]], [[58.6, 23, 2.2, 'flash'], [58.6, 31, 2, 'sensor']]),
-    colors: [c('Moonstone', '#7d8793', '#9aa3ad'), c('Jade', '#ccd0b4', '#d8c8a0'), PIX.porcelain, PIX.obsidian],
-  }),
-  p('pixel-10-pro', 'Pixel 10 Pro', pixelPro, {
-    names: ['Pixel 10 Pro'],
-    colors: [c('Moonstone', '#7d8793', '#9aa3ad'), c('Jade', '#ccd0b4', '#d8c8a0'), PIX.porcelain, PIX.obsidian],
-  }),
-  p('pixel-10', 'Pixel 10', pixelStd, {
+  p('pixel-10-pro-xl', 'Pixel 10 Pro XL', { ...pix10xl, inside: 'pixel10proxl' }, { names: ['Pixel 10 Pro XL'], colors: PRO10 }),
+  p('pixel-10-pro', 'Pixel 10 Pro', { ...pix10pro, inside: 'pixel10pro' }, { names: ['Pixel 10 Pro'], colors: PRO10 }),
+  p('pixel-10', 'Pixel 10', { ...pix10, inside: 'pixel10' }, {
     names: ['Pixel 10'],
-    colors: [c('Indigo', '#5670b8', '#4a63a8'), c('Frost', '#c5cfe6', '#b4bfd8'), c('Lemongrass', '#e6eba4', '#d3d893'), PIX.obsidian],
+    colors: [
+      c('Indigo', '#3f69c8', '#5c86ea', { top: '#4a78dc', bar: '#4c82f2', logo: '#1f5bc4', wall: 'indigo' }), c('Frost', '#dbe3f6', '#c3cbdc', { bar: '#b8c4da', logo: '#b4c0da', wall: 'frost' }),
+      c('Lemongrass', '#e9ffb8', '#dadabf', { bar: '#d3d4b8', logo: '#bfdc84', wall: 'lemon' }), c('Obsidian', '#3c4242', '#666a6b', { top: '#464d4d', bar: '#606565', logo: '#353b3b', wall: 'obsidian10' }),
+    ],
+  }),
+  p('pixel-10-pro-fold', 'Pixel 10 Pro Fold', { ...pix10fold, inside: 'pixel10fold' }, {
+    names: ['Pixel 10 Pro Fold'],
+    colors: [c('Moonstone', '#80879a', '#a9b0c0', { top: '#8f95a8', bar: '#a6acbd', logo: ['#c3c8d5', '#373b4a'], wall: 'foldmoonstone' }), c('Jade', '#d3e2c3', '#c9c9b0', { bar: '#d2d0b8', logo: ['#f3f0dc', '#8f8a70'], wall: 'foldjade' })],
+  }),
+  p('pixel-10a', 'Pixel 10a', { ...pix10a, inside: 'pixel10a' }, {
+    names: ['Pixel 10a'],
+    colors: [c('Lavender', '#819ff5', '#7f98e4', { logo: '#6d87e0', wall: 'lavender' }), c('Berry', '#ff5766', '#ee4457', { logo: '#ec3650', wall: 'berry' }), c('Fog', '#dbe2db', '#bccac0', { logo: '#b5c6bc', wall: 'fog' }), c('Obsidian', '#393d3c', '#4b4f4e', { logo: '#292d2c', wall: 'obsidian10a' })],
   }),
   p('pixel-9-pro-xl', 'Pixel 9 Pro XL', pixelPro, {
     names: ['Pixel 9 Pro XL'], size: [76.6, 162.8, 8.5], r: 12,

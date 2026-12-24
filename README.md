@@ -17,13 +17,14 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
-De app herkent je toestel vanzelf. Er zitten 42 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 44 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
 | Toestel | Buitenkant | Binnenwerk |
 |---|---|---|
 | Galaxy S26, S26+, S26 Ultra en S26 FE | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de draadloze oplader en met een deel van de luidsprekerkap |
+| Pixel 10, 10 Pro, 10 Pro XL, 10 Pro Fold en 10a | nagemeten op productfoto's | nagetekend van foto's uit Googles reparatiehandleidingen (de 10 Pro ook die van iFixit), zonder de draadloze oplader. De Fold is dichtgeklapt, met de helft waar de camera's zitten |
 | Galaxy S25 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+, op maat gemaakt |
 | Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
 | Galaxy A57 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte A57, zonder de luidspreker |
@@ -104,6 +105,9 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-s26.js`, `-plus`, `-ultra`, `-fe` | het binnenwerk van de Galaxy S26-serie |
 | `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie |
 | `src/wall-s26.js` | de schermachtergrond van de S26-serie |
+| `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
+| `src/inside-pixel-kit.js` | tekengereedschap voor de Pixel 10-serie, boven op dat van de S26 |
+| `src/wall-pixel10.js` | de schermachtergronden van de Pixel 10-serie |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
 | `src/inside-a57.js` | het binnenwerk van de Galaxy A57 |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
