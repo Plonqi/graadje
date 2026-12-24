@@ -147,6 +147,8 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `android/.../Widgets.java` | de twee widgets |
 | `android/.../Updates.java` | kijkt of er een nieuwe versie is |
 | `uitgave/` | de versie die nu online staat |
+| `tools/bouw/` | haalt de Android-SDK op en bouwt de app met alle Android-tests |
+| `tools/controle/` | klikt de app door in een browser, en vergelijkt toestellen met een oudere versie |
 | `tools/uitgave.sh` | controleert een nieuwe versie en zet hem in `uitgave/` |
 | `android/.../LogJob.java` | het meten als de app dicht is |
 

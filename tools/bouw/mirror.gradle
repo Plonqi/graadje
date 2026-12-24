@@ -1,0 +1,7 @@
+// Maven Central via de kopie bij Google, voor omgevingen waar repo.maven.apache.org niet bereikbaar is.
+def M='https://maven-central.storage-download.googleapis.com/maven2/'
+beforeSettings { s ->
+  s.pluginManagement.repositories { google(); maven { url M }; gradlePluginPortal() }
+  s.dependencyResolutionManagement.repositories { google(); maven { url M } }
+}
+allprojects { tasks.withType(Test).configureEach { systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'; testLogging { events 'passed','failed'; exceptionFormat 'full' } } }
