@@ -956,6 +956,11 @@ export function buildPhone(ph, color, shared) {
     const swap = (o) => { if (o.isMesh && o.material.userData.heat !== undefined) o.material = twin(o.material); };
     flap.traverse(swap); fold.sheet.children.forEach((o, i) => i % 2 && swap(o));
     Object.assign(fold, { lid: front, internals: under, lay: O.inside ? INSIDES[O.inside][1](O.inside, [{ x: 0, y: 0, r: 1 }]) : null });
+    // Ook in de tweede helft kun je onderdelen aantikken; de batterij ligt onderop
+    if (fold.lay) for (const id of ['battery', 'port', 'speaker']) {
+      const r = fold.lay[id], t = add(flap, new THREE.PlaneGeometry(r.w, r.h), tapMat, X(r.x), Y(r.y), id === 'battery' ? -T2 + 0.4 : -T2 - 0.6);
+      Object.assign(t.userData, { part: id, half: true }); targets.push(t);
+    }
     fold.set(0);
   }
   { // Wijs één lens aan in plaats van het gat ertussen

@@ -43,7 +43,7 @@ export class Stage {
     this.to = { ...this.now };
     this.levels = {}; this.shown = {};
     this.selected = null;
-    this.marker = null;
+    this.markers = [];
     this.controls();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     this.resize();
@@ -86,7 +86,7 @@ export class Stage {
   }
 
   setPhone(ph, color, { keepPose = true } = {}) {
-    if (this.phone) { this.pivot.remove(this.phone.root); this.phone.dispose(); this.marker = null; }
+    if (this.phone) { this.pivot.remove(this.phone.root); this.phone.dispose(); this.markers = []; }
     this.phone = buildPhone(ph, color, this.shared); this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size, { fold } = this.phone;
@@ -129,7 +129,7 @@ export class Stage {
     if (!this.phone?.fold) return;
     this.to.fold = on ? 1 : 0; if (instant || this.calm) this.now.fold = this.to.fold;
     if (on && this.view === 'outside') this.face('front');
-    this.aim(); this.kick();
+    this.aim(); this.mark(); this.kick();
   }
   get unfolded() { return this.to.fold > 0.5; }
   /** Breedte, hoogte en dikte van dit moment. */
@@ -199,14 +199,18 @@ export class Stage {
   /** Witte rand om het gekozen onderdeel. */
   mark() {
     if (!this.phone) return;
-    if (this.marker) { this.marker.removeFromParent(); this.marker.geometry.dispose(); this.marker.material.dispose(); this.marker = null; }
-    const a = this.phone.anchors[this.selected];
+    for (const m of this.markers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
+    this.markers = [];
+    const a = this.phone.anchors[this.selected], { fold, root, size } = this.phone;
     if (!a || this.selected === 'display') return;
-    const o = outline(a.w + 3.4, a.h + 3.4, 2.6, 2, 8);
-    const g = sweep(o, [[[0, 0], [0.75, 0]]]);
-    this.marker = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, depthTest: false, toneMapped: false }));
-    this.marker.position.set(a.x, a.y, 0); this.marker.userData.z = a.z + 1.2; this.marker.renderOrder = 10;
-    this.markerHalf = this.inHalf(this.selected); (this.markerHalf ? this.phone.fold.half : this.phone.root).add(this.marker);
+    const ring = (q, half) => {
+      const m = new THREE.Mesh(sweep(outline(q.w + 3.4, q.h + 3.4, 2.6, 2, 8), [[[0, 0], [0.75, 0]]]), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, depthTest: false, toneMapped: false }));
+      m.position.set(q.x, q.y, 0); m.userData = { z: a.z + 1.2, half }; m.renderOrder = 10;
+      (half ? fold.half : root).add(m); this.markers.push(m);
+    };
+    ring(a, this.inHalf(this.selected));
+    // Open zie je twee batterijen: die horen bij dezelfde meting
+    if (this.selected === 'battery' && this.unfolded && fold.lay) { const b = fold.lay.battery; ring({ x: b.x - size.W / 2, y: size.H / 2 - b.y, w: b.w, h: b.h }, true); }
   }
   /** Onderdelen die bij een opengeklapt toestel in de draaiende helft zitten. */
   inHalf(id) { return id === 'port' && this.to.fold > 0; }
@@ -239,7 +243,9 @@ export class Stage {
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
     const parts = Math.cos(this.now.yaw) * this.side > 0;
     const open = this.unfolded, seen = (t) => (t.userData.part === 'display' ? (t.userData.inner ? open && !parts : open ? parts && this.view !== 'inside' : !parts) : parts);
-    const hits = ray.intersectObjects(this.phone.targets.filter(seen), false);
+    // Opengeklapt zitten de poort en de tweede batterij in de draaiende helft
+    const there = (t) => (t.userData.half ? open && parts : seen(t) && !(open && t.userData.part === 'port'));
+    const hits = ray.intersectObjects(this.phone.targets.filter(there), false);
     const hit = hits.find((q) => q.object.userData.part !== 'battery') ?? hits[0]; // de batterij ligt onderop
     this.onPick?.(hit ? hit.object.userData.part : null);
   }
@@ -327,7 +333,7 @@ export class Stage {
     }
     this.shared.uInside.value = clamp(open * 1.6 - 0.6);
     this.shared.uOutside.value = Math.max(heat, 0);
-    if (this.marker) { this.marker.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) * this.side > 0.15; this.marker.position.z = this.marker.userData.z * (this.markerHalf ? -1 : this.side); }
+    for (const m of this.markers) { m.visible = Math.max(open, heat) > 0.6 && Math.cos(yaw) * this.side > 0.15; m.position.z = m.userData.z * (m.userData.half ? -1 : this.side); }
     if (this.shades) this.castShade();
     this.scene.updateMatrixWorld(true);
     this.shared.uToPhone.value.copy(p.root.matrixWorld).invert();
