@@ -26,6 +26,9 @@ import { s24, s24plus } from './inside-s24.js';
 import { s24ultra } from './inside-s24-ultra.js';
 import { s23 } from './inside-s23.js';
 import { s23ultra } from './inside-s23-ultra.js';
+import { a56 } from './inside-a56.js';
+import { a55 } from './inside-a55.js';
+import { a16 } from './inside-a16.js';
 import { iphone15, iphone15plus } from './inside-iphone15.js';
 import { iphone16, iphone16plus, iphone17 } from './inside-iphone16.js';
 import { iphone16pro, iphone16promax } from './inside-iphone16pro.js';
@@ -54,7 +57,7 @@ import { iphoneWall, darkClockApple } from './wall-iphone.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -292,14 +295,30 @@ function textures() {
     [[0, '#fff'], [0.05, '#a9a9ab'], [0.2, '#55565a'], [0.4, '#46474b'], [0.5, '#dedee0'], [0.545, '#8b8b8e'], [0.7, '#5a5b5f'], [0.93, '#66676b'], [1, '#fff']].forEach(([o, c]) => q.addColorStop(o, c));
     g.fillStyle = q; g.fillRect(0, 0, s, s);
   });
-  return (sharedTex = { eyes: { wide: eye(0.62, 0.3, -0.6), main: eye(0.68, 0.33, -0.4), tele: eye(0.5, 0.27, -0.8), wide26: eye26(0.46, 0.24), main26: eye26(0.45, 0.2), tele26: eye26(0.38, 0.19), peri26: eye26(0.53, 0.36, 1), aux26: eye26(0.62, 0.26), wide25u: eye25u('wide'), main25u: eye25u('main'), peri25u: eye25u('peri'), tele25u: eye25u('tele'), laser }, lathe, lensTex, pcb, sheen, sheenDeep, soc: chip('SoC', 'processor'), ram: chip('RAM', 'opslag'), rf: chip('5G', 'modem'), holes, lamp, lampWhite, soft });
+  return (sharedTex = { eyes: { wide: eye(0.62, 0.3, -0.6), main: eye(0.68, 0.33, -0.4), tele: eye(0.5, 0.27, -0.8), wide26: eye26(0.46, 0.24), main26: eye26(0.45, 0.2), tele26: eye26(0.38, 0.19), peri26: eye26(0.53, 0.36, 1), aux26: eye26(0.62, 0.26), macro: eye26(0.34, 0.1), wide25u: eye25u('wide'), main25u: eye25u('main'), peri25u: eye25u('peri'), tele25u: eye25u('tele'), laser }, lathe, lensTex, pcb, sheen, sheenDeep, soc: chip('SoC', 'processor'), ram: chip('RAM', 'opslag'), rf: chip('5G', 'modem'), holes, lamp, lampWhite, soft });
 }
 
-/** Mat glas dat van linksboven naar rechtsonder donkerder wordt, met de kleuren van de productfoto. */
-const glowTexture = (list) => canvasTexture(64, 128, (g, w, h) => {
+/** Glas dat van linksboven naar rechtsonder donkerder wordt, met de kleuren van de productfoto. `art` tekent daar de weerschijn van dat toestel overheen. */
+const glowTexture = (list, art, W, H) => canvasTexture(art ? Math.round(W * 6) : 64, art ? Math.round(H * 6) : 128, (g, w, h) => {
   const q = g.createLinearGradient(w * 0.15, 0, w * 0.75, h), c = list.split(' ').map((x) => `#${x}`);
   [0.1, 0.4, 0.65, 0.9].forEach((o, i) => q.addColorStop(o, c[i])); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  if (art) { g.scale(6, 6); BACK_ART[art](g, W, H, c); }
 });
+
+/** Lijnen en vegen licht in de achterkant, in millimeters van achteren gezien. */
+const wash = (g, x, y, r, col, sx = 1, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn); g.scale(sx, 1); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); };
+const slope = (g, pts, from, to, col) => { const q = g.createLinearGradient(...from, ...to); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.fill(); };
+const BACK_ART = {
+  a56: (g, W, H) => slope(g, [[57, 0], [W, 0], [W, H], [0, H], [0, H - 2]], [44, 30], [60, 160], 'rgba(0,0,0,.055)'),
+  a55: (g, W, H, c) => { slope(g, [[0, 91], [46, 50.7], [W, 23], [W, H], [0, H]], [30, 62], [58, 150], parseInt(c[0].slice(1, 3), 16) < 90 ? 'rgba(0,0,0,.36)' : 'rgba(0,0,0,.06)'); slope(g, [[0, H], [W, H], [W, H - 30], [0, H - 30]], [38, H], [38, H - 30], 'rgba(255,255,255,.09)'); },
+  a55lilac: (g, W, H, c) => { wash(g, 4, 104, 34, 'rgba(228,240,236,.9)', 0.7, 0.4); wash(g, 0, 132, 32, 'rgba(210,200,250,.9)'); wash(g, 30, 84, 30, 'rgba(230,205,226,.8)', 0.7); wash(g, 64, 26, 26, 'rgba(250,236,240,.8)'); wash(g, 72, 96, 26, 'rgba(222,212,248,.8)'); wash(g, 60, 146, 26, 'rgba(236,222,240,.8)', 1.4); BACK_ART.a55(g, W, H, c); },
+  a55lemon: (g, W, H, c) => { wash(g, 0, 126, 26, 'rgba(226,240,196,.9)'); wash(g, 6, 150, 22, 'rgba(240,226,214,.9)'); wash(g, 40, 100, 34, 'rgba(252,238,186,.8)', 0.8); wash(g, 66, 30, 26, 'rgba(255,250,222,.8)'); wash(g, 72, 118, 24, 'rgba(236,244,206,.8)'); BACK_ART.a55(g, W, H, c); },
+  // Drie schuine lichtbanen, zoals gepolijst kunststof het licht vangt
+  a16: (g, W, H, c) => {
+    const lite = parseInt(c[0].slice(1, 3), 16) > 150, k = lite ? 'rgba(255,255,255,.62)' : 'rgba(150,172,206,.36)', beam = (x0, y0, x1, y1, w, a = 1) => { const d = Math.hypot(x1 - x0, y1 - y0); g.save(); g.translate((x0 + x1) / 2, (y0 + y1) / 2); g.rotate(Math.atan2(y1 - y0, x1 - x0)); g.scale(d / 2, w); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, k); q.addColorStop(0.45, k.replace(/[\d.]+\)$/, `${(lite ? 0.3 : 0.17) * a})`)); q.addColorStop(1, k.replace(/[\d.]+\)$/, '0)')); g.globalAlpha = a; g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); };
+    beam(0, 46, 26, 122, 3.4); beam(30, 4, 74, 78, 4.6, 0.55); beam(36, 164, 62, 104, 2.6, 0.9); beam(48, 40, 34, 98, 5, 0.3);
+  },
+};
 
 function batteryTexture(w, h) {
   const k = 9;
@@ -575,7 +594,7 @@ export function buildPhone(ph, color, shared) {
   const metal = ph.apple && ph.unibody ? { metalness: 0.42, roughness: 0.5 } : { metalness: 0.92, roughness: ph.polish ? 0.13 : 0.34 };
   const M = {
     frame: outside({ color: ph.apple ? studio(color.frame, ph.unibody ? 1.45 : 1.2) : color.frame, ...metal }),
-    back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow), metalness: 0.05, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
+    back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow, color.art, W, H), metalness: 0.05, roughness: gloss ? 0.3 : 0.5, clearcoat: gloss ? 0.8 : 0.2, clearcoatRoughness: gloss ? 0.05 : 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
     island: outside({ color: ph.wall === 's26' || ph.wall === 'z' ? color.top ?? color.back : color.back, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : 0.42, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: 0.3 }, 1, true),
     islandGloss: outside({ color: color.back, metalness: 0.05, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 }, 1, true),
     glass: outside({ color: '#07080a', metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }, 0.85, true),
@@ -591,6 +610,7 @@ export function buildPhone(ph, color, shared) {
     lensGap: outside({ color: '#08090b', metalness: 0.2, roughness: 0.6 }, 0.5),
     logo: ph.apple ? outside({ color: studio(color.logo), metalness: 0.3, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.06 }, 0.8, true) : ph.logo?.own ? (Array.isArray(color.logo) ? outside({ color: '#ffffff', metalness: 0.25, roughness: 0.22 }, 0.8) : outside({ color: color.logo, metalness: 0.1, roughness: 0.3, clearcoat: ph.finish === 'gloss' ? 0.6 : 0, clearcoatRoughness: 0.05 }, 0.8, true)) : ph.logo?.quiet ? outside({ color: color.top ? V(color.top).multiplyScalar(0.17) : V(color.back).multiplyScalar(0.46), metalness: 0.25, roughness: 0.34 }, 0.8) : ph.logo?.tint ? outside({ color: V(color.back).multiplyScalar(dark ? 1.7 : ph.logo.tint), metalness: 0.1, roughness: 0.3 }, 0.8) : color.mark ? outside({ color: color.mark, metalness: 0.1, roughness: 0.4 }, 0.8) : ph.logo?.mirror ? outside({ color: V(color.back).multiplyScalar(dark ? 0.9 : 0.66), metalness: 1, roughness: 0.14 }, 0.8) : outside({ color: dark ? V(color.back).lerp(V('#ffffff'), 0.42) : V(color.back).multiplyScalar(0.42), metalness: 0.65, roughness: 0.25 }, 0.8),
     black: outside({ color: '#0b0c0e', metalness: 0.2, roughness: 0.45 }, 0.7),
+    soot: outside({ color: '#212427', metalness: 0.1, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25 }, 0.85, true),
     optic: (map) => new THREE.MeshPhysicalMaterial({ map, roughness: 0.3, specularIntensity: 0.3, clearcoat: 0.32, clearcoatRoughness: 0.02 }), // ontspiegeld
     lensRing: new THREE.MeshStandardMaterial({ color: color.frame, metalness: 1, roughness: 0.2 }),
     lensBlack: new THREE.MeshStandardMaterial({ color: '#4a4c52', metalness: 1, roughness: 0.22 }),
@@ -770,9 +790,12 @@ export function buildPhone(ph, color, shared) {
   const hole = ph.hole, zf = T2 + 0.17;
   const pit = new THREE.MeshPhysicalMaterial({ color: '#020203', roughness: 0.15, clearcoat: 1 });
   if (tall) { /* het binnenscherm heeft de camera */ } else if (ph.apple) buildAppleFront(ph, { add, front, pit, M, Y, W, T2, inset: top0 + fi });
-  else if (hole.kind === 'drop') { add(front, disc(hole.r + 0.7), pit, 0, Y(bz + 1.9), zf); add(front, slab(6.4, 2, 0.4, 0.02), pit, 0, Y(bz + 0.2), zf); }
+  else if (hole.kind === 'drop') { // inkeping die met een vloeiende bocht uit de bovenrand komt
+    const g = new THREE.Shape(), { r, y, flare: f = 1.6 } = hole, t = bz - 0.3; g.moveTo(-r - f, Y(t)); g.lineTo(-r - f, Y(bz)); g.bezierCurveTo(-r - f * 0.3, Y(bz), -r, Y(bz + f * 0.5), -r, Y(Math.max(y, bz + f))); g.lineTo(-r, Y(y)); g.absarc(0, Y(y), r, Math.PI, Math.PI * 2, false); g.lineTo(r, Y(Math.max(y, bz + f))); g.bezierCurveTo(r, Y(bz + f * 0.5), r + f * 0.3, Y(bz), r + f, Y(bz)); g.lineTo(r + f, Y(t)); g.closePath();
+    add(front, new THREE.ShapeGeometry(g, 24), pit, 0, 0, zf);
+  }
   else add(front, disc(hole.r), pit, mid, Y(hole.y), zf);
-  if (!ph.apple && !tall) add(front, disc(1.05), M.lens, mid, Y(hole.kind === 'drop' ? bz + 1.9 : hole.y), zf + 0.05);
+  if (!ph.apple && !tall) add(front, disc(1.05), M.lens, mid, Y(hole.y), zf + 0.05);
   if (!ph.apple && !tall) add(front, slab(ph.slit ?? 11, 0.5, 0.25, 0.03), M.black, mid, H / 2 - top0 - fi - 0.75, T2 + 0.12);
 
   /* Achterkant */
@@ -806,7 +829,7 @@ export function buildPhone(ph, color, shared) {
       add(exterior, geo, outside({ map, metalness: 0.05, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }, 0.9, true), X(i.x), Y(i.y), B + 0.06);
       continue;
     }
-    const mat = i.mat === 'glass' ? M.glass : i.mat === 'frame' ? M.frame : i.gloss ? M.islandGloss : M.island;
+    const mat = i.mat === 'glass' ? M.glass : i.mat === 'black' ? M.soot : i.mat === 'frame' ? M.frame : i.gloss ? M.islandGloss : M.island;
     if (i.step) { // twee treden: een brede voet met daarop een iets kleinere plaat
       add(exterior, slab(i.w, i.h, i.r, i.up * 0.6, { soft: 0.4, seg: 28 }), mat, X(i.x), Y(i.y), B + 0.06);
       add(exterior, slab(i.w - i.step * 2, i.h - i.step * 2, i.r - i.step, i.up, { soft: 0.35, seg: 28 }), mat, X(i.x), Y(i.y), B + 0.06);
@@ -867,7 +890,8 @@ export function buildPhone(ph, color, shared) {
     const x = X(l.x), y = Y(l.y), z = B + 0.12 + l.up, tall = l.tall ?? (l.up ? 1.25 : 0.95), gap = 0.14, wide = l.r * (l.wide ?? 0.066), cone = l.r * (l.cone ?? 0), sink = cone ? 0.4 : 0, o = outline(l.r * 2, l.r * 2, l.r, 2, 24);
     const metal = l.black ? M.lensBlack : l.tint ? M.rimTint : color.ring ? M.ring : M.rim, at = (geo, mat) => add(exterior, geo, mat, x, y, z);
     at(new THREE.CylinderGeometry(l.r - 0.35, l.r - 0.35, gap + 0.1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, gap / 2), M.lensGap);
-    at(sweep(o, [[[0.8, gap], [0.08, gap]], arc(0.08, gap, 0, gap + 0.08, 2), [[0, gap + 0.08], [0, tall - 0.14]], arc(0, tall - 0.14, 0.14, tall, 4), [[0.14, tall], [wide, tall - 0.03]], ...(cone ? [[[wide, tall - 0.03], [wide + cone, tall - 0.03 - sink]]] : []), [[wide + cone, tall - 0.03 - sink], [wide + cone, tall - 0.3 - sink]]]), metal);
+    at(sweep(o, [[[0.8, gap], [0.08, gap]], arc(0.08, gap, 0, gap + 0.08, 2), [[0, gap + 0.08], [0, tall - 0.14]], arc(0, tall - 0.14, 0.14, tall, 4), [[0.14, tall], [wide, tall - 0.03]], ...(cone && !l.inlay ? [[[wide, tall - 0.03], [wide + cone, tall - 0.03 - sink]]] : []), [[wide + cone, tall - 0.03 - sink], [wide + cone, tall - 0.3 - sink]]]), metal);
+    if (l.inlay) at(sweep(o, [[[wide, tall - 0.03], [wide + cone, tall - 0.03 - sink]]]), M.ring);
     at(lensDisc(l.r - wide - cone + 0.02, tall - 0.1 - sink), M.optic(tex.eyes[l.eye]));
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(l.r * 2.75, l.r * 2.75), new THREE.MeshBasicMaterial({ map: tex.soft, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); sh.material.userData.seeThrough = true;
     sh.position.set(x + 0.3, y - 0.4, z + 0.02); sh.renderOrder = 1; exterior.add(sh);

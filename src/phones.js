@@ -131,6 +131,27 @@ const a57 = {
   ports: { bottom: [['slot', 13.8, 25], ['usb', 38.4], ['hole', 46.4], ['sim', 48.1, 62.8]], top: [17.6, 21.4] },
 };
 
+// Nagemeten op Samsungs eigen productfoto's; het binnenwerk komt uit Samsungs reparatiehandleidingen. Zie README
+const EYES5 = ['wide26', 'main26', 'macro'];
+const a56 = {
+  ...a57, size: [77.5, 162.2, 7.4], r: 10.2, bezel: 3, chin: 1.25, wall: 'a56', inside: 'a56', logo: { icon: 'samsung', w: 23.9, y: 0.809 }, hole: { kind: 'punch', r: 2, y: 7 },
+  islands: [{ x: 14.65, y: 29, w: 17.4, h: 45.8, r: 8.7, up: 1.3, mat: 'black', soft: 0.5 }], lenses: rings(14.55, 6.75, EYES5, [14.75, 28.95, 43.2], { up: 1.3, tall: 0.75, wide: 0.03, cone: 0.185, black: true }), dots: [dot(29.8, 21.85, 2)],
+  keyIsland: { y: 48.2, len: 52.6, w: 5.6, up: 0.4 }, buttons: [{ side: 'right', y: 0.234, len: 20.9, w: 2.9 }, { side: 'right', y: 0.391, len: 11, w: 2.9 }],
+  antennas: { left: [13], right: [13, 149], top: [50], bottom: [12.8, 63.7] }, ports: { bottom: [['slot', 13.8, 25], ['usb', 38.75], ['hole', 46.4], ['sim', 48.6, 63.2]], top: [17.6, 21.4] },
+};
+const a55 = {
+  ...a56, size: [77.4, 161.1, 8.2], r: 10.9, edge: 0.7, edgeB: 0.9, bezel: 3.2, wall: 'a55', inside: 'a55', logo: { icon: 'samsung', w: 24.2, y: 0.8 }, hole: { kind: 'punch', r: 2, y: 7.3 },
+  islands: [], lenses: rings(13, 7.05, EYES5, [13.15, 29.85, 46.55], { tall: 1.3, wide: 0.08, cone: 0.07, black: true, inlay: true }), dots: [dot(26, 21.5, 2)],
+  keyIsland: { y: 47.7, len: 52, w: 6.2, up: 0.4 }, buttons: [{ side: 'right', y: 0.2368, len: 19.9, w: 3 }, { side: 'right', y: 0.3864, len: 10, w: 3 }],
+  antennas: { left: [13.1], right: [13.1, 148], top: [48.6], bottom: [12.8, 63.7] }, ports: { bottom: [['slot', 13.8, 25], ['usb', 38.7], ['hole', 46.4], ['sim', 48.6, 63.2]], top: [17.6, 21.4] },
+};
+const a16 = {
+  ...a55, size: [77.9, 164.4, 7.9], r: 11, edge: 1.1, edgeB: 1.3, seam: 0.1, bezel: 3.4, chin: 3.5, wall: 'a16', inside: 'a16', logo: { icon: 'samsung', w: 23.7, y: 0.803 }, hole: { kind: 'drop', r: 3.35, y: 6.25, flare: 2 },
+  lenses: rings(13.2, 6.85, EYES5, [13.25, 29.2, 45.15], { tall: 1.3, wide: 0.075, cone: 0.14, black: true }), dots: [dot(26.1, 21.25, 2.05)],
+  keyIsland: { y: 48.4, len: 55, w: 5.8, up: 0.4 }, buttons: [{ side: 'right', y: 0.2266, len: 20.7, w: 2.9 }, { side: 'right', y: 0.3832, len: 14.3, w: 2.9, flush: true }],
+  antennas: { left: [], right: [], top: [], bottom: [] }, ports: { bottom: [['slot', 14, 25], ['usb', 38.95], ['hole', 46.6]], top: [54] },
+};
+
 /* ---------- Google ---------- */
 const pixelLogo = { icon: 'google', w: 10.5, y: 0.5 };
 const pixelButtons = [{ side: 'right', y: 0.3, len: 10 }, { side: 'right', y: 0.425, len: 20 }];
@@ -311,6 +332,17 @@ const S24UC = [
 const S23C = [
   matte('Phantom Black', '3d3e3f 2e2f30 1f2021 171819', '#6c6d70', 'black', '#77787b'), matte('Cream', 'fdf8ef f8f3ea f3eee4 efe9df', '#d3ccc8', 'cream', '#d9d4ce'), matte('Green', '89908a 696e67 4b5048 3b4139', '#8c938c', 'green', '#8d948d'), matte('Lavender', 'f4e9f2 ece0ea e4d8e2 ded2dd', '#c8bac4', 'lavender', '#d5c9d2'),
 ];
+const A56C = [
+  matte('Graphite', '626364 555658 4c4d4f 454648', '#74767a', undefined, '#6a6b6e', { art: 'a56', mark: '#5d5e61' }), matte('Lightgray', 'dcdddd d4d5d5 c9cbcb bfc1c1', '#c9cacb', undefined, undefined, { art: 'a56' }),
+  matte('Olive', 'becdc2 b2bdb5 a6b2aa 98a69c', '#b3bdb6', undefined, undefined, { art: 'a56' }), matte('Pink', 'fbeef4 f5e7ee efdee5 e8d6dd', '#e0d2d8', undefined, undefined, { art: 'a56' }),
+];
+const A55C = [
+  matte('Navy', '3b3f49 333743 262a34 2b303a', '#4b5162', undefined, '#a3a9b8', { art: 'a55', mark: '#464b57' }), matte('Iceblue', 'eef3f8 ebf0f5 e4eaf1 edf2f6', '#c3d3e3', undefined, '#e3e8ee', { art: 'a55', mark: '#c9d2dc' }),
+  matte('Lilac', 'f7eaf6 f2e4f0 e8dcec e4dcf4', '#dccde2', undefined, '#eee6ee', { art: 'a55lilac', mark: '#f8f2f8' }), matte('Lemon', 'fdf8c8 fcf5c4 f9f1be f3f1d2', '#e9e5ae', undefined, '#f1eed8', { art: 'a55lemon', mark: '#eadf96' }),
+];
+const A16C = [
+  matte('Blue Black', '52607a 38445a 232d40 1c2434', '#2b3444', undefined, '#6a6f78', { art: 'a16', mark: '#0e1420' }), matte('Light Green', 'd6f0ee c6e9e7 b8e2e0 bfe5e2', '#a9d3d1', undefined, undefined, { art: 'a16', mark: '#8fbdbb' }), matte('Gray', 'f1f5fb eaeff6 e2e8f0 e8edf5', '#cfd5dd', undefined, undefined, { art: 'a16', mark: '#c3cad3' }),
+];
 const PIX = {
   obsidian: c('Obsidian', '#2b2d30', '#3a3c40'),
   porcelain: c('Porcelain', '#ece9e1', '#d6d1c6'),
@@ -351,24 +383,9 @@ export const PHONES = [
       c('Gray', '#66656a', '#7e7d83', { rim: '#77757c' }), c('Navy', '#1a202e', '#333e54', { rim: '#3f5c86' }),
     ],
   }),
-  p('a56', 'Galaxy A56', a5, {
-    codes: ['SM-A566'], kin: { 'SM-A366': 'Galaxy A36' }, size: [77.5, 162.2, 7.4],
-    islands: [{ x: 13.4, y: 30, w: 17.6, h: 50, r: 8.8, up: 1, mat: 'glass' }],
-    lenses: [lens(13.4, 14, 6, 1, 'black'), lens(13.4, 30, 6, 1, 'black'), lens(13.4, 45.4, 4.6, 1, 'black')],
-    dots: [dot(28, 21.6, 2.3)],
-    colors: [c('Graphite', '#4a4b4e', '#6a6b6e'), c('Lightgray', '#d9dadb', '#cfd0d1'), c('Olive', '#6d7363', '#82887a'), c('Pink', '#ecd0cd', '#e2c8c5')],
-  }),
-  p('a55', 'Galaxy A55', a5, {
-    codes: ['SM-A556'], kin: { 'SM-A546': 'Galaxy A54' }, size: [77.4, 161.1, 8.2],
-    lenses: [lens(13, 14, 6.4), lens(13, 30.4, 6.4), lens(13, 46.4, 5.4)], dots: [dot(27.4, 22, 2.3)],
-    colors: [c('Navy', '#2f3547', '#4b5163'), c('Iceblue', '#cfe0ec', '#c8d8e3'), c('Lilac', '#ddd2ea', '#d3c9df'), c('Lemon', '#f1edc0', '#dfdbb2')],
-  }),
-  p('a16', 'Galaxy A16', a5, {
-    codes: ['SM-A165', 'SM-A166'], kin: { 'SM-A155': 'Galaxy A15', 'SM-A156': 'Galaxy A15', 'SM-A256': 'Galaxy A25', 'SM-A266': 'Galaxy A26' }, size: [77.9, 164.4, 7.9], bezel: 2.9,
-    hole: { kind: 'drop', r: 2.2, y: 3.4 },
-    lenses: [lens(13, 14, 6.2), lens(13, 30, 6.2), lens(13, 45.4, 5)], dots: [dot(27, 22, 2.3)],
-    colors: [c('Blue Black', '#2c313b', '#3d434f'), c('Light Green', '#c9dccb', '#bdd0c0'), c('Gray', '#b9bcc0', '#b4b7bb')],
-  }),
+  p('a56', 'Galaxy A56', a56, { codes: ['SM-A566'], kin: { 'SM-A366': 'Galaxy A36' }, colors: A56C }),
+  p('a55', 'Galaxy A55', a55, { codes: ['SM-A556'], kin: { 'SM-A546': 'Galaxy A54' }, colors: A55C }),
+  p('a16', 'Galaxy A16', a16, { codes: ['SM-A165', 'SM-A166'], kin: { 'SM-A155': 'Galaxy A15', 'SM-A156': 'Galaxy A15', 'SM-A256': 'Galaxy A25', 'SM-A266': 'Galaxy A26' }, colors: A16C }),
 
   p('pixel-10-pro-xl', 'Pixel 10 Pro XL', { ...pix10xl, inside: 'pixel10proxl' }, { names: ['Pixel 10 Pro XL'], colors: PRO10 }),
   p('pixel-10-pro', 'Pixel 10 Pro', { ...pix10pro, inside: 'pixel10pro' }, { names: ['Pixel 10 Pro'], colors: PRO10 }),

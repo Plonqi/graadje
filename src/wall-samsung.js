@@ -150,4 +150,4 @@ export function a16Wall(g, W, H, bezel) {
 
 export const samsungWall = { s24: s24Wall, s24u: s24UltraWall, s23: s23Wall, a56: a56Wall, a55: a55Wall, a16: a16Wall };
 /** Is de achtergrond licht, dan een donkere klok. */
-export const darkClockSamsung = (wall, kind) => (wall === 's24' && kind !== 'black') || wall === 'a55';
+export const darkClockSamsung = (wall, kind) => wall === 's24' && kind !== 'black';
