@@ -11,8 +11,8 @@ import sys, os, math
 import numpy as np, bpy, mathutils
 out, scale, samples = os.path.abspath(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3]); os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-PHONE = dict(x=46.6, y=54, hw=14.8, hh=25.4, r=8.8)
-RING = dict(x=72.2, y=71.6, r=5.9, w=2.15)
+PHONE = dict(x=46.8, y=54, hw=17.2, hh=28.4, r=10.2)
+RING = dict(x=73.3, y=70.6, r=5.3, w=1.95)
 
 # ---------- Materialen ----------
 def mat(name, color, rough, **more):
@@ -82,7 +82,7 @@ def sheet(name, box, inset, z, m):
     return s
 BASE, EDGE = 2.6, .8  # heldere glasrand, en daarbinnen een wit lijstje
 things = [slab('rug', PHONE, BASE, .15, 1.6, .8, white, .4), sheet('scherm', PHONE, BASE + EDGE, 1.80, picture('warmte', heat(), 1.)),
-          slab('glas', PHONE, 0, 1.85, 4.2, 3.6, glass, dome=.9), hoop('ringwit', RING, RING['w'] - 1.75, .15, 1.6, white), hoop('ringglas', RING, RING['w'], 1.85, 4.6, glass)]
+          slab('glas', PHONE, 0, 1.85, 4.2, 3.6, glass, dome=.9), hoop('ringwit', RING, RING['w'] - 1.45, .15, 1.6, white), hoop('ringglas', RING, RING['w'], 1.85, 4.6, glass)]
 
 # ---------- Licht ----------
 W, H = 1024, 512; u, v = np.meshgrid((np.arange(W) + .5) / W, (np.arange(H) + .5) / H); lon, lat = (u - .5) * 2 * np.pi, (.5 - v) * np.pi
