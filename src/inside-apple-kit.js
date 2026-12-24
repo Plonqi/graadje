@@ -31,7 +31,7 @@ function pens(k) {
   const q = {
     slabby,
     bodem(s, o) { if (o.zacht) { g.save(); g.shadowColor = o.kleur ?? '#141517'; g.shadowBlur = o.zacht * 15; p.fill(s, o.kleur ?? '#141517'); g.restore(); } else slabby(s, o.kleur ?? '#1b1c20', { edge: 0.06 }); },
-    print(s, o) { k.board(s, o.bruin ? ['#241c19', 'rgba(150,118,94,.2)', 'rgba(0,0,0,.4)'] : ['#1c1d20', 'rgba(150,140,120,.16)', 'rgba(0,0,0,.5)'], o.seed ?? 7, Math.round((s.w ?? 20) * 6)); if (o.korrel !== 0) { const [x0, y0, x1, y1] = bounds(s); let v = 9; const r = () => ((v = (v * 16807) % 2147483647) / 2147483647); p.clip(s, () => { for (let i = 0; i < Math.min(2600, (x1 - x0) * (y1 - y0) * 3); i++) { g.fillStyle = r() > 0.6 ? 'rgba(235,230,220,.2)' : 'rgba(0,0,0,.3)'; g.fillRect(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 0.1, 0.1); } }); } },
+    print(s, o) { k.board(s, o.groen ? ['#1c5046', 'rgba(120,190,160,.24)', 'rgba(4,20,16,.5)'] : o.blauw ? ['#1d4260', 'rgba(116,170,206,.26)', 'rgba(6,16,28,.5)'] : o.bruin ? ['#241c19', 'rgba(150,118,94,.2)', 'rgba(0,0,0,.4)'] : ['#1c1d20', 'rgba(150,140,120,.16)', 'rgba(0,0,0,.5)'], o.seed ?? 7, Math.round((s.w ?? 20) * 6)); if (o.korrel !== 0) { const [x0, y0, x1, y1] = bounds(s); let v = 9; const r = () => ((v = (v * 16807) % 2147483647) / 2147483647); p.clip(s, () => { for (let i = 0; i < Math.min(2600, (x1 - x0) * (y1 - y0) * 3); i++) { g.fillStyle = r() > 0.6 ? 'rgba(235,230,220,.2)' : 'rgba(0,0,0,.3)'; g.fillRect(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 0.1, 0.1); } }); } },
     kap(s, o) {
       slabby(s, o.kleur ?? DARK, { edge: o.rand ? 0 : 0.13 });
       if (o.rand) p.clip(s, () => { const w = o.rand === true ? 0.62 : o.rand, c = o.randkleur ?? (o.goud ? GOLD : '#d8d5cc'); p.line(s, darker(c, 0.35), w * 2); p.line(s, c, w * 1.6); p.line(s, 'rgba(0,0,0,.45)', 0.16); });
@@ -57,7 +57,7 @@ function pens(k) {
     poort(s, o) { q.staal(s, o); },
     bout(s, o) { const [x0, y0, x1, y1] = bounds(s), x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = (x1 - x0) / 2; D(x, y, r, o.goud === 0 ? '#a7a49b' : '#d8b169'); O(x, y, r - 0.1, 'rgba(255,248,226,.75)', 0.16); D(x, y, r * 0.8, '#d3d1ca'); D(x, y, r * 0.45, '#77746c'); D(x, y, r * 0.3, '#15161a'); },
     rand(s, o) { const c = o.kleur; p.fill(s, c); if (o.zwart) p.clip(s, () => { B(0, 0, 99, o.zwart[0], '#232326'); B(0, o.zwart[1], 99, 199, '#232326'); }); g.save(); path(s.binnen, darker(c, 0.42), 0.5); path(s.binnen.map(([x, y]) => [x + 0.2, y + 0.2]), lighter(c, 0.3), 0.14); g.restore(); },
-    accu(s, o) { accu(k, q, s, o); },
+    accu(s, o) { if (o.wit) k.battery(s, o.wit); else accu(k, q, s, o); },
 
     /* ----- Losse versiering: getekend op het onderdeel eronder ----- */
     appel(x, y, h, col = '#8b8983') { g.save(); g.translate(x - h * 0.41, y - h / 2); g.scale(h / 24 * 1.02, h / 24 * 1.02); g.fillStyle = col; g.fill(new Path2D(siApple.path)); g.restore(); },
@@ -119,7 +119,7 @@ export function apple(d) {
     const [top, mat, bevel, atlas] = KINDS[kind], s = kind === 'bout' ? round(form[0], form[1], form[2] ?? 1.5) : o.lint ? strip(form, o.lint) : typeof form[0] === 'number' ? box(...form.slice(0, 4), o.r ?? form[4] ?? 0.7) : shape(form, o.r ?? 0.5);
     list.push({ kind, s, o, z1: o.z ?? top, z0: o.van ?? 'floor', mat: o.mat ?? mat, bevel: o.bol ?? bevel, atlas: o.mat ? ({ print: 'base', metal: 'base', cell: 'base', glass: 'base', house: 'base' }[o.mat] ?? 'top') : atlas, n: list.length });
   };
-  if (d.ledge) for (const s of ledge(W, H, 2, { hoek: d.hoek ?? 10.5, ...d.ledge })) list.push({ kind: 'rand', s, o: {}, z1: d.ledge.z ?? 2.45, z0: 'floor', mat: 'satin', bevel: 0, atlas: 'top', n: -1 });
+  if (d.ledge) for (const s of d.ledge.helften ?? ledge(W, H, 2, { hoek: d.hoek ?? 10.5, ...d.ledge })) list.push({ kind: 'rand', s, o: {}, z1: d.ledge.z ?? 2.45, z0: 'floor', mat: 'satin', bevel: 0, atlas: 'top', n: -1 });
   for (const [side, y0, y1, kind = 'veer'] of d.zij ?? []) {
     const x = (a) => (side === 'r' ? W - a : a), b = (a, c, u, v) => [Math.min(x(a), x(c)), u, Math.max(x(a), x(c)), v], q = d.kant ?? 3.2;
     if (kind === 'zwart') push('folie', b(q + 0.1, q + 1.5, y0, y1), { z: 2.1, r: 0.3 });
@@ -136,7 +136,7 @@ export function apple(d) {
     if (atlas === 'base') { g.fillStyle = darker(tone, 0.18); g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(16,17,20,.55)'; p.fill(box(4, 4, W - 4, H - 4, 7), 'rgba(14,15,18,.62)'); } else { g.fillStyle = darker(tone, 0.3); g.fillRect(0, 0, W, H); }
     for (const e of order) {
       if (e.z1 !== null) { g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 9; g.shadowOffsetX = 5; g.shadowOffsetY = 6; p.fill(e.s, '#0b0c0e'); g.restore(); }
-      if (e.atlas === atlas) { q[e.kind](e.s, e.kind === 'rand' ? { kleur: tone, zwart: d.ledge.zwart } : e.o); e.o.op?.(q, k); }
+      if (e.atlas === atlas) { q[e.kind](e.s, e.kind === 'rand' ? { kleur: tone, zwart: d.ledge.zwart } : e.o.toon ? { ...e.o, kleur: darker(tone, e.o.toon === true ? 0 : e.o.toon) } : e.o); e.o.op?.(q, k); }
     }
     if (atlas === 'base') d.basis?.(q, k); else d.boven?.(q, k);
   };
