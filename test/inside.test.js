@@ -28,6 +28,22 @@ import { zfold7, zfold7b } from '../src/inside-z-fold7.js';
 import { zflip8, zflip8b } from '../src/inside-z-flip8.js';
 import { zflip7, zflip7b } from '../src/inside-z-flip7.js';
 import { zflip7fe, zflip7feb } from '../src/inside-z-flip7-fe.js';
+import { s24, s24plus } from '../src/inside-s24.js';
+import { s24ultra } from '../src/inside-s24-ultra.js';
+import { s23 } from '../src/inside-s23.js';
+import { s23ultra } from '../src/inside-s23-ultra.js';
+import { a56 } from '../src/inside-a56.js';
+import { a55 } from '../src/inside-a55.js';
+import { a16 } from '../src/inside-a16.js';
+import { pixel9proxl } from '../src/inside-pixel9-proxl.js';
+import { pixel9pro } from '../src/inside-pixel9-pro.js';
+import { pixel9 } from '../src/inside-pixel9.js';
+import { pixel9a } from '../src/inside-pixel9a.js';
+import { pixel8pro } from '../src/inside-pixel8-pro.js';
+import { pixel8 } from '../src/inside-pixel8.js';
+import { oneplus12 } from '../src/inside-oneplus12.js';
+import { fairphone5 } from '../src/inside-fairphone5.js';
+import { how } from '../src/how.js';
 import { buildFold } from '../src/fold3d.js';
 import * as THREE from 'three';
 import { iphone17pro, iphone17promax } from '../src/inside-iphone17pro.js';
@@ -35,20 +51,30 @@ import { iphone18pro, iphone18promax } from '../src/inside-iphone18pro.js';
 
 const S26 = { s26, s26plus, s26ultra, s26fe }, PIXEL = { pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold }, MODELS = { s25ultra, ...S26, ...PIXEL };
 const IPHONE = { iphone14, iphone14plus, iphone14pro, iphone14promax, iphone15, iphone15plus, iphone15pro, iphone15promax, iphone16, iphone16plus, iphone16pro, iphone16promax, iphone16e, iphone17, iphone17e, iphoneair, iphone17pro, iphone17promax, iphone18pro, iphone18promax, iphoneduo };
+const GALAXY = { s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16 }, PIXEL9 = { pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8 }, OTHER = { oneplus12, fairphone5 };
 const GALAXYZ = { zfold8ultra, zfold8, zflip8, zfold7, zflip7, zflip7fe }, HALVES = { iphoneduo2, zfold8ultrab, zfold8b, zflip8b, zfold7b, zflip7b, zflip7feb };
 
 test('de hele S26-serie heeft een nagetekend binnenwerk', () => {
   assert.deepEqual(PHONES.filter((p) => p.name.startsWith('Galaxy S26')).map((p) => p.inside).sort(), Object.keys(S26).sort());
 });
 
-test('de S25 Ultra heeft een eigen binnenwerk en alle zeven kleuren, de S24 Ultra niet', () => {
+test('de S25 Ultra heeft een eigen binnenwerk en alle zeven kleuren', () => {
   const get = (id) => PHONES.find((p) => p.id === id);
   assert.equal(get('s25-ultra').inside, 's25ultra'); assert.equal(get('s25-ultra').colors.length, 7); assert.ok(get('s25-ultra').colors.every((c) => c.glow.split(' ').length === 4 && c.mark && c.wall));
-  assert.ok(!get('s24-ultra').inside && !get('s24-ultra').wall);
 });
 
 test('de hele Pixel 10-serie heeft een nagetekend binnenwerk', () => {
   assert.deepEqual(PHONES.filter((p) => p.name.startsWith('Pixel 10')).map((p) => p.inside).sort(), Object.keys(PIXEL).sort());
+});
+
+test('de oudere Galaxy- en Pixel-toestellen en de andere merken hebben een eigen binnenwerk', () => {
+  const kinds = PHONES.map((p) => p.inside);
+  for (const kind of Object.keys({ ...GALAXY, ...PIXEL9, ...OTHER })) assert.equal(kinds.filter((k) => k === kind).length, 1, kind);
+  assert.deepEqual(PHONES.filter((p) => ['Samsung', 'Google', 'Apple'].includes(p.brand) && !p.inside).map((p) => p.id), []);
+});
+
+test('de uitleg vertelt bij elk nagetekend toestel waar het binnenwerk vandaan komt', () => {
+  for (const p of PHONES) { const t = how(p); assert.ok(!/undefined|null/.test(t), p.id); assert.equal(t.includes('nagetekend'), !!p.inside, p.id); assert.equal(t.includes('van voren open'), !!p.front, p.id); assert.ok(p.inside?.startsWith('s25') || !t.includes('S25+'), p.id); }
 });
 
 test('elke iPhone van de 14 tot en met de 18 heeft een nagetekend binnenwerk', () => {
@@ -59,11 +85,11 @@ test('elke iPhone van de 14 tot en met de 18 heeft een nagetekend binnenwerk', (
 
 test('de Pro’s die van voren opengaan, zijn ook van voren getekend', () => {
   const front = PHONES.filter((p) => p.front).map((p) => p.inside).sort();
-  assert.deepEqual(front, ['iphone14pro', 'iphone14promax', 'iphone15pro', 'iphone15promax', 'iphone17pro', 'iphone17promax', 'iphone18pro', 'iphone18promax']);
-  for (const [kind, m] of Object.entries(IPHONE)) assert.equal(!!m.front, front.includes(kind), kind);
+  assert.deepEqual(front, ['iphone14pro', 'iphone14promax', 'iphone15pro', 'iphone15promax', 'iphone17pro', 'iphone17promax', 'iphone18pro', 'iphone18promax', 'pixel8', 'pixel8pro']);
+  for (const [kind, m] of Object.entries({ ...IPHONE, ...PIXEL9 })) assert.equal(!!m.front, front.includes(kind), kind);
 });
 
-for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE, ...GALAXYZ })) test(`binnenwerk ${kind} past in de telefoon`, () => {
+for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE, ...GALAXYZ, ...GALAXY, ...PIXEL9, ...OTHER })) test(`binnenwerk ${kind} past in de telefoon`, () => {
   const ph = PHONES.find((p) => p.inside === kind), [W, H] = ph.size, wall = 2;
   const fits = (x, y, what, w = wall) => assert.ok(x >= w && x <= W - w && y >= w && y <= H - w, `${what} op ${x.toFixed(1)}, ${y.toFixed(1)}`);
   // Bij een iPhone en de S25 Ultra zijn de eerste twee stukken de rand van het frame zelf; die sluit aan op de wand van 1,4 mm
@@ -71,7 +97,7 @@ for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE, ...GALAXYZ })
   model.chips.forEach(([x0, y0, x1, y1]) => { fits(x0, y0, 'chip'); fits(x1, y1, 'chip'); assert.ok(x1 > x0 && y1 > y0); });
   model.fields.forEach(([x0, y0, x1, y1]) => { fits(x0, y0, 'weerstandje'); fits(x1, y1, 'weerstandje'); assert.ok(x1 >= x0 && y1 >= y0); });
   model.screws.forEach(([x, y]) => fits(x, y, 'schroef'));
-  if (!ph.front) assert.equal(model.tubes.length + (model.prisms?.length ?? 0), ph.lenses.filter((l) => l.eye !== 'laser').length);
+  if (!ph.front) assert.equal(model.tubes.filter(([at]) => !Array.isArray(at)).length + (model.prisms?.length ?? 0), ph.lenses.filter((l) => l.eye !== 'laser').length - (kind === 'fairphone5')); // een los buisje is een rond onderdeel zonder lens, zoals de trilmotor; het derde oog van de Fairphone 5 is een dieptesensor
   for (const [id, q] of Object.entries(place(model, ph.lenses))) if (id !== 'boards') { fits(q.x - q.w / 2, q.y - q.h / 2, id); fits(q.x + q.w / 2, q.y + q.h / 2, id); }
 });
 

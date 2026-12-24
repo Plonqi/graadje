@@ -1,5 +1,6 @@
 import { Stage } from './stage.js';
 import { PHONES, DEFAULT_ID, phoneById, detectPhone } from './phones.js';
+import { how } from './how.js';
 import { PARTS, partById, readParts, hottest, rampCss, fmt, loadOf, STATES } from './heat.js';
 import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
@@ -283,21 +284,7 @@ function showHow(s) {
   }
   if (source.live && s?.precise) kids.push(el('p', { textContent: 'Uitgebreid meten staat aan. Graadje toont alle sensoren die jouw fabrikant doorgeeft.' }));
   if (!source.live) kids.push(el('p', { textContent: 'In de browser zie je voorbeeldwaarden, want een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel. Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.' }));
-  kids.push(el('p', { textContent: phone.inside === 'a57'
-    ? 'De Galaxy A57 is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s van een opengemaakte A57. Daar was de luidspreker al uit gehaald: het label wijst naar de opening waar hij zit. Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.'
-    : phone.inside?.startsWith('s26')
-    ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${phone.inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
-    : phone.inside === 's25ultra'
-    ? 'De Galaxy S25 Ultra is nagemeten op Samsungs productfoto’s. Het binnenwerk is nagetekend van foto’s uit Samsungs reparatiehandleiding en van iFixit. De draadloze oplader is weggelaten, en van de luidsprekerkap zie je alleen het rechterdeel. Waar de processor, de opslag en het modem onder de afschermkap zitten, komt uit het chipoverzicht van iFixit.'
-    : phone.inside?.startsWith('zf')
-    ? `De ${phone.name} is nagemeten op Samsungs productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader en de afdekplaten zijn weggelaten. Met de knop Openklappen zie je het binnenscherm. Kijk je opengeklapt binnenin, dan zie je beide helften, elk met een eigen batterij. Waar de chips precies onder de afschermkap zitten, is een inschatting.`
-    : phone.inside?.startsWith('pixel10')
-    ? `De ${phone.name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit ${phone.inside === 'pixel10pro' ? 'de reparatiehandleidingen van iFixit en Google' : 'Googles eigen reparatiehandleiding'}. De draadloze oplader is weggelaten. ${phone.fold ? 'Je ziet het toestel dichtgeklapt, met binnenin de helft waar de camera’s zitten. De andere helft heeft een eigen batterij. ' : phone.inside === 'pixel10proxl' ? 'De usb-poort zit onder de metalen plaat. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
-    : phone.inside?.startsWith('iphone')
-    ? `De ${phone.name} is nagemeten op Apples eigen productfoto’s, en het binnenwerk is nagetekend van foto’s uit Apples reparatiehandleiding. ${phone.front ? 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. ' : ''}${phone.fold ? 'Met de knop Openklappen zie je het binnenscherm. Kijk je opengeklapt binnenin, dan zie je beide helften, elk met een eigen batterij. ' : ''}Waar de chips precies onder de afdekking zitten, is een inschatting.`
-    : phone.inside
-    ? `De buitenkant van de ${phone.name} is nagemeten op productfoto’s. Het binnenwerk is nagetekend van foto’s van een opengemaakte S25+${phone.inside === 's25' ? ' en op maat gemaakt voor de S25' : ''}. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`
-    : 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.' }));
+  kids.push(el('p', { textContent: how(phone) }));
   if (note) kids.push(el('p', { textContent: `${note}.` }));
   $('how').replaceChildren(...kids);
 }
