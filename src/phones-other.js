@@ -43,7 +43,7 @@ export function otherPhones({ base, c, p }) {
       ],
     }),
     p('xiaomi-15', 'Xiaomi 15', xiaomi, {
-      codes: ['24129PN74'], size: [71.2, 152.3, 8.1], r: 11.6, n: 2.4, edge: 0.6, edgeB: 0.7, deck: 'xiaomi15', view: { x0: 1.75, y0: 1.75, x1: 69.45, y1: 150.55, r: 9.8 }, hole: { kind: 'punch', r: 2, y: 5.9 },
+      codes: ['24129PN74'], size: [71.2, 152.3, 8.1], r: 11.6, n: 2.4, edge: 0.6, edgeB: 0.7, deck: 'xiaomi15', inside: 'xiaomi15', view: { x0: 1.75, y0: 1.75, x1: 69.45, y1: 150.55, r: 9.8 }, hole: { kind: 'punch', r: 2, y: 5.9 },
       buttons: [key(152.3, 'right', 61.4, 72.3), key(152.3, 'right', 34.1, 54.9)], letters: { x: 13, y: 127.2, w: 19 },
       antennas: { left: [26.5, 58, 112.6], right: [28.6, 112.6], top: [21.5, 52], bottom: [25, 41], half: 0.45 },
       ports: { bottom: [['sim', 46, 60.5], ['hole', 44], ['usb', 35.6], ['dots', 11.6, 25.9, 6]], top: [30.5], topSlot: [38, 41.5] },

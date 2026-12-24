@@ -9,13 +9,15 @@ const FROM = {
   pixel8pro: [MANUAL.ifixit, 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. De zilveren tussenplaat is weggelaten.'], pixel8: [MANUAL.ifixit, 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. De zilveren tussenplaat is weggelaten.'],
   oneplus12: ['reparatiefoto’s op iFixit', 'De draadloze oplader en de afdekplaten met de antennes zijn weggelaten.'],
   fairphone5: [MANUAL.ifixit, 'De twee kunststof deksels zijn weggelaten. In het echt zit de luidspreker in het onderste deksel; hier ligt hij op zijn plek.'],
+  fairphone6: [MANUAL.ifixit, 'Het bovenste kunststof deksel, met de draadloze antennes, is weggelaten. Het onderste zit erop: daaronder zitten de luidspreker en de usb-poort.'],
+  xiaomi15: ['foto’s uit Xiaomi’s eigen reparatiehandleiding', 'De afdekplaat met de draadloze oplader is weggelaten. De luidsprekerbak zit erop: daaronder zitten de laadprint en de usb-poort.'],
 };
 
 export function how(phone) {
   const { inside, name } = phone;
   if (!inside) return 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.';
   const own = FROM[inside];
-  if (own) return `De ${name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van ${own[0]}. ${own[1] === 'S' ? 'De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het deel met de luidspreker, zodat de laadprint zichtbaar blijft.' : own[1]} ${/^(pixel|oneplus|fair)/.test(inside) ? CHIPS : GUESS}`;
+  if (own) return `De ${name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van ${own[0]}. ${own[1] === 'S' ? 'De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het deel met de luidspreker, zodat de laadprint zichtbaar blijft.' : own[1]} ${/^(pixel|oneplus|fair|xiaomi|nothing)/.test(inside) ? CHIPS : GUESS}`;
   if (inside === 'a57') return 'De Galaxy A57 is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s van een opengemaakte A57. Daar was de luidspreker al uit gehaald: het label wijst naar de opening waar hij zit. Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.';
   if (inside.startsWith('s26')) return `De ${name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`;
   if (inside === 's25ultra') return 'De Galaxy S25 Ultra is nagemeten op Samsungs productfoto’s. Het binnenwerk is nagetekend van foto’s uit Samsungs reparatiehandleiding en van iFixit. De draadloze oplader is weggelaten, en van de luidsprekerkap zie je alleen het rechterdeel. Waar de processor, de opslag en het modem onder de afschermkap zitten, komt uit het chipoverzicht van iFixit.';
