@@ -5,7 +5,7 @@ import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
-import { settingsMenu } from './settings.js';
+import { settingsMenu, toggle } from './settings.js';
 import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { el } from './widget.js';
@@ -18,7 +18,7 @@ const source = native ? nativeSource(native) : demoSource();
 
 /* ---------- Voorkeuren ---------- */
 const KEY = 'graadje';
-let prefs = { phone: null, color: {}, view: 'inside', range: 24 }; // phone null = zelf herkennen
+let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true }; // phone null = zelf herkennen, labels = de graden op de telefoon
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* geen opslag */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* geen opslag */ } };
 
@@ -43,7 +43,8 @@ function current() {
 let stage = null, parts = null, selected = null, inst = null; // inst = de instellingen op het scherm van de telefoon
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
-  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected ? null : id) });
+  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected || !prefs.labels ? null : id) });
+  stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
   $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));
@@ -65,8 +66,8 @@ glass($('views'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0.62, gleam: 1.25 });
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
-for (const id of ['flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
-for (const id of ['colors', 'fold']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
+for (const id of ['labels', 'flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
+for (const id of ['colors', 'fold', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
@@ -78,14 +79,16 @@ let built = false, lean = LEAN;
 
 function placeDrops() {
   if (!built || !stage?.phone) return;
-  const W = box.clientWidth, H = box.clientHeight, m = stage.margin;
+  const W = box.clientWidth, H = box.clientHeight, m = { ...stage.margin }, zoomed = stage.zoom > 1;
+  if (zoomed) { if (low.matches) m.right = W - $('dock').offsetLeft; else m.bottom = H - $('dock').offsetTop + 10; } // blijf van de knoppen af
   const back = stage.partness > 0.12, front = stage.partness < -0.12 && stage.side > 0, on = prefs.view !== 'outside';
   const k = stage.scale() / 520, list = [];
   for (const p of PARTS) {
-    const D = drops[p.id], show = on && (p.id === 'display' ? back || front : back);
+    const D = drops[p.id], show = on && (prefs.labels || p.id === selected) && (p.id === 'display' ? back || front : back);
     D.b.classList.toggle('off', !show); D.b.tabIndex = show ? 0 : -1;
     if (!show) { D.g.classList.add('off'); continue; }
     const at = stage.where(p.id), [lx, ly] = lean[p.id] || [0, 0], edge = p.id === 'display' && back;
+    if (zoomed && (at.x < 0 || at.x > W - m.right || at.y < m.top - 12 || at.y > H - m.bottom)) { D.b.classList.add('off'); D.b.tabIndex = -1; D.g.classList.add('off'); continue; } // ingezoomd valt dit onderdeel buiten beeld
     const w = D.b.offsetWidth, h = D.b.offsetHeight;
     list.push({ D, at, w, h, x: at.x + lx * k + (edge ? w * 0.34 : 0), y: at.y + ly * k, firm: p.id === selected ? 6 : 1 });
   }
@@ -163,6 +166,7 @@ function showView(instant) {
     if (on && lens.dataset.at !== String(i)) { lens.style.setProperty('--at', i); if (lens.dataset.at) { lens.classList.remove('go'); void lens.offsetWidth; lens.classList.add('go'); } lens.dataset.at = i; }
   });
   $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('extra').hidden = $('colors').hidden && $('fold').hidden;
+  $('labels').hidden = prefs.view === 'outside' || !stage;
   frame();
   if (stage) stage.setView(prefs.view, instant);
   flipLabel();
@@ -288,7 +292,7 @@ function showHow(s) {
 /* ---------- Telefoon kiezen ---------- */
 const dlg = $('picker');
 const thumb = (id) => el('img', { src: `thumbs/${id}.webp`, alt: '', loading: 'lazy', width: 78, height: 120 });
-function choose(id) { prefs.phone = id; save(); dlg.close(); stage?.setFold(false, true); showPhone(); showView(true); update(); }
+function choose(id) { prefs.phone = id; save(); dlg.close(); stage?.zoomOut(); stage?.setFold(false, true); showPhone(); showView(true); update(); }
 function listPhones() {
   const q = $('search').value.trim().toLowerCase(), out = [];
   if (source.live && !q) {
@@ -318,7 +322,7 @@ const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } return false; };
+window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
@@ -331,7 +335,15 @@ $('flip').onclick = () => {
   flipLabel();
 };
 
-$('fold').onclick = () => { stage.setFold(!stage.unfolded); flipLabel(); };
+/** Graden op de telefoon aan of uit; uit zie je alleen het toestel. */
+const eye = toggle('Graden op de telefoon', () => setLabels(!prefs.labels));
+function setLabels(on) {
+  prefs.labels = on; save(); $('labels').setAttribute('aria-pressed', on); eye.setAttribute('aria-checked', on);
+  if (!on && selected) pick(null); else { placeDrops(); stage?.wake(400); }
+}
+$('labels').onclick = () => setLabels(!prefs.labels);
+$('unzoom').onclick = () => stage.zoomOut();
+$('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };
 
 /* Paneel met alle gegevens */
 const sheetOpen = () => !wide.matches && document.body.classList.contains('sheet-open');
@@ -368,12 +380,14 @@ for (const group of document.querySelectorAll('[role=radiogroup], [role=tablist]
 
 /* ---------- Instellingen ---------- */
 const extra = [];
+const sight = stage && el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Graden op de telefoon' }), eye), el('p', { textContent: 'Zet dit uit om alleen de telefoon te bekijken. Dat kan ook met het oog bovenin. Inzoomen doe je met twee vingers, of tik twee keer.' }));
+setLabels(prefs.labels);
 if (!source.live) {
   source.scene = 'game';
   const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
   extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
 }
-const menu = settingsMenu({ root: $('menu'), source, extra, onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? 'Instellingen, er is een update' : 'Instellingen'); }, now: () => ({ parts, sample: last, peak }) });
+const menu = settingsMenu({ root: $('menu'), source, extra, sight, onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? 'Instellingen, er is een update' : 'Instellingen'); }, now: () => ({ parts, sample: last, peak }) });
 // De instellingen openen op het scherm van de telefoon zelf. Zonder 3D is het een gewoon paneel
 inst = stage && phoneScreen({
   dialog: $('settings'), stage, opener: () => (opener ??= $('open-settings')), hide: (all, labels) => { document.body.classList.toggle('picking', all); document.body.classList.toggle('lifted', labels); },

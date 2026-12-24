@@ -1,7 +1,9 @@
 {
-  "versie": "2.2",
-  "code": 19,
+  "versie": "2.3",
+  "code": 20,
   "nieuw": [
-    "Instellingen openen nu op het scherm van je telefoon in beeld: hij draait naar je toe en opent ze als een echte app"
+    "Instellingen openen mooier en soepeler: het menu groeit uit het tandwiel op je telefoon",
+    "Zet de graden uit met het oog bovenin en bekijk alleen de telefoon",
+    "Inzoomen met twee vingers, of tik twee keer"
   ]
 }

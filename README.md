@@ -63,6 +63,8 @@ Versie 1.6 en ouder kijken nog naar de [releases](https://github.com/Plonqi/graa
 
 ## Meten als de app dicht is
 
+Met het oog bovenin zet je de graden op de telefoon uit, zodat je alleen het toestel ziet. Met twee vingers zoom je in tot vijf keer; twee keer tikken kan ook. Ingezoomd schuif je met één vinger.
+
 Tik je op het tandwiel, dan draait de telefoon in beeld zijn scherm naar je toe en openen de instellingen daarop.
 
 Bij Instellingen kies je wat de app bijhoudt en hoe vaak:

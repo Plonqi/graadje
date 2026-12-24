@@ -11,6 +11,7 @@ import { GlassLayer } from './glass.js';
 import { cutouts } from './onphone.js';
 
 const HOME = { yaw: -0.22, pitch: 0.08 };
+const MOST = 5; // verder inzoomen kan niet
 const GX = 48, GY = 96;
 
 export class Stage {
@@ -40,7 +41,8 @@ export class Stage {
     };
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
-    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, near: 0 };
+    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint
+    this.speed = 0;
     this.to = { ...this.now };
     this.levels = {}; this.shown = {};
     this.selected = null;
@@ -138,10 +140,10 @@ export class Stage {
   get size() { const p = this.phone; return p.fold && this.now.fold ? p.fold.size(this.now.fold) : p.size; }
 
   /** Pakt de telefoon op en houdt het scherm recht voor je, voor de instellingen (zie onphone.js). */
-  present(on) { this.to.near = on ? 1 : 0; if (this.calm) this.now.near = this.to.near; this.aim(); this.kick(); }
+  present(on) { this.to.near = on ? 1 : 0; if (this.calm) { this.now.near = this.to.near; this.speed = 0; } this.aim(); this.kick(); }
   get covered() { return this.now.near === 1 && this.to.near === 1; }
-  /** Hoe ver hij al is opgepakt, met een zachte start en een zacht einde. */
-  get lifted() { const s = this.now.near; return s * s * s * (s * (s * 6 - 15) + 10); }
+  /** Hoe ver hij al is opgepakt. Beweegt als een veer (zie tick), dus ook halverwege omkeren gaat soepel. */
+  get lifted() { return this.now.near; }
   /** Waar de telefoon dan komt: px per mm, op zijn kant of niet, en hoeveel hij onderaan uit beeld steekt. */
   closeup() {
     const box = this.canvas.parentElement, { W, H } = this.size, m = { top: 6, bottom: 6, left: 6, right: 6, ...this.nearMargin };
@@ -254,20 +256,58 @@ export class Stage {
   /** Onderdelen die bij een opengeklapt toestel in de draaiende helft zitten. */
   inHalf(id) { return id === 'port' && this.to.fold > 0; }
 
+  /** Hoe ver er is ingezoomd: 1 = de hele telefoon. */
+  get zoom() { return 1 / this.to.span; }
+  /** Zoomt in of uit; de plek onder (x, y) schuift mee naar (nx, ny). Alles in px op het scherm. */
+  zoomTo(z, x, y, nx = x, ny = y) {
+    const { clientWidth: w, clientHeight: h } = this.canvas.parentElement, q = this.to, px = q.zx + x * q.span, py = q.zy + y * q.span;
+    q.span = clamp(1 / z, 1 / MOST, 1); if (q.span > 0.97) q.span = 1;
+    q.zx = clamp(px - nx * q.span, 0, w * (1 - q.span)); q.zy = clamp(py - ny * q.span, 0, h * (1 - q.span));
+    if (this.calm) { Object.assign(this.now, { span: q.span, zx: q.zx, zy: q.zy }); this.aim(); }
+    this.onZoom?.(this.zoom); this.kick();
+  }
+  zoomOut() { this.zoomTo(1, 0, 0); }
+
   controls() {
     // Luister op het hele podium, zodat slepen ook werkt als je op een druppel begint
-    const el = this.canvas, box = el.parentElement; let last = null, moved = 0, finger = null;
-    box.addEventListener('pointerdown', (e) => { if (last) return; last = [e.clientX, e.clientY]; moved = 0; finger = e.pointerId; });
+    const el = this.canvas, box = el.parentElement, fingers = new Map(); let moved = 0, pinched = false, tap = null;
+    const spot = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    box.addEventListener('pointerdown', (e) => {
+      if (fingers.size > 1 || (e.pointerType === 'mouse' && e.button)) return;
+      if (!fingers.size) { moved = 0; pinched = false; }
+      fingers.set(e.pointerId, spot(e));
+      if (fingers.size === 2) { pinched = true; for (const id of fingers.keys()) box.setPointerCapture(id); }
+    });
     box.addEventListener('pointermove', (e) => {
-      if (!last || e.pointerId !== finger) return;
-      if (moved >= 7 && !box.hasPointerCapture(finger)) box.setPointerCapture(finger); // vanaf nu is het geen tik meer
-      const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+      const was = fingers.get(e.pointerId); if (!was) return;
+      const at = spot(e), dx = at[0] - was[0], dy = at[1] - was[1];
+      if (fingers.size === 2) { // knijpen: zoomen en schuiven tegelijk
+        const [other] = [...fingers].filter(([id]) => id !== e.pointerId).map((q) => q[1]), gap = (p) => Math.max(24, Math.hypot(p[0] - other[0], p[1] - other[1]));
+        this.zoomTo((this.zoom * gap(at)) / gap(was), (was[0] + other[0]) / 2, (was[1] + other[1]) / 2, (at[0] + other[0]) / 2, (at[1] + other[1]) / 2);
+        fingers.set(e.pointerId, at); return;
+      }
+      fingers.set(e.pointerId, at);
+      if (moved >= 7 && !box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); // vanaf nu is het geen tik meer
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (this.to.span < 1) { this.zoomTo(this.zoom, was[0], was[1], at[0], at[1]); return; } // ingezoomd schuif je
+      if (pinched) return; // de vinger die na het knijpen blijft liggen, draait niets
       this.to.yaw += dx * 0.0095;
       this.to.pitch = clamp(this.to.pitch + dy * 0.005, -0.6, 0.6);
       this.kick();
     });
-    const up = (e) => { if (e.pointerId !== finger) return; if (last && moved < 7 && e.type === 'pointerup' && e.target === el) this.pick(e); last = null; };
+    const up = (e) => {
+      if (!fingers.delete(e.pointerId) || pinched || moved >= 7 || e.type !== 'pointerup' || e.target !== el) return;
+      this.pick(e);
+      const [x, y] = spot(e), twice = tap && e.timeStamp - tap.t < 320 && Math.hypot(x - tap.x, y - tap.y) < 32;
+      if (twice) this.zoomTo(this.to.span < 1 ? 1 : 2.5, x, y);
+      tap = twice ? null : { t: e.timeStamp, x, y };
+    };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('pointerleave', up);
+    box.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomTo(this.zoom * Math.exp(-clamp(e.deltaY * (e.deltaMode ? 24 : 1), -120, 120) * (e.ctrlKey ? 0.012 : 0.0024)), ...spot(e)); }, { passive: false });
+    el.addEventListener('keydown', (e) => { // + en - zoomen rond het midden, 0 laat alles weer zien
+      const z = { '+': 1.4, '=': 1.4, '-': 1 / 1.4, 0: 0 }[e.key]; if (z === undefined || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); this.zoomTo(Math.max(1, this.zoom * z), box.clientWidth / 2, box.clientHeight / 2);
+    });
     el.addEventListener('keydown', (e) => {
       const k = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
       if (!k) return;
@@ -314,7 +354,9 @@ export class Stage {
       this.dist = this.dist ** (1 - s) * near ** s; dx += ((c.m.right - c.m.left) / 2 - dx) * s; dy += ((c.m.bottom - c.m.top - c.over) / 2 - dy) * s;
     }
     this.camera.position.set(0, 0, this.dist); this.camera.near = this.phone?.fold ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
-    this.camera.setViewOffset(w, h, dx, dy, w, h);
+    // Ingezoomd zie je een uitsnede; voor de instellingen gaat die vanzelf weer open
+    const span = this.now.span + (1 - this.now.span) * s; this.now.zx = Math.min(this.now.zx, w * (1 - this.now.span)); this.now.zy = Math.min(this.now.zy, h * (1 - this.now.span));
+    this.camera.setViewOffset(w, h, dx + this.now.zx * (1 - s), dy + this.now.zy * (1 - s), w * span, h * span);
     this.camera.updateProjectionMatrix();
   }
   /** Hoogte van de telefoon op het scherm in px. */
@@ -349,7 +391,13 @@ export class Stage {
     };
     ease('yaw', 9); ease('pitch', 9); ease('open', 4.2); ease('heat', 5);
     const fold = this.now.fold; ease('fold', 2.6); if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
-    if (this.now.near !== this.to.near) { const d = Math.sign(this.to.near - this.now.near); this.now.near = clamp(this.now.near + (d * dt) / 0.8); if (Math.abs(this.to.near - this.now.near) < 1e-4) this.now.near = this.to.near; busy = true; this.aim(); }
+    const { span, zx, zy } = this.now; ease('span', 20); ease('zx', 20); ease('zy', 20); if (span !== this.now.span || zx !== this.now.zx || zy !== this.now.zy) this.aim();
+    if (this.now.near !== this.to.near) { // kritisch gedempte veer: vlot weg, zacht aankomen, nooit doorschieten
+      const pace = 8, d = this.now.near - this.to.near, a = (this.speed + pace * d) * dt, fade = Math.exp(-pace * dt);
+      this.now.near = clamp(this.to.near + (d + a) * fade); this.speed = (this.speed - pace * a) * fade;
+      if (Math.abs(this.now.near - this.to.near) < 0.0015) { this.now.near = this.to.near; this.speed = 0; }
+      busy = true; this.aim();
+    }
     let repaint = false;
     for (const id in this.levels) {
       const d = this.levels[id] - (this.shown[id] ?? 0);
@@ -369,7 +417,7 @@ export class Stage {
     const p = this.phone;
     let { yaw, pitch, open, heat } = this.now, roll = 0; const { near } = this.now;
     if (near) { // opgepakt: eerst gaat het deksel dicht, dan draait het scherm naar voren
-      const s = this.lifted, shut = clamp(1 - near * 2.6), swing = Math.sin(Math.PI * s), front = Math.PI * (2 * Math.round((yaw / Math.PI - 1) / 2) + 1);
+      const s = this.lifted, shut = clamp(1 - near * 4.5), swing = Math.sin(Math.PI * s), front = Math.PI * (2 * Math.round((yaw / Math.PI - 1) / 2) + 1);
       yaw += (front - yaw) * s; pitch += -pitch * s + 0.16 * swing; roll = -(Math.PI / 2) * s * this.closeup().roll - 0.05 * swing; open *= shut; heat *= shut;
     }
     this.pivot.rotation.set(pitch, yaw, roll);

@@ -45,8 +45,9 @@ export function phoneScreen({ dialog, stage, opener, hide, status }) {
     for (const [k, v] of Object.entries({ bar: deep + 4, row: at * 2, left: side, right: corner ? s.w - corner.l : 0, round: s.round, cut: s.below })) dialog.style.setProperty(`--${k}`, `${v.toFixed(1)}px`);
     dialog.classList.toggle('slim', s.w < 300);
     // De achtergrond van het toestel, zo wazig dat alleen de kleur overblijft
-    const small = document.createElement('canvas'), g = small.getContext('2d'); [small.width, small.height] = s.roll ? [40, 20] : [20, 40];
-    if (s.roll) { g.translate(0, 20); g.rotate(-Math.PI / 2); g.drawImage(s.picture, 0, 0, 20, 40); } else g.drawImage(s.picture, 0, 0, 20, 40);
+    const small = document.createElement('canvas'), g = small.getContext('2d'); [small.width, small.height] = s.roll ? [80, 40] : [40, 80];
+    g.filter = 'blur(5px) saturate(1.5)'; // hier vervagen, niet in css: dat zou bij elk beeld van de animatie opnieuw moeten
+    if (s.roll) { g.translate(0, 40); g.rotate(-Math.PI / 2); } g.drawImage(s.picture, -8, -8, 56, 96);
     try { wall.style.backgroundImage = `url(${small.toDataURL()})`; } catch { /* dan blijft het wit */ }
   }
 
@@ -54,14 +55,15 @@ export function phoneScreen({ dialog, stage, opener, hide, status }) {
   function seat() {
     if (!dialog.classList.contains('on-phone')) return;
     const s = stage.screen(); if (!s) return;
-    if (!on && s.at <= 0) { hide(false, false); dialog.classList.remove('on-phone', 'run', 'slim'); dialog.style.cssText = ''; shape = ''; if (document.activeElement === document.body || dialog.contains(document.activeElement)) from?.focus({ preventScroll: true }); from = null; return; }
+    if (!on && s.at <= 0) { hide(false, false); dialog.classList.remove('on-phone', 'run', 'icon', 'still', 'slim'); dialog.style.cssText = ''; shape = ''; if (document.activeElement === document.body || dialog.contains(document.activeElement)) from?.focus({ preventScroll: true }); from = null; return; }
     lay(s);
     if (goal) { let y = 0; for (let e = goal; e && e !== list; e = e.offsetParent) y += e.offsetTop; list.scrollTop = y - (list.clientHeight - goal.offsetHeight) / 2; goal = null; }
     const still = s.at >= 1, [a] = s.corners;
     dialog.style.transform = still ? `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px)` : `matrix3d(${quad(s.w, s.h, s.corners).map((v) => +v.toFixed(7)).join()})`;
     dialog.style.visibility = s.facing ? '' : 'hidden';
-    dialog.classList.toggle('run', on && s.at > 0.6);
-    if (!on && s.at < 0.4) hide(false, true); // eerst de knoppen terug, de temperaturen pas als hij weer ligt
+    dialog.classList.toggle('still', still); // pas dan krijgt de tekst zijn volle scherpte
+    dialog.classList.toggle('icon', s.at > 0.55); dialog.classList.toggle('run', on && s.at > 0.84);
+    if (!on && s.at < 0.4) hide(false, s.at > 0.04); // eerst de knoppen terug, de temperaturen pas als hij weer ligt
   }
 
   dialog.addEventListener('close', () => { on = false; clearInterval(clock); app.inert = true; stage.present(false); });
