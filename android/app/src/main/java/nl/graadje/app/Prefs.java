@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** De keuzes uit het instellingenmenu. */
@@ -27,6 +28,13 @@ final class Prefs {
 
     static boolean live(Context c) {
         return of(c).getBoolean("live", false);
+    }
+
+    /** Wat houdt de app bij voor Verloop? Mag ook niets zijn. */
+    static List<String> track(Context c) {
+        List<String> given = Arrays.asList(of(c).getString("track", "battery").split(",")), on = new ArrayList<>(Info.TRACKS);
+        on.retainAll(given);
+        return on;
     }
 
     /** Wat staat er op deze widget? Altijd 1 (klein) of 2 (breed) geldige keuzes. */

@@ -1,6 +1,6 @@
 /* Het instellingenmenu: waarschuwen bij hitte, widgets, en meten als de app dicht is. */
 import { partById, levelOf, rampCss, stateOf } from './heat.js';
-import { DEFAULTS, INFO } from './info.js';
+import { DEFAULTS, INFO, TRACKS } from './info.js';
 import { widgetEditor, el } from './widget.js';
 
 const battery = partById('battery');
@@ -14,7 +14,7 @@ function choice(label, options, onpick) {
   return { box, set: (now) => options.forEach(([value], i) => { const b = box.children[i]; b.setAttribute('aria-checked', value === now); b.tabIndex = value === now ? 0 : -1; }) };
 }
 
-export function settingsMenu({ root, source, now, extra = [] }) {
+export function settingsMenu({ root, source, now, onTrack, extra = [] }) {
   let S = source.settings();
   const save = (patch) => { S = { ...S, ...patch }; source.save(patch); refresh(); };
 
@@ -56,20 +56,25 @@ export function settingsMenu({ root, source, now, extra = [] }) {
 
   /* Meten als de app dicht is */
   const often = choice('Hoe vaak meten', [[false, 'Elke 5 min'], [true, 'Direct']], (live) => save({ live }));
-  const why = el('p');
+  const why = el('p'), what = el('p');
+  const chips = TRACKS.map(({ id, name }) => el('button', { textContent: name, onclick: () => { save({ track: TRACKS.map((x) => x.id).filter((x) => S.track.includes(x) !== (x === id)) }); onTrack?.(); } }));
+  const tracks = el('div', { id: 'tracks', className: 'chips' }, ...chips); tracks.setAttribute('role', 'group'); tracks.setAttribute('aria-label', 'Wat Graadje bijhoudt');
 
   const card = (title, side, ...kids) => el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: title }), side), ...kids);
   root.replaceChildren(
     card('Waarschuwing bij hitte', onOff, alertBody),
     card('Widgets', size.box, el('div', { className: 'body' }, holder, S.canPin === false ? el('p', { textContent: 'Houd je startscherm ingedrukt, kies Widgets en zoek Graadje. Je kiest daarna wat erop komt.' }) : pin, note, placed)),
-    card('Meten als de app dicht is', '', el('div', { className: 'body' }, often.box, why)), ...extra);
+    card('Meten als de app dicht is', '', el('div', { className: 'body' }, el('h4', { textContent: 'Hoe vaak' }), often.box, why, el('h4', { textContent: 'Wat' }), tracks, what)), ...extra);
 
   function refresh() {
     onOff.setAttribute('aria-checked', S.alert); alertBody.hidden = !S.alert; blocked.hidden = S.allowed; tryIt.hidden = !S.allowed;
     slider.min = S.min; slider.max = S.max;
     slider.style.setProperty('--track', `linear-gradient(90deg, ${Array.from({ length: 6 }, (_, i) => heatAt(S.min + ((S.max - S.min) * i) / 5)).join(', ')})`);
     paint(S.limit); often.set(S.live);
-    why.textContent = S.live ? 'Waarschuwingen komen meteen en je widgets lopen mee. Er staat dan wel steeds een stille melding van Graadje, en het kost iets meer batterij.' : 'Zuinig. Een waarschuwing en je widgets kunnen 5 minuten achterlopen. Ligt je telefoon lang stil, dan stelt Android het meten soms wat langer uit.';
+    why.textContent = S.live ? 'Waarschuwingen komen meteen, en je widgets en Verloop lopen mee. Er staat dan wel steeds een stille melding van Graadje, en het kost iets meer batterij.' : 'Zuinig. Een waarschuwing en je widgets kunnen 5 minuten achterlopen. Ligt je telefoon lang stil, dan stelt Android het meten soms wat langer uit.';
+    chips.forEach((b, i) => b.setAttribute('aria-pressed', S.track.includes(TRACKS[i].id)));
+    what.textContent = S.track.length ? `Wat je aantikt, zie je terug bij Verloop. ${S.track.some((x) => partById(x) && x !== 'battery') ? 'Van de meeste onderdelen is dat een schatting. ' : ''}De waarschuwing en je widgets meten altijd zelf wat ze nodig hebben.`
+      : S.alert || S.widgets.length ? 'Er komt niets bij in Verloop. Graadje meet nu alleen voor je waarschuwing en widgets.' : 'Alles staat uit. Graadje meet nu niets als de app dicht is.';
     list();
   }
   build(); refresh();

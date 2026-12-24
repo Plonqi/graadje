@@ -6,6 +6,7 @@ import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
 import { settingsMenu } from './settings.js';
+import { TRACKS, say } from './info.js';
 import { el } from './widget.js';
 
 const $ = (id) => document.getElementById(id);
@@ -180,8 +181,8 @@ const txt = (p) => (p.measured ? `${fmt(p.temp)}°` : `±${fmt(p.temp, false)}°
 function show() {
   if (!parts) { $('status').textContent = 'Geen batterijtemperatuur beschikbaar'; return; }
   const top = hottest(parts), many = top.id === 'camera' ? 'zijn' : 'is';
-  const say = top.level < 0.2 ? 'Alles is koel' : top.level < 0.6 ? 'Niets is te warm' : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
-  $('status').textContent = source.live ? say : `Voorbeeld: ${say[0].toLowerCase()}${say.slice(1)}`;
+  const words = top.level < 0.2 ? 'Alles is koel' : top.level < 0.6 ? 'Niets is te warm' : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
+  $('status').textContent = source.live ? words : `Voorbeeld: ${words[0].toLowerCase()}${words.slice(1)}`;
   $('status-dot').style.setProperty('--heat', rampCss(top.level)); $('status-dot').style.background = rampCss(top.level);
   for (const q of parts) {
     const D = drops[q.id], R = rows[q.id];
@@ -222,14 +223,26 @@ function showFacts(s) {
 
 let peak = -Infinity, last = null; // hoogste van vandaag, en de laatste meting
 function showHistory() {
-  const data = source.history(), h = prefs.range;
+  const h = prefs.range, midnight = new Date().setHours(0, 0, 0, 0) / 1000;
+  const bat = source.history('battery'), ids = menu.now.track, id = ids.includes(prefs.track) ? prefs.track : ids[0];
+  peak = bat.reduce((most, [t, v]) => (t >= midnight && v > most ? v : most), -Infinity);
+
+  // Wat houd je bij? Bij meer dan één kies je welke je ziet
+  const page = $('page-history'), many = ids.length > 1, track = TRACKS.find((x) => x.id === id);
+  page.classList.toggle('none', !id); $('untracked').hidden = !!id;
+  $('track-name').hidden = many; page.querySelector('.what').hidden = !many; page.querySelector('.row').classList.toggle('many', many);
+  if (!id) return;
+  $('track-name').textContent = track.name;
+  if ($('track').dataset.ids !== ids.join()) { $('track').replaceChildren(...ids.map((x) => el('option', { value: x, textContent: TRACKS.find((t) => t.id === x).name }))); $('track').dataset.ids = ids.join(); }
+  $('track').value = id;
+
+  const data = id === 'battery' ? bat : source.history(id), part = partById(id), tell = (v) => say(id, v, parts?.find((p) => p.id === id)?.measured ?? id === 'battery');
   for (const b of $('ranges').children) b.setAttribute('aria-checked', +b.dataset.range === h);
-  const s = summary(data, Date.now() / 1000 - h * 3600), bat = partById('battery');
-  peak = data.reduce((most, [t, v]) => (t >= new Date().setHours(0, 0, 0, 0) / 1000 && v > most ? v : most), -Infinity);
-  $('stats').replaceChildren(...[['Laagst', s?.min], ['Gemiddeld', s?.avg], ['Hoogst', s?.max]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v === undefined ? '–' : `${fmt(v)}°` }))));
-  drawChart($('chart'), data, h, [[bat.warm, 'warm'], [bat.hot, 'te heet']]);
+  const s = summary(data, Date.now() / 1000 - h * 3600);
+  $('stats').replaceChildren(...[['Laagst', s?.min], ['Gemiddeld', s?.avg], ['Hoogst', s?.max]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v === undefined ? '–' : tell(v) }))));
+  drawChart($('chart'), data, h, { name: track.name, unit: id === 'level' ? '%' : id === 'watt' ? ' W' : '°', show: tell, limits: part ? [[part.warm, 'warm'], [part.hot, 'te heet']] : [] });
   const head = el('tr'); for (const t of ['Periode', 'Laagst', 'Gemiddeld', 'Hoogst']) head.append(el('th', { textContent: t }));
-  $('table').replaceChildren(el('thead', {}, head), el('tbody', {}, ...tableRows(data, h).map((r) => el('tr', {}, ...r.map((v, i) => el('td', { textContent: i ? `${fmt(v)}°` : v }))))));
+  $('table').replaceChildren(el('thead', {}, head), el('tbody', {}, ...tableRows(data, h).map((r) => el('tr', {}, ...r.map((v, i) => el('td', { textContent: i ? tell(v) : v }))))));
 }
 
 const COMMAND = 'adb shell pm grant nl.graadje.app android.permission.DUMP';
@@ -341,8 +354,10 @@ if (!source.live) {
   const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
   extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
 }
-const menu = settingsMenu({ root: $('menu'), source, extra, now: () => ({ parts, sample: last, peak }) });
+const menu = settingsMenu({ root: $('menu'), source, extra, onTrack: () => showHistory(), now: () => ({ parts, sample: last, peak }) });
 $('open-settings').onclick = () => { menu.reload(); menu.show(); openSettings(); };
+$('open-tracks').onclick = () => { $('open-settings').onclick(); $('tracks').scrollIntoView({ block: 'center' }); };
+$('track').onchange = () => { prefs.track = $('track').value; save(); showHistory(); };
 window.graadjeSettings = () => menu.reload(); // Android roept dit aan na een vraag om toestemming
 
 if (stage?.glass) {
@@ -363,7 +378,7 @@ function update() {
 function run() {
   clearInterval(timer);
   if (document.hidden) return; // niets doen als niemand kijkt
-  update(); showHistory(); menu.reload(); // er kan intussen een widget bij zijn gekomen
+  menu.reload(); update(); showHistory(); // er kan intussen een widget bij zijn gekomen
   timer = setInterval(() => { update(); if (++beats % 20 === 0) showHistory(); }, 3000);
 }
 document.addEventListener('visibilitychange', run);

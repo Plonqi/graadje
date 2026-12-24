@@ -95,6 +95,18 @@
     ]
    ]
   },
+  "number": {
+   "battery": 28.6,
+   "soc": 33.28,
+   "memory": 31.782400000000003,
+   "modem": 31.3912,
+   "camera": 28.936,
+   "display": 28.034400000000005,
+   "port": 27.200000000000003,
+   "speaker": 26.8,
+   "level": 78,
+   "watt": 0
+  },
   "info": {
    "hottest": [
     "28,6°",
@@ -294,6 +306,18 @@
     ]
    ]
   },
+  "number": {
+   "battery": 39.4,
+   "soc": 63.660000000000004,
+   "memory": 55.8968,
+   "modem": 48.848400000000005,
+   "camera": 43.652,
+   "display": 42.3808,
+   "port": 38,
+   "speaker": 37.6,
+   "level": 54,
+   "watt": 0
+  },
   "info": {
    "hottest": [
     "±42°",
@@ -490,6 +514,18 @@
      162
     ]
    ]
+  },
+  "number": {
+   "battery": 37.2,
+   "soc": 44.63,
+   "memory": 42.2524,
+   "modem": 40.92620000000001,
+   "camera": 38.086,
+   "display": 36.6744,
+   "port": 43.60000000000001,
+   "speaker": 35.400000000000006,
+   "level": 41,
+   "watt": 21.840000000000003
   },
   "info": {
    "hottest": [
@@ -690,6 +726,18 @@
     ]
    ]
   },
+  "number": {
+   "battery": 45.3,
+   "soc": 68.4,
+   "memory": 61.008,
+   "modem": 54.354000000000006,
+   "camera": 49.32,
+   "display": 48.547999999999995,
+   "port": 43.9,
+   "speaker": 43.5,
+   "level": 66,
+   "watt": 0
+  },
   "info": {
    "hottest": [
     "±49°",
@@ -885,6 +933,18 @@
      245
     ]
    ]
+  },
+  "number": {
+   "battery": -3.5,
+   "soc": 3,
+   "memory": 0.9199999999999999,
+   "modem": -0.08999999999999986,
+   "camera": -2.8,
+   "display": -5.18,
+   "port": -4.9,
+   "speaker": -5.3,
+   "level": 9,
+   "watt": 0
   },
   "info": {
    "hottest": [
@@ -1104,6 +1164,18 @@
     ]
    ]
   },
+  "number": {
+   "battery": 48.8,
+   "soc": 74.3,
+   "memory": 66.14,
+   "modem": 58.67,
+   "camera": 53.3,
+   "display": 51.519999999999996,
+   "port": 48,
+   "speaker": 47,
+   "level": 100,
+   "watt": 3.9149999999999996
+  },
   "info": {
    "hottest": [
     "48,8°",
@@ -1301,6 +1373,18 @@
      200
     ]
    ]
+  },
+  "number": {
+   "battery": 30.1,
+   "soc": 52.6,
+   "memory": 45.400000000000006,
+   "modem": 38.95,
+   "camera": 34,
+   "display": 36.2,
+   "port": 37.5,
+   "speaker": 28.3,
+   "level": 50,
+   "watt": 0
   },
   "info": {
    "hottest": [
@@ -1521,6 +1605,18 @@
     ]
    ]
   },
+  "number": {
+   "battery": 33.3,
+   "soc": 61.2,
+   "memory": 44.1,
+   "modem": 43.986000000000004,
+   "camera": 38.28,
+   "display": 34.772,
+   "port": 35,
+   "speaker": 31.499999999999996,
+   "level": null,
+   "watt": 0
+  },
   "info": {
    "hottest": [
     "61,2°",
@@ -1719,6 +1815,18 @@
     ]
    ]
   },
+  "number": {
+   "battery": 37.25,
+   "soc": 43.75,
+   "memory": 41.67,
+   "modem": 40.660000000000004,
+   "camera": 37.949999999999996,
+   "display": 38.45,
+   "port": 35.85,
+   "speaker": 35.45,
+   "level": null,
+   "watt": 0
+  },
   "info": {
    "hottest": [
     "37,3°",
@@ -1830,6 +1938,18 @@
   "peak": null,
   "tip": "Leg hem op een koele plek en haal het hoesje er even af.",
   "parts": null,
+  "number": {
+   "battery": null,
+   "soc": null,
+   "memory": null,
+   "modem": null,
+   "camera": null,
+   "display": null,
+   "port": null,
+   "speaker": null,
+   "level": null,
+   "watt": 0
+  },
   "info": {
    "hottest": [
     "–",

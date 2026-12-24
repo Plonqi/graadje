@@ -74,10 +74,10 @@ public class AppTest {
             w.write((now - 20 * 86_400) + ",30.0\n" + (now - 900) + ",-3.5\n17000");
             w.write("\n");
         }
-        History.add(context, 28.6, 0);
-        History.add(context, 99.0, 60); // te snel na de vorige
-        History.add(context, null, 0);
-        JSONArray all = new JSONArray(History.json(context));
+        History.add(context, "battery", 28.6, 0);
+        History.add(context, "battery", 99.0, 60); // te snel na de vorige
+        History.add(context, "battery", null, 0);
+        JSONArray all = new JSONArray(History.json(context, "battery"));
         assertEquals(2, all.length());
         assertEquals(-3.5, all.getJSONArray(0).getDouble(1), 0.001);
         assertEquals(28.6, all.getJSONArray(1).getDouble(1), 0.001);
@@ -115,6 +115,36 @@ public class AppTest {
         call(bridge, "save", "{\"limit\":43}");
         call(bridge, "sample");
         assertNotNull("ook een waarschuwing als de app openstaat", Shadows.shadowOf(context.getSystemService(android.app.NotificationManager.class)).getNotification(Alerts.HOT));
+    }
+
+    private int rows(String id) throws Exception {
+        return new JSONArray(History.json(context, id)).length();
+    }
+
+    @Test
+    public void bewaartAlleenWatJeKiest() throws Exception {
+        battery(300);
+        MainActivity app = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WebView web = (WebView) ((android.view.ViewGroup) app.findViewById(android.R.id.content)).getChildAt(0);
+        Object bridge = Shadows.shadowOf(web).getJavascriptInterface("GraadjeNative");
+        JobScheduler jobs = context.getSystemService(JobScheduler.class);
+        assertEquals("[\"battery\"]", new JSONObject((String) call(bridge, "settings")).getJSONArray("track").toString());
+
+        call(bridge, "save", "{\"track\":[\"level\",\"soc\",\"onzin\"]}");
+        assertEquals("[\"soc\",\"level\"]", new JSONObject((String) call(bridge, "settings")).getJSONArray("track").toString());
+        Monitor.measure(context); // zoals met de app dicht
+        assertEquals(0, rows("battery"));
+        assertEquals(1, rows("soc"));
+        assertEquals(62, new JSONArray((String) call(bridge, "history", "level")).getJSONArray(0).getDouble(1), 0.001);
+        assertEquals("[]", call(bridge, "history", "../instellingen"));
+        assertEquals(2, jobs.getAllPendingJobs().size());
+
+        call(bridge, "save", "{\"track\":[]}");
+        assertEquals("[]", new JSONObject((String) call(bridge, "settings")).getJSONArray("track").toString());
+        assertEquals("niets te meten, dus ook geen taken", 0, jobs.getAllPendingJobs().size());
+        assertEquals("oude metingen blijven", 1, rows("soc"));
+        call(bridge, "save", "{\"alert\":true}");
+        assertEquals("de waarschuwing meet altijd door", 2, jobs.getAllPendingJobs().size());
     }
 
     @Test

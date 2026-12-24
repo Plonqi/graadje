@@ -10,7 +10,6 @@ public final class Restart extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String why = intent.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(why) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(why)) return;
-        LogJob.schedule(context);
-        LiveService.sync(context);
+        Monitor.sync(context);
     }
 }

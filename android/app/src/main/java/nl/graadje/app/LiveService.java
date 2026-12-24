@@ -32,7 +32,7 @@ public final class LiveService extends Service {
     };
 
     private static boolean wanted(Context c) {
-        return Prefs.live(c) && (Prefs.alert(c) || Widgets.any(c));
+        return Prefs.live(c) && Monitor.needed(c);
     }
 
     /** Start of stopt, afhankelijk van de instellingen. */
@@ -52,7 +52,7 @@ public final class LiveService extends Service {
     }
 
     private android.app.Notification status() {
-        Double temp = Sensors.batteryTemp(this);
+        Double temp = Prefs.alert(this) || Prefs.track(this).contains("battery") ? Sensors.batteryTemp(this) : null;
         return Alerts.build(this, Alerts.QUIET, temp == null ? "Graadje meet door" : "Batterij " + Info.degrees(temp), "Graadje meet door. Uitzetten kan bij Instellingen.", 0);
     }
 

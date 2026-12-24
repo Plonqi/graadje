@@ -60,7 +60,8 @@
     </section>
     <section role="tabpanel" id="page-history" aria-labelledby="tab-history" hidden>
       <div class="row">
-        <h2>Batterij</h2>
+        <h2 id="track-name">Batterij</h2>
+        <label class="what" hidden><select id="track" aria-label="Wat wil je zien?"></select><i class="chevron" aria-hidden="true"></i></label>
         <div class="seg small" id="ranges" role="radiogroup" aria-label="Periode">
           <button role="radio" data-range="1">1 uur</button>
           <button role="radio" data-range="24">24 uur</button>
@@ -70,6 +71,8 @@
       <dl class="stats" id="stats"></dl>
       <div class="chart" id="chart"></div>
       <details><summary>Toon als tabel</summary><div class="scroll"><table id="table"></table></div></details>
+      <p id="untracked" hidden>Je houdt nu niets bij. Kies wat Graadje moet meten, dan zie je hier het verloop.</p>
+      <button id="open-tracks" class="soft">Kies wat je bijhoudt</button>
     </section>
     <section role="tabpanel" id="page-device" aria-labelledby="tab-device" hidden>
       <dl class="facts" id="facts"></dl>

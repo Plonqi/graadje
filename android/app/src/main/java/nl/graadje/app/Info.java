@@ -7,9 +7,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Wat er op een widget kan staan, en de tip bij een waarschuwing. Gelijk aan src/info.js. */
+/** Wat er op een widget kan staan, wat de app kan bijhouden, en de tip bij een waarschuwing. Gelijk aan src/info.js. */
 final class Info {
     static final List<String> ALL = Arrays.asList("hottest", "battery", "soc", "memory", "modem", "camera", "display", "port", "speaker", "peak", "level", "watt");
+    /** Wat de app kan bijhouden voor Verloop. */
+    static final List<String> TRACKS = Arrays.asList("battery", "soc", "memory", "modem", "camera", "display", "port", "speaker", "level", "watt");
     private static final Locale DUTCH = new Locale("nl", "NL");
 
     final String value, label;
@@ -26,6 +28,16 @@ final class Info {
         return String.format(DUTCH, "%.1f°", temp);
     }
 
+    /** De waarde als getal, of null als die onbekend is. */
+    static Double number(String id, Map<String, Heat.Part> parts, JSONObject sample) {
+        JSONObject b = sample.optJSONObject("battery");
+        if (b == null) b = new JSONObject();
+        if (id.equals("level")) return b.has("level") ? b.optDouble("level") : null;
+        if (id.equals("watt")) return b.optBoolean("charging") ? Math.abs(b.optDouble("current", 0) / 1000) * b.optDouble("volt", 0) : 0;
+        Heat.Part p = parts == null ? null : parts.get(id);
+        return p == null ? null : p.temp;
+    }
+
     static Info of(String id, Map<String, Heat.Part> parts, JSONObject sample, double peak) {
         JSONObject b = sample.optJSONObject("battery");
         if (b == null) b = new JSONObject();
@@ -33,8 +45,7 @@ final class Info {
             case "level":
                 return new Info(b.has("level") ? b.optInt("level") + "%" : "–", "Lading", 0);
             case "watt":
-                double watt = b.optBoolean("charging") ? Math.abs(b.optDouble("current", 0) / 1000) * b.optDouble("volt", 0) : 0;
-                return new Info(Math.round(watt) + " W", "Laden", 0);
+                return new Info(Math.round(number(id, parts, sample)) + " W", "Laden", 0);
             case "peak":
                 return Double.isNaN(peak) ? new Info("–", "Hoogste", 0) : new Info(degrees(peak), "Hoogste", Heat.color(Heat.batteryLevel(peak)));
             default:

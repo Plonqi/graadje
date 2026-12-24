@@ -17,8 +17,13 @@ public final class LogJob extends JobService {
     static final int NET = 1, EVEN = 2, ODD = 3;
     static final long GAP = 5 * 60 * 1000L;
 
+    /** Zet het meten aan, of uit als er niets te meten valt. */
     static void schedule(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
+        if (!Monitor.needed(c)) {
+            for (int id : new int[]{NET, EVEN, ODD}) jobs.cancel(id);
+            return;
+        }
         if (jobs.getPendingJob(NET) == null) jobs.schedule(job(c, NET).setPeriodic(3 * GAP).build());
         if (jobs.getPendingJob(EVEN) == null && jobs.getPendingJob(ODD) == null) next(c, ODD);
     }
@@ -34,6 +39,7 @@ public final class LogJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        if (!Monitor.needed(this)) return false;
         if (params.getJobId() == NET) schedule(this);
         else next(this, params.getJobId());
         Monitor.measureSoon(this, () -> jobFinished(params, false));

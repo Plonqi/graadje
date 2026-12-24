@@ -120,6 +120,21 @@ public class WidgetTest {
         assertFalse(Prefs.of(context).contains("widget.999"));
     }
 
+    @Test
+    public void hoogsteVanVandaagMeetDeBatterijOokAlsJeDieNietBijhoudt() throws Exception {
+        JSONObject warm = new JSONObject().put("battery", new JSONObject().put("temp", 37.5).put("level", 50));
+        Prefs.of(context).edit().putString("track", "").commit();
+        assertFalse("niets gekozen en geen widget: niets te meten", Monitor.needed(context));
+        place(8, Widgets.Small.class);
+        assertTrue(Monitor.needed(context));
+        Prefs.setItems(context, 8, "level", false);
+        Monitor.keep(context, warm);
+        assertTrue(Double.isNaN(History.peakToday(context)));
+        Prefs.setItems(context, 8, "peak", false);
+        Monitor.keep(context, warm);
+        assertEquals(37.5, History.peakToday(context), 0.001);
+    }
+
     private void place(int id, Class<?> type) {
         AppWidgetManager m = AppWidgetManager.getInstance(context);
         AppWidgetProviderInfo info = new AppWidgetProviderInfo();

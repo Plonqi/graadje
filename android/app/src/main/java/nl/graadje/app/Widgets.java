@@ -19,6 +19,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Arrays;
 import java.util.Map;
 
 /** De twee widgets: klein (één vakje) en breed (twee vakjes naast elkaar). */
@@ -41,6 +42,14 @@ public abstract class Widgets extends AppWidgetProvider {
 
     static boolean any(Context c) {
         return ids(c, false).length + ids(c, true).length > 0;
+    }
+
+    /** Staat 'Hoogste van vandaag' op een van de widgets? */
+    static boolean showsPeak(Context c) {
+        for (boolean wide : new boolean[]{false, true}) {
+            for (int id : ids(c, wide)) if (Arrays.asList(Prefs.items(c, id, wide)).contains("peak")) return true;
+        }
+        return false;
     }
 
     static boolean isWide(Context c, int id) {
@@ -150,12 +159,12 @@ public abstract class Widgets extends AppWidgetProvider {
 
     @Override
     public void onEnabled(Context c) {
-        LiveService.sync(c);
+        Monitor.sync(c);
     }
 
     @Override
     public void onDisabled(Context c) {
-        LiveService.sync(c);
+        Monitor.sync(c);
     }
 
     @Override

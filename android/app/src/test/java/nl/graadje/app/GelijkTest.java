@@ -46,6 +46,13 @@ public class GelijkTest {
                 assertEquals(at, want.getString(1), got.label);
                 assertEquals(at, want.isNull(2) ? 0 : rgb(want.getJSONArray(2)), got.color);
             }
+            JSONObject numbers = one.getJSONObject("number");
+            for (String id : Info.TRACKS) {
+                Double got = Info.number(id, parts, sample);
+                if (numbers.isNull(id)) assertNull("geval " + i + " " + id, got);
+                else assertEquals("geval " + i + " " + id, numbers.getDouble(id), got, 1e-9);
+            }
+            assertEquals(Info.TRACKS.size(), numbers.length());
             assertEquals(Info.ALL.size(), one.getJSONObject("info").length());
             assertEquals(one.getString("tip"), Info.tip(sample));
         }

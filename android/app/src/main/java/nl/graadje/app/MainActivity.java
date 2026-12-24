@@ -22,6 +22,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -174,9 +175,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String sample() {
             Context c = getApplicationContext();
-            History.add(c, Sensors.batteryTemp(c), 60);
             try {
                 JSONObject sample = sensors.sample();
+                Monitor.keep(c, sample);
                 Alerts.check(c, sample);
                 long now = SystemClock.elapsedRealtime();
                 if (now - widgetsAt > 15_000) {
@@ -190,8 +191,8 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String history() {
-            return History.json(MainActivity.this);
+        public String history(String id) {
+            return Info.TRACKS.contains(id) ? History.json(MainActivity.this, id) : "[]";
         }
 
         @JavascriptInterface
@@ -199,7 +200,7 @@ public final class MainActivity extends Activity {
             Context c = MainActivity.this;
             try {
                 return new JSONObject().put("alert", Prefs.alert(c)).put("limit", Prefs.limit(c)).put("min", Prefs.MIN).put("max", Prefs.MAX)
-                        .put("live", Prefs.live(c)).put("allowed", Alerts.allowed(c)).put("canPin", Widgets.canPin(c)).put("widgets", Widgets.list(c)).toString();
+                        .put("live", Prefs.live(c)).put("track", new JSONArray(Prefs.track(c))).put("allowed", Alerts.allowed(c)).put("canPin", Widgets.canPin(c)).put("widgets", Widgets.list(c)).toString();
             } catch (JSONException e) {
                 return "{}";
             }
@@ -214,9 +215,10 @@ public final class MainActivity extends Activity {
                 if (p.has("alert")) to.putBoolean("alert", p.getBoolean("alert"));
                 if (p.has("limit")) to.putInt("limit", Math.min(Prefs.MAX, Math.max(Prefs.MIN, p.getInt("limit"))));
                 if (p.has("live")) to.putBoolean("live", p.getBoolean("live"));
+                if (p.has("track")) to.putString("track", p.getJSONArray("track").join(",").replace("\"", ""));
                 to.apply();
                 if (p.has("alert") || p.has("limit")) Alerts.changed(c);
-                LiveService.sync(c);
+                Monitor.sync(c);
             } catch (JSONException e) {
                 // Onleesbaar: alles blijft zoals het was
             }

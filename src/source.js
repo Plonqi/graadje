@@ -2,7 +2,8 @@
  * Waar komen de metingen vandaan? In de Android-app van de telefoon zelf (via
  * window.GraadjeNative), in een browser van herkenbare voorbeeldsituaties.
  */
-import { tipOf } from './info.js';
+import { tipOf, numberOf, TRACKS } from './info.js';
+import { readParts } from './heat.js';
 
 const parse = (text, fallback) => { try { return JSON.parse(text) ?? fallback; } catch { return fallback; } };
 
@@ -11,11 +12,11 @@ export function nativeSource(bridge) {
     live: true,
     device: () => parse(bridge.device(), {}),
     sample: () => parse(bridge.sample(), null),
-    /** [[seconden, graden], ...] */
-    history: () => parse(bridge.history(), []),
+    /** [[seconden, waarde], ...] van iets uit TRACKS */
+    history: (id) => parse(bridge.history(id), []),
     copy: (text) => { bridge.copy(text); return Promise.resolve(); },
-    /** { alert, limit, min, max, live, allowed, canPin, widgets: [{ id, wide, items }] } */
-    settings: () => ({ alert: false, limit: 42, min: 30, max: 55, live: false, allowed: true, canPin: true, widgets: [], ...parse(bridge.settings?.() ?? '{}', {}) }),
+    /** { alert, limit, min, max, live, track: [...], allowed, canPin, widgets: [{ id, wide, items }] } */
+    settings: () => ({ alert: false, limit: 42, min: 30, max: 55, live: false, track: ['battery'], allowed: true, canPin: true, widgets: [], ...parse(bridge.settings?.() ?? '{}', {}) }),
     save: (patch) => bridge.save?.(JSON.stringify(patch)),
     askNotifications: () => bridge.askNotifications?.(),
     testAlert: () => bridge.testAlert?.(),
@@ -41,10 +42,11 @@ function toast(title, text) {
 
 export function demoSource() {
   let scene = SCENES[0], hot = false;
-  const KEY = 'graadje-instellingen', S = { alert: false, limit: 42, live: false };
+  const KEY = 'graadje-instellingen', S = { alert: false, limit: 42, live: false, track: ['battery'] };
   try { Object.assign(S, parse(localStorage.getItem(KEY), {})); } catch { /* geen opslag */ }
+  S.track = TRACKS.map((x) => x.id).filter((x) => S.track.includes(x));
   const title = (s) => `Je batterij is ${s.battery.temp.toFixed(1).replace('.', ',')}°`;
-  const hist = [];
+  const hist = [], tracks = {};
   const now = Date.now() / 1000;
   // Een gewone week: 's nachts koel aan de lader, overdag pieken
   for (let t = now - 7 * 86400; t <= now; t += t > now - 3600 ? 60 : 900) {
@@ -65,7 +67,15 @@ export function demoSource() {
       hot = S.alert && now.battery.temp >= S.limit - (hot ? 2 : 0);
       return now;
     },
-    history: () => hist,
+    history(id) {
+      if (id === 'battery') return hist;
+      // De andere onderdelen volgen de batterij, zoals de app ze ook schat; 's avonds aan de lader
+      return tracks[id] ??= hist.map(([t, temp]) => {
+        const d = new Date(t * 1000), h = d.getHours() + d.getMinutes() / 60, charging = h >= 23 || h < 1.2;
+        const s = { battery: { temp, charging, level: Math.round(h < 1.2 ? 60 + h * 33 : h >= 23 ? 28 + (h - 23) * 32 : 100 - (h - 1.2) * 3.3), current: 4300 - (h < 1.2 ? h + 1 : h - 23) * 1500, volt: 4.2 }, load: Math.min(1, Math.max(0.05, (temp - 26) / 13)), brightness: 0.5 };
+        return [t, numberOf(id, readParts(s), s)];
+      });
+    },
     copy: (text) => navigator.clipboard.writeText(text),
     settings: () => ({ ...S, min: 30, max: 55, allowed: true, canPin: true, widgets: [] }),
     save(patch) { Object.assign(S, patch); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* geen opslag */ } },

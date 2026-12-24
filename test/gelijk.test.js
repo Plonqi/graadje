@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { readParts, rampRgb } from '../src/heat.js';
-import { INFO, infoOf, tipOf } from '../src/info.js';
+import { INFO, TRACKS, infoOf, numberOf, tipOf } from '../src/info.js';
 import { SCENES } from '../src/source.js';
 
 const file = new URL('../android/app/src/test/resources/gelijk.json', import.meta.url);
@@ -35,6 +35,7 @@ const cases = samples.map((sample, i) => {
   return {
     sample, peak: peaks[i], tip: tipOf(sample),
     parts: parts && Object.fromEntries(parts.map((p) => [p.id, [p.temp, p.measured, p.level, rampRgb(p.level)]])),
+    number: Object.fromEntries(TRACKS.map(({ id }) => [id, numberOf(id, parts, sample)])),
     info: Object.fromEntries(INFO.map(({ id }) => { const { value, label, color } = infoOf(id, parts, sample, peak); return [id, [value, label, color]]; })),
   };
 });
