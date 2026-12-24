@@ -1,8 +1,8 @@
 # Graadje
 
-> **Nog in ontwikkeling.** De app is nog niet af en nog niet op een echte telefoon getest.
-
 Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel.
+
+**[Download de nieuwste versie](https://github.com/Plonqi/graadje/releases/latest)** voor Android 8 en nieuwer.
 
 - **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
