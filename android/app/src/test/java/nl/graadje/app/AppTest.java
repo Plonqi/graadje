@@ -128,13 +128,35 @@ public class AppTest {
     }
 
     @Test
+    public void meetElkeVijfMinuten() {
+        JobScheduler jobs = context.getSystemService(JobScheduler.class);
+        LogJob.schedule(context);
+        LogJob.schedule(context); // app nog eens geopend: geen tweede reeks
+        assertEquals(2, jobs.getAllPendingJobs().size());
+        assertEquals("vangnet", 15 * 60_000, jobs.getPendingJob(LogJob.NET).getIntervalMillis());
+        assertEquals(5 * 60_000, jobs.getPendingJob(LogJob.EVEN).getMinLatencyMillis());
+
+        jobs.cancel(LogJob.EVEN); // deze is nu aan de beurt
+        LogJob.next(context, LogJob.EVEN);
+        assertEquals("elke meting plant de volgende", 5 * 60_000, jobs.getPendingJob(LogJob.ODD).getMinLatencyMillis());
+        assertTrue("ook na een herstart", jobs.getPendingJob(LogJob.ODD).isPersisted());
+        jobs.cancel(LogJob.ODD);
+        LogJob.next(context, LogJob.ODD);
+        assertNotNull(jobs.getPendingJob(LogJob.EVEN));
+
+        jobs.cancel(LogJob.EVEN); // reeks gestopt: het vangnet begint een nieuwe
+        LogJob.schedule(context);
+        assertNotNull(jobs.getPendingJob(LogJob.EVEN));
+    }
+
+    @Test
     public void appStartEnPlantMetingen() {
         battery(300);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
         WebView web = (WebView) ((android.view.ViewGroup) c.get().findViewById(android.R.id.content)).getChildAt(0);
         assertEquals("file:///android_asset/index.html", Shadows.shadowOf(web).getLastLoadedUrl());
         assertNotNull(Shadows.shadowOf(web).getJavascriptInterface("GraadjeNative"));
-        assertEquals(1, context.getSystemService(JobScheduler.class).getAllPendingJobs().size());
+        assertEquals(2, context.getSystemService(JobScheduler.class).getAllPendingJobs().size());
         c.pause().resume().pause().stop().destroy();
     }
 }

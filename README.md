@@ -7,7 +7,7 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 - **Binnenin**: het achterglas gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt.
-- **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. De app meet elk kwartier door als hij dicht is.
+- **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
@@ -41,7 +41,7 @@ De app heeft geen internetrecht. Alles blijft op je telefoon.
 
 Bij Instellingen kies je hoe vaak:
 
-- **Elk kwartier** (standaard): zuinig, maar een waarschuwing en de widgets kunnen een kwartier achterlopen.
+- **Elke 5 minuten** (standaard): zuinig, maar een waarschuwing en de widgets kunnen 5 minuten achterlopen. Ligt de telefoon lang stil, dan stelt Android het meten soms wat langer uit.
 - **Direct**: de app volgt elke verandering van de batterij. Android eist dan dat er een stille melding blijft staan.
 
 De app vraagt pas toestemming voor meldingen als je de waarschuwing aanzet.

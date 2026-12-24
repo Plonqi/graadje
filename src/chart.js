@@ -29,7 +29,7 @@ export function drawChart(box, rows, hours, limits) {
   const to = Date.now() / 1000, from = to - hours * 3600;
   const pts = bucket(rows, from, to, hours === 1 ? 60 : hours === 24 ? 96 : 168);
   if (pts.length < 2) {
-    box.innerHTML = '<p class="empty">Nog te weinig metingen voor deze periode. Graadje meet elk kwartier, ook als de app dicht is.</p>';
+    box.innerHTML = '<p class="empty">Nog te weinig metingen voor deze periode. Graadje meet elke 5 minuten, ook als de app dicht is.</p>';
     return;
   }
   const w = box.clientWidth, h = box.clientHeight, L = 34, R = 8, T = 14, B = 26;

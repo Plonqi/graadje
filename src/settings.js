@@ -55,7 +55,7 @@ export function settingsMenu({ root, source, now, extra = [] }) {
   }
 
   /* Meten als de app dicht is */
-  const often = choice('Hoe vaak meten', [[false, 'Elk kwartier'], [true, 'Direct']], (live) => save({ live }));
+  const often = choice('Hoe vaak meten', [[false, 'Elke 5 min'], [true, 'Direct']], (live) => save({ live }));
   const why = el('p');
 
   const card = (title, side, ...kids) => el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: title }), side), ...kids);
@@ -69,7 +69,7 @@ export function settingsMenu({ root, source, now, extra = [] }) {
     slider.min = S.min; slider.max = S.max;
     slider.style.setProperty('--track', `linear-gradient(90deg, ${Array.from({ length: 6 }, (_, i) => heatAt(S.min + ((S.max - S.min) * i) / 5)).join(', ')})`);
     paint(S.limit); often.set(S.live);
-    why.textContent = S.live ? 'Waarschuwingen komen meteen en je widgets lopen mee. Er staat dan wel steeds een stille melding van Graadje, en het kost iets meer batterij.' : 'Zuinig. Een waarschuwing kan tot een kwartier later komen, en ook je widgets lopen zo ver achter.';
+    why.textContent = S.live ? 'Waarschuwingen komen meteen en je widgets lopen mee. Er staat dan wel steeds een stille melding van Graadje, en het kost iets meer batterij.' : 'Zuinig. Een waarschuwing en je widgets kunnen 5 minuten achterlopen. Ligt je telefoon lang stil, dan stelt Android het meten soms wat langer uit.';
     list();
   }
   build(); refresh();

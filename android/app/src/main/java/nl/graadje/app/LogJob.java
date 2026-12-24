@@ -7,19 +7,35 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 
-/** Meet elk kwartier, ook als de app dicht is. Android bepaalt het precieze moment. */
+/**
+ * Meet elke 5 minuten, ook als de app dicht is. Android herhaalt een taak hooguit elk kwartier; daarom plant
+ * elke meting zelf de volgende. De kwartiertaak blijft als vangnet en zet een gestopte reeks weer aan.
+ * Android bepaalt het precieze moment en stelt metingen uit als de telefoon lang stilligt.
+ */
 public final class LogJob extends JobService {
-    private static final int ID = 1;
-    private static final long EVERY = 15 * 60 * 1000L;
+    /** De reeks wisselt tussen twee nummers: een taak die bezig is stopt als je hem opnieuw plant. */
+    static final int NET = 1, EVEN = 2, ODD = 3;
+    static final long GAP = 5 * 60 * 1000L;
 
     static void schedule(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(ID) != null) return;
-        jobs.schedule(new JobInfo.Builder(ID, new ComponentName(c, LogJob.class)).setPeriodic(EVERY).setPersisted(true).build());
+        if (jobs.getPendingJob(NET) == null) jobs.schedule(job(c, NET).setPeriodic(3 * GAP).build());
+        if (jobs.getPendingJob(EVEN) == null && jobs.getPendingJob(ODD) == null) next(c, ODD);
+    }
+
+    /** Plant de meting na deze. */
+    static void next(Context c, int now) {
+        c.getSystemService(JobScheduler.class).schedule(job(c, now == EVEN ? ODD : EVEN).setMinimumLatency(GAP).setOverrideDeadline(GAP + 60_000).build());
+    }
+
+    private static JobInfo.Builder job(Context c, int id) {
+        return new JobInfo.Builder(id, new ComponentName(c, LogJob.class)).setPersisted(true);
     }
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        if (params.getJobId() == NET) schedule(this);
+        else next(this, params.getJobId());
         Monitor.measureSoon(this, () -> jobFinished(params, false));
         return true;
     }
