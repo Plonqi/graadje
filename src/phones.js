@@ -12,6 +12,8 @@
  *  codes   Build.MODEL begint met een van deze codes
  */
 
+import { applePhones } from './phones-apple.js';
+
 const lens = (x, y, r, up = 0, ring = 'metal') => ({ x, y, r, up, ring });
 const dot = (x, y, r, kind = 'flash', up = 0) => ({ x, y, r, kind, up });
 const c = (name, back, frame, extra = {}) => ({ name, back, frame, ...extra });
@@ -221,45 +223,6 @@ const PRO10 = [
   c('Porcelain', '#f1ebe3', '#e9dccb', { bar: '#e6d9ca', logo: ['#fffefa', '#9f968b'], wall: 'porcelain' }), c('Obsidian', '#383c3d', '#8f9596', { top: '#424748', bar: '#686d6d', logo: ['#8a9090', '#101113'], wall: 'obsidian' }),
 ];
 
-/* ---------- Apple ---------- */
-const appleLogo = { icon: 'apple', w: 12.6, y: 0.5 };
-const appleButtons = [
-  { side: 'left', y: 0.31, len: 9 }, { side: 'left', y: 0.4, len: 9 }, { side: 'left', y: 0.225, len: 5.4 },
-  { side: 'right', y: 0.34, len: 17 }, { side: 'right', y: 0.585, len: 15, flush: true },
-];
-const apple = {
-  ...base, brand: 'Apple', n: 2.7, edge: 1.1, logo: appleLogo, buttons: appleButtons, finish: 'matte',
-  hole: { kind: 'island', w: 19.6, h: 5.6, y: 6.2 }, bezel: 1.5, layout: 'side', magsafe: true,
-};
-const appleSquare = (s) => ({
-  islands: [{ x: 21.4 * s, y: 21.4 * s, w: 38.6 * s, h: 38.6 * s, r: 10.6 * s, up: 1.6, mat: 'body', gloss: true }],
-  lenses: [lens(12.6 * s, 12.6 * s, 7.8 * s, 1.6), lens(12.6 * s, 30.4 * s, 7.8 * s, 1.6), lens(30.8 * s, 21.5 * s, 7.8 * s, 1.6)],
-  dots: [dot(31 * s, 8.6 * s, 2.6 * s, 'flash', 1.6), dot(31 * s, 34.6 * s, 2.6 * s, 'lidar', 1.6), dot(21.6 * s, 21.5 * s, 0.6, 'mic', 1.6)],
-});
-const ip17p = {
-  ...apple, size: [71.9, 150, 8.75], r: 13.4, edge: 1.9, layout: 'left', unibody: true, bezel: 1.3,
-  logo: { ...appleLogo, y: 0.615 },
-  window: { x: 0, y: 0.625, w: 59, h: 97, r: 10, center: true },
-  islands: [{ x: 0, y: 22.4, w: 69.6, h: 41, r: 12.6, up: 3, mat: 'body', center: true, soft: 1.9 }],
-  lenses: [lens(13.8, 13, 8, 3), lens(13.8, 31.6, 8, 3), lens(31.8, 22.3, 8, 3)],
-  dots: [dot(60, 12.4, 2.7, 'flash', 3), dot(60, 32.4, 2.7, 'lidar', 3), dot(60, 22.4, 0.7, 'mic', 3)],
-};
-const ip16 = {
-  ...apple, size: [71.6, 147.6, 7.8], r: 12.6,
-  islands: [{ x: 13.4, y: 22.6, w: 18.4, h: 37.6, r: 9.2, up: 1.5, mat: 'body', gloss: true }],
-  lenses: [lens(13.4, 13.4, 7.4, 1.5), lens(13.4, 31.8, 7.4, 1.5)],
-  dots: [dot(28.6, 22.6, 2.5), dot(13.4, 22.6, 0.5, 'mic', 1.5)],
-};
-const ip15 = {
-  ...apple, size: [71.6, 147.6, 7.8], r: 12.2, buttons: appleButtons.slice(0, 4),
-  islands: [{ x: 18.8, y: 18.8, w: 32, h: 32, r: 9.2, up: 1.3, mat: 'body', gloss: true }],
-  lenses: [lens(11.8, 11.8, 6.7, 1.3), lens(25.8, 25.8, 6.7, 1.3)],
-  dots: [dot(25.8, 11.8, 2.4, 'flash', 1.3), dot(11.8, 25.8, 0.5, 'mic', 1.3)],
-};
-const notch = { hole: { kind: 'notch', w: 26, h: 5.4, y: 0 }, bezel: 2.1 };
-const ip16p = { ...apple, size: [71.5, 149.6, 8.25], r: 13.2, bezel: 1.2, ...appleSquare(1) };
-const ip15p = { ...ip16p, size: [70.6, 146.6, 8.25], r: 12.6, bezel: 1.5, buttons: appleButtons.slice(0, 4), ...appleSquare(0.97) };
-
 /* ---------- Overig ---------- */
 const oneplus = {
   ...base, brand: 'OnePlus', size: [76.5, 162.9, 8.5], r: 9.6, logo: { icon: 'oneplus', w: 8.6, y: 0.5 },
@@ -437,46 +400,7 @@ export const PHONES = [
     colors: [c('Hazel', '#8b8f88', '#9da197'), c('Rose', '#edccc3', '#dfbcae'), PIX.obsidian],
   }),
 
-  p('iphone-17-pro-max', 'iPhone 17 Pro Max', ip17p, {
-    size: [78, 163.4, 8.75], r: 14,
-    window: { x: 0, y: 0.625, w: 64.6, h: 109, r: 11, center: true },
-    islands: [{ x: 0, y: 22.8, w: 75.6, h: 41.6, r: 12.9, up: 3, mat: 'body', center: true, soft: 1.9 }],
-    dots: [dot(66, 12.6, 2.7, 'flash', 3), dot(66, 33, 2.7, 'lidar', 3), dot(66, 22.8, 0.7, 'mic', 3)],
-    colors: [c('Cosmic Orange', '#e2793f', '#e07a43', { window: '#dd8656' }), c('Deep Blue', '#35425c', '#3b4966', { window: '#3e4b66' }), c('Silver', '#dfe0e1', '#d9dadb', { window: '#ebecec' })],
-  }),
-  p('iphone-17-pro', 'iPhone 17 Pro', ip17p, {
-    colors: [c('Cosmic Orange', '#e2793f', '#e07a43', { window: '#dd8656' }), c('Deep Blue', '#35425c', '#3b4966', { window: '#3e4b66' }), c('Silver', '#dfe0e1', '#d9dadb', { window: '#ebecec' })],
-  }),
-  p('iphone-air', 'iPhone Air', apple, {
-    size: [74.7, 156.2, 5.64], r: 13.4, edge: 1.3, polish: true, layout: 'left', bezel: 1.3,
-    islands: [{ x: 0, y: 16, w: 69.4, h: 24, r: 12, up: 4, mat: 'body', center: true, soft: 2.4, gloss: true }],
-    lenses: [lens(15.4, 16, 8.4, 4)], dots: [dot(57.6, 16, 2.7, 'flash', 4), dot(50, 16, 0.6, 'mic', 4)],
-    colors: [c('Sky Blue', '#dbe7ef', '#c9dae5'), c('Light Gold', '#f1e8d8', '#e4d2b2'), c('Cloud White', '#f1f1ef', '#dcdcda'), c('Space Black', '#26272a', '#34353a')],
-  }),
-  p('iphone-17', 'iPhone 17', ip16, {
-    size: [71.5, 149.6, 7.95], r: 13.2, bezel: 1.3,
-    colors: [c('Lavender', '#ddd3ea', '#cdc2dc'), c('Mist Blue', '#a9bdd6', '#9db1ca'), c('Sage', '#b4c09b', '#a5b18d'), c('White', '#f3f3f1', '#dededc'), c('Black', '#2e3033', '#3b3d41')],
-  }),
-  p('iphone-16-pro-max', 'iPhone 16 Pro Max', ip16p, {
-    size: [77.6, 163, 8.25], r: 13.8,
-    colors: [c('Desert Titanium', '#c9b29b', '#bfa58c'), c('Natural Titanium', '#c2bcb2', '#aea79c'), c('White Titanium', '#f0efec', '#d6d5d1'), c('Black Titanium', '#3b3b3d', '#4a4a4c')],
-  }),
-  p('iphone-16-pro', 'iPhone 16 Pro', ip16p, {
-    colors: [c('Desert Titanium', '#c9b29b', '#bfa58c'), c('Natural Titanium', '#c2bcb2', '#aea79c'), c('White Titanium', '#f0efec', '#d6d5d1'), c('Black Titanium', '#3b3b3d', '#4a4a4c')],
-  }),
-  p('iphone-16', 'iPhone 16', ip16, {
-    colors: [c('Ultramarine', '#97a9f0', '#8093e6'), c('Teal', '#a5d0cf', '#8bbcbb'), c('Pink', '#f3b1da', '#e698c8'), c('White', '#f5f5f3', '#dfdfdd'), c('Black', '#3a3d40', '#46494d')],
-  }),
-  p('iphone-15-pro', 'iPhone 15 Pro', ip15p, {
-    colors: [c('Natural Titanium', '#a9a297', '#9c958a'), c('Blue Titanium', '#3c4656', '#4b5463'), c('White Titanium', '#eceae5', '#d3d1cb'), c('Black Titanium', '#343536', '#444546')],
-  }),
-  p('iphone-15', 'iPhone 15', ip15, {
-    colors: [c('Pink', '#f3d9d9', '#e8c8c8'), c('Yellow', '#f0ebc9', '#e4deb6'), c('Green', '#d6e2d0', '#c8d6c2'), c('Blue', '#d3e0e8', '#c3d2dc'), c('Black', '#3a3d40', '#484b4e')],
-  }),
-  p('iphone-14', 'iPhone 14', ip15, {
-    size: [71.5, 146.7, 7.8], edge: 0.6, finish: 'gloss', ...notch,
-    colors: [c('Blue', '#a5bccf', '#9ab0c3'), c('Purple', '#e2dbe8', '#d5cddc'), c('Midnight', '#26303a', '#36404b'), c('Starlight', '#f5f0e7', '#e4ddd0'), c('Red', '#c8263a', '#b72237')],
-  }),
+  ...applePhones({ base, c, p }),
 
   p('oneplus-13', 'OnePlus 13', oneplus, {
     codes: ['CPH2649', 'CPH2653', 'CPH2655', 'PJZ110'],

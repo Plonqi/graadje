@@ -121,10 +121,13 @@ test('alle toestellen zijn compleet en camera’s vallen binnen de behuizing', (
   assert.equal(phoneById('bestaat-niet').id, DEFAULT_ID);
   for (const ph of PHONES) {
     const [w, h, t] = ph.size;
-    assert.ok(w > 60 && w < 85 && h > 135 && h < 175 && t > 5 && t < 11, ph.id);
+    assert.ok(w > 60 && w < 85 && h > (ph.fold ? 110 : 135) && h < 175 && t > 5 && t < 12, ph.id);
     assert.ok(ph.colors.length && ph.lenses.length, ph.id);
     for (const l of ph.lenses) assert.ok(l.x - l.r > 1 && l.x + l.r < w - 1 && l.y - l.r > 1, `${ph.id} lens`);
-    for (const i of ph.islands) if (!i.center) assert.ok(i.x - i.w / 2 > 0 && i.x + i.w / 2 < w, `${ph.id} eiland`);
+    for (const i of ph.islands) {
+      if (i.kind === 'flare') assert.ok(i.x0 > 0 && i.x1 < w && i.x1 > i.x0 && i.y0 > 0 && i.y1 < h / 2 && i.y1 > i.y0, `${ph.id} eiland`);
+      else if (!i.center) assert.ok(i.x - i.w / 2 > 0 && i.x + i.w / 2 < w, `${ph.id} eiland`);
+    }
     for (const [k, a] of ph.lenses.entries()) for (const b of ph.lenses.slice(k + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r, `${ph.id} lenzen overlappen`);
   }
 });
