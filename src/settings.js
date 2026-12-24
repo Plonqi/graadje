@@ -1,4 +1,5 @@
 /* Het instellingenmenu: waarschuwen bij hitte, widgets, meten als de app dicht is, en updates. */
+import mine from '../uitgave/versie.json';
 import { partById, levelOf, rampCss, stateOf } from './heat.js';
 import { DEFAULTS, INFO, TRACKS } from './info.js';
 import { widgetEditor, el } from './widget.js';
@@ -69,7 +70,8 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, extra = [] 
     const u = S.update ?? { auto: true }, day = u.at && new Date(u.at), today = day && day.toDateString() === new Date().toDateString();
     const when = day ? ` Laatst gekeken: ${today ? 'vandaag' : day.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })} om ${day.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.` : '';
     auto.setAttribute('aria-checked', u.auto); about.textContent = u.auto ? 'Open je de app op wifi, dan kijkt Graadje één keer per dag of er een nieuwe versie is. Je metingen blijven op je telefoon.' : 'Graadje gaat nu alleen het internet op als je op Nu kijken drukt.';
-    news.hidden = get.hidden = !u.ready; notes.hidden = !u.ready || !u.notes; news.textContent = `Versie ${u.latest} staat klaar`; notes.textContent = u.notes ?? '';
+    get.hidden = !u.ready; news.textContent = u.ready ? `Versie ${u.latest} staat klaar` : `Nieuw in versie ${mine.versie}`;
+    notes.textContent = u.ready ? u.notes ?? '' : mine.nieuw.map((line) => `- ${line}`).join('\n'); notes.hidden = !notes.textContent;
     look.disabled = u.state === 'bezig'; look.textContent = look.disabled ? 'Even kijken…' : 'Nu kijken';
     found.textContent = u.state === 'fout' ? 'Kijken lukte niet. Heb je internet? Probeer het dan straks opnieuw.'
       : u.ready ? `Je hebt nu versie ${u.current}. Open na het downloaden het bestand om te installeren. Je instellingen en metingen blijven bewaard.`

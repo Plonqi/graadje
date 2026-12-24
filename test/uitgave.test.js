@@ -21,4 +21,6 @@ test('versie.json is te lezen voor de app', () => {
   assert.ok(v.nieuw.map((line) => `- ${line}`).join('\n').length <= 400, 'de app laat hooguit 400 tekens zien');
   const app = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
   assert.equal(app.version.replace(/\.0$/, ''), v.versie);
+  const web = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+  for (const text of [v.versie, ...v.nieuw]) assert.ok(web.includes(JSON.stringify(text)), 'draai npm run build: de app laat nog de oude tekst zien');
 });
