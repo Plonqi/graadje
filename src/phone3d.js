@@ -23,13 +23,17 @@ import { assemble, place } from './inside-s26-kit.js';
 import { iphone14, iphone14plus } from './inside-iphone14.js';
 import { iphone15, iphone15plus } from './inside-iphone15.js';
 import { iphone16, iphone16plus, iphone17 } from './inside-iphone16.js';
+import { iphone16pro, iphone16promax } from './inside-iphone16pro.js';
+import { iphone16e, iphone17e } from './inside-iphone16e.js';
+import { iphoneair } from './inside-iphone-air.js';
+import { iphoneduo } from './inside-iphone-duo.js';
 import { s26Wall } from './wall-s26.js';
 import { pixel10Wall, darkClock } from './wall-pixel10.js';
 import { iphoneWall, darkClockApple } from './wall-iphone.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17 })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphone16pro, iphone16promax })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };

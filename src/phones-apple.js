@@ -7,7 +7,7 @@
  *  dots    flits, gaasje (mesh), gaatje (hole) en lidar
  */
 /** Toestellen met een nagetekend binnenwerk. */
-const INSIDE = ['iphone-14', 'iphone-14-plus', 'iphone-15', 'iphone-15-plus', 'iphone-16', 'iphone-16-plus', 'iphone-17'];
+const INSIDE = ['iphone-14', 'iphone-14-plus', 'iphone-15', 'iphone-15-plus', 'iphone-16', 'iphone-16-plus', 'iphone-17', 'iphone-16e', 'iphone-17e', 'iphone-air', 'iphone-duo', 'iphone-16-pro', 'iphone-16-pro-max'];
 const LOGO = { icon: 'apple', w: 15.9 };
 
 /** Knoppen in mm vanaf boven. l: linkerkant van de voorkant, r: rechterkant. */

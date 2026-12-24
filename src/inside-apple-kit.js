@@ -9,7 +9,7 @@ import { strip } from './inside-kit.js';
 import { shape, box } from './inside-s26-kit.js';
 import { siApple } from 'simple-icons';
 
-const STEEL = '#d6d4cc', DARK = '#3f4146', FLEX = '#383b42', GOLD = '#d9ab55';
+const STEEL = '#d6d4cc', DARK = '#474648', FLEX = '#424144', GOLD = '#d9ab55';
 /** Hoogte (voor een toestel van 7,2 mm), materiaal, tekenlaag en afronding per soort. */
 const KINDS = {
   bodem: [null, null, null, 'base'], print: [0.35, 'print', 0.05, 'base'], kap: [1.5, 'cap', 0.16, 'top'], folie: [1.1, 'flex', 0.08, 'top'], staal: [1.6, 'satin', 0.12, 'top'],
@@ -47,12 +47,12 @@ function pens(k) {
     /** Opstaand of verdiept vlak in een metalen plaat. */
     bult([x0, y0, x1, y1, r = 0.8, diep]) { const m = box(x0, y0, x1, y1, r); p.fill(m, diep ? 'rgba(70,66,58,.14)' : 'rgba(255,255,255,.14)'); g.save(); g.translate(0.12, 0.14); p.line(m, diep ? 'rgba(255,255,255,.75)' : 'rgba(60,56,48,.42)', 0.2); g.restore(); p.line(m, diep ? 'rgba(60,56,48,.42)' : 'rgba(255,255,255,.85)', 0.2); },
     stek(s, o) { const c = o.kleur ?? '#cfcdc5'; slabby(s, c, { glow: 0.05, edge: 0.5, line: 0.12 }); const [x0, y0, x1, y1] = bounds(s); let v = 5; const r = () => ((v = (v * 16807) % 2147483647) / 2147483647); p.clip(s, () => { for (let i = 0; i < (x1 - x0) * (y1 - y0) * 14; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.1)' : 'rgba(70,66,56,.12)'; g.fillRect(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 0.13, 0.13); } }); if (o.goud) p.line(s, GOLD, 0.18); if (o.gaten) for (const [x, y] of o.gaten) D(x, y, 0.2, '#6d675c'); },
-    plastic(s, o) { slabby(s, o.kleur ?? '#33353a', { edge: 0.12, glow: 0.07 }); },
+    plastic(s, o) { slabby(s, o.kleur ?? '#3b3a3c', { edge: 0.12, glow: 0.07 }); },
     blok(s, o) { q.kap(s, o); },
     cam(s, o) { const c = o.kleur ?? '#d5d4cc', [x0, y0, x1, y1] = bounds(s); p.fill(s, p.grad(x0, y0, x1, y1, [[0, lighter(c, 0.2)], [0.5, c], [1, darker(c, 0.05)]])); p.clip(s, () => { g.save(); g.translate(0.2, 0.2); p.line(s, 'rgba(255,255,255,.75)', 0.36); g.restore(); g.save(); g.translate(-0.16, -0.2); p.line(s, 'rgba(70,68,60,.5)', 0.34); g.restore(); }); for (const r of o.rib ?? []) q.bult(r); },
     /** Doorzichtige kunststof klem over de camera. */
     klem(s, o) { const c = o.kleur ?? '#9a9ca1', [x0, y0, x1, y1] = bounds(s); p.fill(s, p.grad(x0, y0, x1, y1, [[0, lighter(c, 0.35)], [0.3, c], [0.65, lighter(c, 0.2)], [1, darker(c, 0.12)]])); p.clip(s, () => { p.line(s, 'rgba(255,255,255,.7)', 0.7); p.line(s, 'rgba(60,62,68,.5)', 0.2); }); for (const r of o.rib ?? []) q.bult(r); for (const [x, y, r] of o.mat2 ?? []) { const h = g.createRadialGradient(x, y, r * 0.7, x, y, r * 1.6); h.addColorStop(0, 'rgba(60,62,74,.85)'); h.addColorStop(0.45, 'rgba(84,86,98,.6)'); h.addColorStop(1, 'rgba(140,142,150,0)'); g.fillStyle = h; g.beginPath(); g.arc(x, y, r * 1.6, 0, 7); g.fill(); } },
-    motor(s, o) { const [x0, y0, x1, y1] = bounds(s); p.fill(s, '#e2e0d8'); p.line(s, '#8f8c84', 0.16); const i = box(x0 + 0.55, y0 + 0.55, x1 - 0.55, y1 - 0.55, 0.5); slabby(i, o.kleur ?? '#34363b', { edge: 0.05 }); p.line(i, 'rgba(70,66,58,.8)', 0.14); if (o.tekst !== 0) { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, z = o.tekst ?? 1.55, c = o.inkt ?? '#8d8a82'; if (o.plat) { T('TAPTIC', cx - 0.4, cy + (o.dy ?? 0), z, c, { weight: 700, align: 'right' }); T('ENGINE', cx + 0.4, cy + (o.dy ?? 0), z, c, { weight: 400, align: 'left' }); } else { T('TAPTIC', cx, cy - z * 0.58, z, c, { weight: 700, max: z * 4.2 }); T('ENGINE', cx, cy + z * 0.58, z * 0.98, c, { weight: 400, max: z * 4.2 }); } } },
+    motor(s, o) { const [x0, y0, x1, y1] = bounds(s); p.fill(s, '#e2e0d8'); p.line(s, '#8f8c84', 0.16); const i = box(x0 + 0.55, y0 + 0.55, x1 - 0.55, y1 - 0.55, 0.5); slabby(i, o.kleur ?? '#3a393c', { edge: 0.05 }); p.line(i, 'rgba(70,66,58,.8)', 0.14); if (o.tekst !== 0) { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, z = o.tekst ?? 1.55, c = o.inkt ?? '#8d8a82'; if (o.plat) { T('TAPTIC', cx - 0.4, cy + (o.dy ?? 0), z, c, { weight: 700, align: 'right' }); T('ENGINE', cx + 0.4, cy + (o.dy ?? 0), z, c, { weight: 400, align: 'left' }); } else { T('TAPTIC', cx, cy - z * 0.58, z, c, { weight: 700, max: z * 4.2 }); T('ENGINE', cx, cy + z * 0.58, z * 0.98, c, { weight: 400, max: z * 4.2 }); } } },
     veer(s, o) { const [x0, y0, x1, y1] = bounds(s), tall = y1 - y0 > x1 - x0; p.fill(s, p.grad(x0, y0, tall ? x1 : x0, tall ? y0 : y1, [[0, '#a9a69d'], [0.4, '#f3f1ea'], [1, '#aeaba2']])); const e = o.goud ?? 1; if (e) p.clip(s, () => (tall ? B(x0, e > 0 ? y1 - 1.3 : y0, x1, e > 0 ? y1 : y0 + 1.3, GOLD) : B(e > 0 ? x1 - 1.3 : x0, y0, e > 0 ? x1 : x0 + 1.3, y1, GOLD))); p.line(s, 'rgba(50,46,38,.6)', 0.1); },
     poort(s, o) { q.staal(s, o); },
     bout(s, o) { const [x0, y0, x1, y1] = bounds(s), x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = (x1 - x0) / 2; D(x, y, r, o.goud === 0 ? '#a7a49b' : '#d8b169'); O(x, y, r - 0.1, 'rgba(255,248,226,.75)', 0.16); D(x, y, r * 0.8, '#d3d1ca'); D(x, y, r * 0.45, '#77746c'); D(x, y, r * 0.3, '#15161a'); },
@@ -76,16 +76,16 @@ function pens(k) {
 
 /** Zwarte of zilveren accu met Apples opdruk. o.tekst = [x, y, model, regels, breedte], o.blok = [x, y, maat]. */
 function accu(k, q, s, o) {
-  const { p, g, T, B, path } = k, [x0, y0, x1, y1] = bounds(s), zilver = o.zilver, c = zilver ? '#b9bbbe' : '#45474c';
-  p.fill(s, p.grad(x0, y0, x1, y1, zilver ? [[0, '#d3d5d8'], [0.3, '#b4b7bb'], [0.6, '#c3c5c8'], [1, '#aeb0b4']] : [[0, '#4a4c52'], [0.5, c], [1, '#3e4045']]));
+  const { p, g, T, B, path } = k, [x0, y0, x1, y1] = bounds(s), zilver = o.zilver, c = zilver ? '#b9bbbe' : '#4e4d52';
+  p.fill(s, p.grad(x0, y0, x1, y1, zilver === 2 ? [[0, '#c4c2c1'], [0.15, '#cfcdcb'], [0.5, '#c6c4c2'], [1, '#cbc9c7']] : zilver ? [[0, '#b9b5b7'], [0.4, '#aba7a9'], [0.7, '#b1adaf'], [1, '#a7a3a5']] : [[0, '#555459'], [0.5, c], [1, '#47464a']]));
   p.clip(s, () => {
-    if (zilver) { let v = 3; const r = () => ((v = (v * 16807) % 2147483647) / 2147483647); const n = Math.min(9000, (x1 - x0) * (y1 - y0) * 2.2); for (let i = 0; i < n; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.3)' : 'rgba(80,84,92,.2)'; g.fillRect(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), 0.16, 0.12); } }
+    if (zilver === 2) p.brush(s, x0, x1, 0.025, 13); else if (zilver) { let v = 3; const r = () => ((v = (v * 16807) % 2147483647) / 2147483647); const n = Math.min(40000, (x1 - x0) * (y1 - y0) * 7); for (let i = 0; i < n; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.12)' : 'rgba(62,62,66,.1)'; const w = 0.12 + r() * 0.2; g.fillRect(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), w, 0.34 - w * 0.6); } }
     g.save(); g.translate(0.5, 0.5); p.line(s, zilver ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.12)', 0.9); g.restore(); g.save(); g.translate(-0.4, -0.4); p.line(s, 'rgba(0,0,0,.3)', 0.9); g.restore(); p.line(s, 'rgba(0,0,0,.5)', 0.3);
     for (const y of o.vouw ?? []) { path([[x0, y], [x1, y]], 'rgba(0,0,0,.42)', 0.18); path([[x0, y + 0.16], [x1, y + 0.16]], 'rgba(255,255,255,.1)', 0.14); }
   });
   for (const v of o.tape ?? []) q.slabby(box(...v, 0.2), '#2a2c31', { edge: 0.08 });
   const ink = o.inkt ?? (zilver ? 'rgba(96,98,102,.85)' : '#9a9c9b'), L = { align: 'left', weight: 500, kleur: ink };
-  if (o.blok) { const [x, y, z = 3.4] = o.blok; B(x, y, x + z, y + z * 1.12, zilver ? '#d4d1ca' : '#8c8e8c'); k.code(x + 0.25, y + 0.3, z - 0.5, 'rgba(40,42,46,.5)', 61, 12); }
+  if (o.blok) { const [x, y, z = 3.4] = o.blok; B(x, y, x + z, y + z * 1.12, o.blokkleur ?? (zilver ? '#d4d1ca' : '#8c8e8c')); if (!zilver) k.code(x + 0.25, y + 0.3, z - 0.5, 'rgba(40,42,46,.5)', 61, 12); }
   if (o.appel) q.appel(...o.appel, ink);
   if (o.tekst) {
     const [x, y, model, soort = 'mens', w = 32] = o.tekst, z = o.maat ?? 1.18, rows = soort === 'oud' ? ['WARNING / AVERTISSEMENT  Authorized Service', 'Provider Only. Potential for fire or burning. Do not', 'disassemble, crush, heat, puncture, or burn.'] : soort === 'oudbreed' ? ['WARNING / AVERTISSEMENT  Authorized Service Provider Only.', 'Potential for fire or burning. Do not disassemble, crush, puncture,', 'heat, or burn.'] : soort === 'breed' ? ['WARNING / AVERTISSEMENT  Trained Technician Serviceable Only.', 'Potential for fire or burning. Do not disassemble, crush, puncture,', 'heat or burn.'] : ['WARNING / AVERTISSEMENT  Trained Technician', 'Serviceable Only. Do not disassemble, crush, heat,', 'puncture, or burn. Potential for fire or burning.'];
