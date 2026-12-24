@@ -190,16 +190,6 @@ for name, a in (('Base Color', col), ('Roughness', rough)):
 mesh('blad', np.stack([X * PX * U, (MH - Y) * PX * U, hgt * PX * U], -1).reshape(-1, 3), quads(ny, nx), top)
 if kind == 'leer': stitches(node_mat('garen', tuple(rgb(236, 214, 176)), .62, bump=(20., .25)), hgt)
 
-# Een paar schroefjes, netjes op een rij gelegd zoals je dat doet als je een telefoon openmaakt
-black = node_mat('zwart', (.018, .019, .021), .34, metal=.55, bump=(6, .05)); silver = node_mat('zilver', (.66, .67, .69), .24, metal=1.)
-v, q = screw_mesh(black, True); protos = [mesh('s1', v, q, black), mesh('s2', v, q, silver)]
-for p in protos: p.hide_render = True
-if tall: spots = [(352 + (j % 2) * 18, 300 + (j // 2) * 24, j % 5 == 3) for j in range(6)] + [(361 + (j % 2) * 15 - 6, 760 + j * 25, j != 1) for j in range(4)]
-else: spots = [(728 + (j % 4) * 26, 250 + (j // 4) * 34, (j * 7) % 5 < 2) for j in range(11)] + [(742 + (j % 2) * 34, 640 + j * 24, j % 2) for j in range(4)]
-for x, y, shiny in spots:
-    x, y = x + rng.normal() * 1.1, y + rng.normal() * 1.1; z = float(look(hgt, np.array([x / PX]), np.array([y / PX]))[0]) * PX
-    o = bpy.data.objects.new('schroef', protos[int(shiny)].data); sc.collection.objects.link(o); size = .95 if tall else 1.05
-    o.location = (*pos(x, y, H), (z + 3.6 * size) * U); o.rotation_euler = mathutils.Euler((math.radians(82), 0, math.radians(180 + rng.normal() * 13))); o.scale = (size,) * 3
 # Stofjes: zonder stof lijkt het nep
 dust = bpy.data.materials.new('stof'); dust.use_nodes = True; dust.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*{'marmer': (.45, .45, .45), 'eiken': (.75, .68, .58)}.get(kind, (.62, .62, .60)), 1)
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1); p = bpy.context.object; p.data.materials.append(dust); p.hide_render = True

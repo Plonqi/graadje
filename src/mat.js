@@ -47,10 +47,10 @@ function finish(g, w, h, dpr, { shade, dim, grain = 1 }) {
  *  phone      { x, y, w, h } van de telefoon op het scherm, x en y zijn het midden
  */
 export async function paintMat(cv, w, h, { ground, top, foot, phone }, current = () => true) {
-  const tall = w < 640 && h > w * 1.25, blue = ground.id === 'blauw', name = `${blue ? '' : `${ground.id}-`}${tall ? 'staand' : 'liggend'}`, [metal, plastic] = ['staal', 'nylon'].map((x) => (blue ? x : `grijs-${x}`)); // in het staal spiegelt de ondergrond
-  const [mat, steel, spudger] = await Promise.all([photo(name), photo(metal), photo(plastic)]);
+  const tall = w < 640 && h > w * 1.25, blue = ground.id === 'blauw', name = `${blue ? '' : `${ground.id}-`}${tall ? 'staand' : 'liggend'}`, tools = blue ? ['staal', 'nylon'] : []; // het gereedschap ligt alleen op de blauwe mat
+  const [mat, steel, spudger] = await Promise.all([photo(name), blue ? photo('staal') : null, blue ? photo('nylon') : null]);
   if (!current()) return false;
-  cache = Object.fromEntries([name, metal, plastic].map((x) => [x, cache[x]])); // een uitgepakte foto is groot: bewaar alleen wat er ligt
+  cache = Object.fromEntries([name, ...tools].map((x) => [x, cache[x]])); // een uitgepakte foto is groot: bewaar alleen wat er ligt
   const dpr = Math.min(window.devicePixelRatio || 1, 3); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const g = cv.getContext('2d'); g.scale(dpr, dpr); g.imageSmoothingQuality = 'high';
   if (tall && !blue) {
@@ -73,16 +73,17 @@ export async function paintMat(cv, w, h, { ground, top, foot, phone }, current =
   }
   if (tall) {
     finish(g, w, h, dpr, ground);
-    // Links van de telefoon het gereedschap
-    const k = w / TALL.w, x = 36.5 * k, room = (foot - top) / k - 40, two = room > 540, a = two ? room * 0.53 : Math.min(room - 20, 380);
-    lay(g, steel, TOOL.staal, x, top + (30 + a / 2) * k, a * k, 0.012);
-    if (two) lay(g, spudger, TOOL.nylon, x - 1, top + (30 + a + 14 + (room - a - 30) / 2) * k, (room - a - 30) * k, -0.014);
+    if (blue) { // Links van de telefoon het gereedschap
+      const k = w / TALL.w, x = 36.5 * k, room = (foot - top) / k - 40, two = room > 540, a = two ? room * 0.53 : Math.min(room - 20, 380);
+      lay(g, steel, TOOL.staal, x, top + (30 + a / 2) * k, a * k, 0.012);
+      if (two) lay(g, spudger, TOOL.nylon, x - 1, top + (30 + a + 14 + (room - a - 30) / 2) * k, (room - a - 30) * k, -0.014);
+    }
     return true;
   }
   // Breed scherm: schuif de mat zo dat de telefoon in het kader ligt
   const s = Math.max(phone.h / WIDE.phone, phone.x / WIDE.x, (w - phone.x) / (WIDE.w - WIDE.x), phone.y / WIDE.y, (h - phone.y) / (WIDE.h - WIDE.y));
   g.drawImage(mat, phone.x - WIDE.x * s, phone.y - WIDE.y * s, WIDE.w * s, WIDE.h * s); finish(g, w, h, dpr, ground);
   const left = Math.max(0, phone.x - (WIDE.x - 62) * s), gap = phone.x - phone.w / 2 - left;
-  if (gap > 60 * s) { const len = Math.min(400 * s, phone.h * 0.78); lay(g, steel, TOOL.staal, left + gap * 0.66, phone.y - phone.h * 0.03, len, 0.07); if (gap > 120 * s) lay(g, spudger, TOOL.nylon, left + gap * 0.3, phone.y + phone.h * 0.02, len * 0.9, 0.13); }
+  if (blue && gap > 60 * s) { const len = Math.min(400 * s, phone.h * 0.78); lay(g, steel, TOOL.staal, left + gap * 0.66, phone.y - phone.h * 0.03, len, 0.07); if (gap > 120 * s) lay(g, spudger, TOOL.nylon, left + gap * 0.3, phone.y + phone.h * 0.02, len * 0.9, 0.13); }
   return true;
 }

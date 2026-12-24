@@ -23,5 +23,5 @@ test('elke achtergrond is compleet', () => {
       assert.ok(js.startsWith(`graadjeFoto('${g.id}-${form}','data:image/webp;base64,`)); assert.ok(js.includes(readFileSync(at(`src/mat/${g.id}-${form}.webp`), 'base64')), 'draai npm run build');
     }
   }
-  assert.equal(readdirSync(at('web/mat')).length, GROUNDS.length * 3 - 2 + 2, 'niets over, en het gereedschap zonder blauwe weerschijn');
+  assert.equal(readdirSync(at('web/mat')).length, GROUNDS.length * 3 - 2, 'de blauwe mat is een plaatje, elke andere achtergrond een plaatje en twee scripts; het gereedschap zit alleen op de blauwe mat');
 });

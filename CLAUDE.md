@@ -4,9 +4,9 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (24 december 2026: 2.5, code 22). Er staat niets half af.
+- Online: de versie in `uitgave/versie.json` (24 december 2026: 2.6, code 23). Er staat niets half af.
 - 61 modellen. Precies nagemaakt, buiten en binnen: Galaxy S26-serie, S25, S25+, S25 Ultra, A57, Galaxy Z (Fold8 Ultra, Fold8, Flip8, Fold7, Flip7, Flip7 FE), Pixel 10-serie, iPhone 14 tot en met 18. De rest is bij benadering; zie de tabel in `README.md`.
-- Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer.
+- Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
 - Bewust niet gemaakt: Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
 - Alles is getest op de computer, nooit op een echte telefoon. Zeg dat er eerlijk bij.
 
