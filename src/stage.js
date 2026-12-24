@@ -15,7 +15,7 @@ const MOST = 5; // verder inzoomen kan niet
 const GX = 48, GY = 96;
 
 export class Stage {
-  constructor(canvas, { onFrame, onPick, reducedMotion = false, ground = false, glass = false } = {}) {
+  constructor(canvas, { onFrame, onPick, reducedMotion = false, ground = null, glass = false } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame; this.onPick = onPick; this.slow = 0; this.sharp = 2.5; this.until = 0; this.settled = Infinity; this.calm = reducedMotion;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -23,15 +23,15 @@ export class Stage {
     this.renderer.toneMappingExposure = 1.02;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(20, 1, 50, 2000);
-    this.scene.environment = this.studio(ground);
+    this.ground = ground; this.scene.environment = this.studio();
     // Android kan de 3D-weergave in de achtergrond weggooien; het studiolicht moet daarna opnieuw berekend worden
-    canvas.addEventListener('webglcontextrestored', () => { this.scene.environment = this.studio(ground); this.kick(true); });
+    canvas.addEventListener('webglcontextrestored', () => { this.scene.environment = this.studio(); this.kick(true); });
     const key = new THREE.DirectionalLight('#fffaf2', 1.5); key.position.set(-120, 160, 260);
     const rim = new THREE.DirectionalLight('#e4efff', 0.7); rim.position.set(180, 40, 120);
     this.scene.add(key, rim);
     this.pivot = new THREE.Group(); this.scene.add(this.pivot);
     if (ground) this.shade();
-    this.glass = glass ? new GlassLayer(this.renderer, reducedMotion) : null;
+    this.glass = glass ? new GlassLayer(this.renderer, reducedMotion, ground?.color) : null;
 
     const heatMap = () => { const t = new THREE.DataTexture(new Uint8Array(GX * GY * 4).fill(255), GX, GY, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
     this.heatTex = heatMap(); this.heatTex2 = heatMap(); // de tweede is voor de draaiende helft van een vouwtoestel
@@ -53,7 +53,7 @@ export class Stage {
   }
 
   /** Fotostudio met lichtbakken, voor strakke reflecties in glas en metaal. */
-  studio(ground) {
+  studio() {
     const s = new THREE.Scene();
     const box = (w, h, x, y, z, i, col = '#ffffff') => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(i), side: THREE.DoubleSide }));
@@ -63,10 +63,18 @@ export class Stage {
     box(12, 34, -26, 6, 12, 5.5); box(5, 36, 27, 0, 8, 6.5); box(34, 12, 0, 30, 8, 4.5);
     box(12, 26, 26, 6, -20, 4); box(12, 26, -24, 0, -24, 4); box(40, 10, 0, -30, 4, 0.9, '#cfd6dc');
     box(3, 26, -9, 8, 34, 2.4);
-    if (ground) box(90, 90, 0, 0, -36, 0.95, '#2297d7'); // de mat weerkaatst blauw in het frame
+    if (this.ground) box(90, 90, 0, 0, -36, 0.95, this.ground.glow); // de mat weerkaatst zijn kleur in het frame
     const pm = new THREE.PMREMGenerator(this.renderer);
-    const t = pm.fromScene(s, 0.012).texture; pm.dispose();
-    return t;
+    this.light = pm.fromScene(s, 0.012); pm.dispose(); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    return this.light.texture;
+  }
+
+  /** Een andere achtergrond uit grounds.js: die kleurt mee in het frame en in de schaduw. */
+  setGround(ground) {
+    if (ground === this.ground) return;
+    const old = this.light; this.ground = ground; this.scene.environment = this.studio(); old.dispose();
+    for (const s of this.shades ?? []) s.material.color.set(ground.drop);
+    this.kick();
   }
 
   /** Schaduw op de mat: een diepe, scherpe van de lamp en een zachte eromheen. */
@@ -74,7 +82,7 @@ export class Stage {
     const soft = (blur) => canvasTexture(256, 512, (g, w, h) => { // de vorm staat buiten beeld, alleen de vervaagde schaduw valt erin
       g.shadowColor = '#000'; g.shadowBlur = blur * 2; g.shadowOffsetX = 2 * w; g.beginPath(); g.roundRect(64 - 2 * w, 128, w - 128, h - 256, 18); g.fill();
     });
-    const make = (blur, opacity) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: soft(blur), color: '#03254a', transparent: true, opacity, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.renderOrder = -2; this.scene.add(m); return m; };
+    const make = (blur, opacity) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: soft(blur), color: this.ground.drop, transparent: true, opacity, depthWrite: false, toneMapped: false })); m.matrixAutoUpdate = false; m.renderOrder = -2; this.scene.add(m); return m; };
     this.shades = [make(40, 0.42), make(13, 0.5)];
   }
   castShade() {
@@ -84,7 +92,7 @@ export class Stage {
     for (const [i, [dx, dy]] of [[0.2, -0.28], [0.55, -0.7]].entries()) {
       const ax = [e[0] + dx * e[2], e[1] + dy * e[2]], ay = [e[4] + dx * e[6], e[5] + dy * e[6]];
       const lx = Math.hypot(...ax), thin = Math.max(1, (T * 0.8) / (lx * W)); // op zijn kant blijft de dikte over
-      this.shades[i].material.opacity = [0.42, 0.5][i] * (1 - [0.45, 0.9][i] * this.lifted); // hoger is zachter
+      this.shades[i].material.opacity = [0.42, 0.5][i] * (this.ground.deep ?? 1) * (1 - [0.45, 0.9][i] * this.lifted); // hoger is zachter
       this.shades[i].matrix.set(ax[0] * W * thin, ay[0] * H, 0, dx * up, ax[1] * W * thin, ay[1] * H, 0, dy * up, 0, 0, 1, -up, 0, 0, 0, 1);
     }
   }

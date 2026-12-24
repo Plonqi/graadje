@@ -15,7 +15,7 @@ function choice(label, options, onpick) {
   return { box, set: (now) => options.forEach(([value], i) => { const b = box.children[i]; b.setAttribute('aria-checked', value === now); b.tabIndex = value === now ? 0 : -1; }) };
 }
 
-export function settingsMenu({ root, source, now, onTrack, onUpdate, sight, extra = [] }) {
+export function settingsMenu({ root, source, now, onTrack, onUpdate, sight = [], extra = [] }) {
   let S = source.settings();
   const save = (patch, tell = patch) => { S = { ...S, ...patch }; source.save(tell); refresh(); };
 
@@ -83,7 +83,7 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, sight, extr
   const card = (title, side, ...kids) => el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: title }), side), ...kids);
   root.replaceChildren(
     card('Waarschuwing bij hitte', onOff, alertBody),
-    ...(sight ? [sight] : []),
+    ...sight,
     card('Widgets', size.box, el('div', { className: 'body' }, holder, S.canPin === false ? el('p', { textContent: 'Houd je startscherm ingedrukt, kies Widgets en zoek Graadje. Je kiest daarna wat erop komt.' }) : pin, note, placed)),
     card('Meten als de app dicht is', '', el('div', { className: 'body' }, el('h4', { textContent: 'Hoe vaak' }), often.box, why, el('h4', { textContent: 'Wat' }), tracks, what)),
     card('Updates', auto, el('div', { className: 'body' }, news, notes, get, found, look, about)), ...extra);

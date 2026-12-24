@@ -4,8 +4,9 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (24 december 2026: 2.4, code 21). Er staat niets half af.
+- Online: de versie in `uitgave/versie.json` (24 december 2026: 2.5, code 22). Er staat niets half af.
 - 61 modellen. Precies nagemaakt, buiten en binnen: Galaxy S26-serie, S25, S25+, S25 Ultra, A57, Galaxy Z (Fold8 Ultra, Fold8, Flip8, Fold7, Flip7, Flip7 FE), Pixel 10-serie, iPhone 14 tot en met 18. De rest is bij benadering; zie de tabel in `README.md`.
+- Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer.
 - Bewust niet gemaakt: Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
 - Alles is getest op de computer, nooit op een echte telefoon. Zeg dat er eerlijk bij.
 
@@ -40,6 +41,8 @@ De APK moet ondertekend zijn met de sleutel met SHA-256 `feb9ed7b9dddf4560f6da11
 ## Hoe het in elkaar zit
 
 Android-schil in Java met een WebView; de interface staat in `web/`, de bron in `src/`, esbuild maakt `web/app.js` en kopieert alles naar `android/app/src/main/assets/`. `src/heat.js` en `src/info.js` hebben een tweeling in Java (zie README). De bestandslijst staat in `README.md`.
+
+**Achtergronden.** `src/grounds.js` is de lijst, met per achtergrond de kleuren van schaduw en weerschijn. De foto's staan in `src/mat/` en komen uit `tools/mat.py` (blauw) of `tools/tafel.py` (de rest), daarna `tools/mat-web.py`. De blauwe mat zit in `app.js`; de andere worden scripts in `web/mat/` die pas laden als je ze kiest, want van een losse foto mag de app geen kopie maken voor het glas. Kijken of een patroon goed is: `KNIP=60,180,390,560` met schaal 3 en 12 stralen duurt een halve minuut; een definitieve foto (schaal 2.7692 staand, 1.5 liggend, 16 stralen) een paar minuten.
 
 **Maten.** Alles in millimeters, van achteren gezien: x vanaf links, y vanaf boven. `src/phones*.js` bevat per toestel maat, camera's, kleuren, knoppen, poorten en de Android-codes.
 

@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
@@ -45,7 +47,7 @@ public final class MainActivity extends Activity {
         LogJob.schedule(this);
 
         web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.ground));
+        web.setBackgroundColor(Prefs.ground(this));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -57,6 +59,7 @@ public final class MainActivity extends Activity {
         setContentView(web);
 
         edgeToEdge();
+        colorBars();
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -84,6 +87,21 @@ public final class MainActivity extends Activity {
             sendInsets();
             return in;
         });
+    }
+
+    /** Witte of zwarte klok en knoppen in de balken van Android, passend bij de gekozen achtergrond. */
+    @SuppressWarnings("deprecation")
+    private void colorBars() {
+        boolean dark = Prefs.dark(this);
+        if (Build.VERSION.SDK_INT >= 30) {
+            int black = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : black, black);
+        } else {
+            int black = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            View v = getWindow().getDecorView();
+            v.setSystemUiVisibility(dark ? v.getSystemUiVisibility() & ~black : v.getSystemUiVisibility() | black);
+        }
     }
 
     private void sendInsets() {
@@ -232,6 +250,18 @@ public final class MainActivity extends Activity {
             } catch (JSONException e) {
                 // Onleesbaar: alles blijft zoals het was
             }
+        }
+
+        @JavascriptInterface
+        public void ground(String color, boolean dark) {
+            int c;
+            try {
+                c = Color.parseColor(color);
+            } catch (IllegalArgumentException e) {
+                return; // onleesbaar: alles blijft zoals het was
+            }
+            Prefs.of(MainActivity.this).edit().putInt("ground", c).putBoolean("ground.dark", dark).apply();
+            runOnUiThread(MainActivity.this::colorBars);
         }
 
         @JavascriptInterface

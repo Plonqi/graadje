@@ -38,6 +38,16 @@ final class Prefs {
         return on;
     }
 
+    /** De effen kleur van de gekozen achtergrond, te zien tot de app getekend is. */
+    static int ground(Context c) {
+        return of(c).getInt("ground", c.getColor(R.color.ground));
+    }
+
+    /** Is die achtergrond zo donker dat de klok van Android wit moet zijn? */
+    static boolean dark(Context c) {
+        return of(c).getBoolean("ground.dark", false);
+    }
+
     /** Wat staat er op deze widget? Altijd 1 (klein) of 2 (breed) geldige keuzes. */
     static String[] items(Context c, int widget, boolean wide) {
         return clean(of(c).getString("widget." + widget, ""), wide);

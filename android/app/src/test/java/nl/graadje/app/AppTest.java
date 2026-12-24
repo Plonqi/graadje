@@ -10,6 +10,8 @@ import android.app.job.JobScheduler;
 import android.content.Context;
 import android.content.Intent;
 import android.os.BatteryManager;
+import android.os.Looper;
+import android.view.WindowInsetsController;
 import android.webkit.WebView;
 
 import org.json.JSONArray;
@@ -195,6 +197,26 @@ public class AppTest {
         assertNull("geen dienst die blijft draaien", Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
         call(bridge, "save", "{\"live\":false}");
         assertEquals(5 * 60_000, jobs.getPendingJob(LogJob.EVEN).getMinLatencyMillis());
+    }
+
+    @Test
+    public void achtergrondKleurtDeBalkenVanAndroid() throws Exception {
+        battery(300);
+        int black = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        MainActivity app = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WebView web = (WebView) ((android.view.ViewGroup) app.findViewById(android.R.id.content)).getChildAt(0);
+        Object bridge = Shadows.shadowOf(web).getJavascriptInterface("GraadjeNative");
+        assertEquals("begint blauw", context.getColor(R.color.ground), Prefs.ground(context));
+        assertEquals(black, app.getWindow().getInsetsController().getSystemBarsAppearance() & black);
+
+        call(bridge, "ground", "#525964", true);
+        call(bridge, "ground", "rommel", false);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0xff525964, Prefs.ground(context));
+        assertEquals("witte klok op een donkere achtergrond", 0, app.getWindow().getInsetsController().getSystemBarsAppearance() & black);
+
+        MainActivity again = Robolectric.buildActivity(MainActivity.class).setup().get();
+        assertEquals("ook meteen bij het opstarten", 0, again.getWindow().getInsetsController().getSystemBarsAppearance() & black);
     }
 
     @Test

@@ -8,11 +8,14 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 | --- | --- | --- | --- | --- |
 | ![De binnenkant van een Galaxy S25 met de temperatuur op elk onderdeel](docs/binnenin.webp) | ![De warmte verdeeld over de achterkant van de telefoon](docs/warmte.webp) | ![De achterkant van de telefoon, met de kleuren om uit te kiezen](docs/buitenkant.webp) | ![Grafiek van de batterijtemperatuur in de laatste 24 uur](docs/verloop.webp) | ![De instellingen op het scherm van de telefoon, met de hittewaarschuwing en de widgets](docs/instellingen.webp) |
 
+![Vijf telefoons, elk op een andere achtergrond: eikenhout, marmer, snijmat, leisteen en leer](docs/achtergronden.webp)
+
 De temperaturen op deze beelden zijn voorbeelden.
 
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
+- **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
@@ -96,7 +99,7 @@ npm run build     # bundelt en kopieert naar de Android-app
 npm run thumbs    # nieuwe foto's voor de modelkiezer, na een wijziging aan een toestel
 ```
 
-De foto's van de reparatiemat staan klaar in `src/mat/`. Wil je de mat veranderen, dan reken je ze opnieuw door met Blender; hoe dat gaat staat bovenin `tools/mat.py`.
+De foto's van de achtergronden staan klaar in `src/mat/`. Wil je er een veranderen, dan reken je hem opnieuw door met Blender; hoe dat gaat staat bovenin `tools/mat.py` (de blauwe mat) en `tools/tafel.py` (de andere). Een nieuwe achtergrond zet je daarna in `src/grounds.js`. `npm run build` maakt er losse bestanden van in `web/mat/`, die de app pas laadt als je ze kiest.
 
 `web/index.html` in een browser openen kan ook; dan zie je voorbeeldwaarden.
 
@@ -132,8 +135,11 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
 | `src/inside-a57.js` | het binnenwerk van de Galaxy A57 |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
-| `src/mat.js` | legt de reparatiemat en het gereedschap achter de telefoon |
-| `tools/mat.py` | rekent de foto's van de mat door met Blender |
+| `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
+| `src/mat.js` | legt de achtergrond en het gereedschap achter de telefoon |
+| `tools/mat.py` | rekent de foto's van de blauwe mat en het gereedschap door met Blender |
+| `tools/tafel.py` | rekent eikenhout, marmer, snijmat, leisteen en leer door met Blender |
+| `tools/blender_kit.py`, `tools/mat-web.py` | gedeeld gereedschap voor Blender, en het verkleinen van de foto's voor de app |
 | `tools/logo.py`, `tools/logo-app.py` | rekent het logo door met Blender, en maakt er de iconen van |
 | `src/glass.js` | het vloeibare glas van knoppen, labels en menu's: breekt het beeld van mat en telefoon, in elke browser |
 | `src/stage.js` | licht, draaien, warmtebeeld |

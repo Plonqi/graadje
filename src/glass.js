@@ -84,10 +84,10 @@ const fragment = /* glsl */`
 const flat = (tex) => { tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; return tex; };
 
 export class GlassLayer {
-  constructor(renderer, calm = false) {
+  constructor(renderer, calm = false, color = '#229cdf') {
     this.renderer = renderer; this.calm = calm; this.camera = new THREE.Camera();
-    const blue = new THREE.DataTexture(new Uint8Array([34, 156, 223, 255]), 1, 1); blue.needsUpdate = true;
-    this.uniforms = { uScene: { value: null }, uMat: { value: blue }, uView: { value: new THREE.Vector2(1, 1) }, uFine: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 } };
+    const c = parseInt(color.slice(1), 16), even = new THREE.DataTexture(new Uint8Array([c >> 16, (c >> 8) & 255, c & 255, 255]), 1, 1); even.needsUpdate = true; // tot de foto er is
+    this.uniforms = { uScene: { value: null }, uMat: { value: even }, uView: { value: new THREE.Vector2(1, 1) }, uFine: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 } };
     const geo = new THREE.InstancedBufferGeometry(); geo.setIndex([0, 2, 1, 0, 3, 2]);
     geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     this.data = ['aBox', 'aLook', 'aTone'].map((name) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, a); return a; });

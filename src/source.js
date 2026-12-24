@@ -23,6 +23,8 @@ export function nativeSource(bridge) {
     openUpdate: () => bridge.openUpdate?.(),
     askNotifications: () => bridge.askNotifications?.(),
     testAlert: () => bridge.testAlert?.(),
+    /** De achtergrond is gekozen: Android past de kleur bij het opstarten en de tekens in zijn balken aan. */
+    ground: ({ color, dark }) => bridge.ground?.(color, !!dark),
     pin: (wide, items) => { bridge.pin?.(wide, items.join()); },
     setWidget: (id, items) => bridge.setWidget?.(id, items.join()),
   };
@@ -83,6 +85,7 @@ export function demoSource() {
     settings: () => ({ ...S, min: 30, max: 55, allowed: true, canPin: true, widgets: [] }),
     save(patch) { Object.assign(S, patch); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* geen opslag */ } },
     checkUpdate: () => 'Dit werkt alleen in de Android-app. De browser laat altijd de nieuwste versie zien.',
+    ground() {},
     askNotifications() {},
     testAlert() { const now = this.sample(); toast(title(now), tipOf(now)); },
     pin: () => 'In de Android-app zet deze knop de widget op je startscherm. In de browser kan dat niet.',
