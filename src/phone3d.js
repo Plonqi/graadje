@@ -971,7 +971,7 @@ export function buildPhone(ph, color, shared) {
   screen.userData.part = 'display'; targets.push(screen);
 
   return {
-    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, size: { W, H, T }, fold,
+    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, size: { W, H, T }, fold, bezel: bz, mid,
     dispose() {
       const keep = new Set([...Object.values(sharedTex), ...Object.values(sharedTex.eyes)]);
       root.traverse((o) => {

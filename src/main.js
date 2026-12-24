@@ -6,6 +6,7 @@ import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
 import { settingsMenu } from './settings.js';
+import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { el } from './widget.js';
 
@@ -39,10 +40,10 @@ function current() {
 }
 
 /* ---------- Podium ---------- */
-let stage = null, parts = null, selected = null;
+let stage = null, parts = null, selected = null, inst = null; // inst = de instellingen op het scherm van de telefoon
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
-  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: placeDrops, onPick: (id) => pick(id === selected ? null : id) });
+  stage = new Stage($('phone'), { reducedMotion: calm, ground: true, glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected ? null : id) });
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
   $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));
@@ -69,7 +70,7 @@ for (const id of ['colors', 'fold']) glass($(id), { bezel: 22, bend: 36, blur: 1
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
-for (const id of ['picker', 'settings']) glass($(id), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
+for (const id of stage ? ['picker'] : ['picker', 'settings']) glass($(id), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
 
 // Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
 const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
@@ -126,7 +127,8 @@ function frame() {
   // Een vouwtoestel is breed: dicht schuift het iets naar links, en open komt het tussen de titel en de knoppen te staan
   const folds = !!stage?.phone?.fold;
   const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' || folds ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
-  if (stage) { stage.margin = margin; stage.resize(); }
+  const safe = $('safe').getBoundingClientRect(), edge = wide.matches ? 16 : 6; // hier mag de telefoon staan als de instellingen erop openen
+  if (stage) { stage.margin = margin; stage.nearMargin = { top: safe.top + edge, bottom: innerHeight - safe.bottom + edge, left: edge, right: edge, edge }; stage.resize(); }
   // De mat ligt vast; alleen een ander schermformaat vraagt om een nieuwe
   const w = box.clientWidth, h = box.clientHeight, { left, right } = margin, nav = $('dock').querySelector('nav').getBoundingClientRect();
   const from = small ? 26 : top.bottom + 4, foot = small ? h - 20 : nav.top - 8, key = [w, h, Math.round(from), Math.round(foot), right].join();
@@ -308,11 +310,11 @@ function listPhones() {
   $('phones').replaceChildren(...out);
 }
 const panel = (id) => { // een glazen paneel over de werktafel
-  const d = $(id); d.addEventListener('close', () => document.body.classList.remove('picking'));
+  const d = $(id); d.addEventListener('close', () => d.classList.contains('on-phone') || document.body.classList.remove('picking'));
   $(`close-${id}`).onclick = () => d.close(); d.addEventListener('click', (e) => e.target === d && d.close());
   return () => { document.body.classList.add('picking'); d.showModal(); d.scrollTop = 0; };
 };
-const openPicker = panel('picker'), openSettings = panel('settings');
+const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
@@ -372,8 +374,15 @@ if (!source.live) {
   extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
 }
 const menu = settingsMenu({ root: $('menu'), source, extra, onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? 'Instellingen, er is een update' : 'Instellingen'); }, now: () => ({ parts, sample: last, peak }) });
-$('open-settings').onclick = () => { menu.reload(); menu.show(); openSettings(); };
-$('open-tracks').onclick = () => { $('open-settings').onclick(); $('tracks').scrollIntoView({ block: 'center' }); };
+// De instellingen openen op het scherm van de telefoon zelf. Zonder 3D is het een gewoon paneel
+inst = stage && phoneScreen({
+  dialog: $('settings'), stage, opener: () => (opener ??= $('open-settings')), hide: (all, labels) => { document.body.classList.toggle('picking', all); document.body.classList.toggle('lifted', labels); },
+  status: (bar) => { const level = last?.battery?.level; bar.firstChild.textContent = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); bar.lastChild.textContent = level === undefined || level === null ? '' : `${Math.round(level)}%`; },
+});
+let opener = null;
+const openSettings = (by, to) => { opener = by; menu.reload(); menu.show(); if (inst && stage.phone) inst.open(to); else { plainSettings(); to?.scrollIntoView({ block: 'center' }); } };
+$('open-settings').onclick = () => openSettings($('open-settings'));
+$('open-tracks').onclick = () => { openSettings($('open-tracks'), $('tracks')); };
 $('track').onchange = () => { prefs.track = $('track').value; save(); showHistory(); };
 window.graadjeSettings = () => menu.reload(); // Android roept dit aan na een vraag om toestemming
 

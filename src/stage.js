@@ -8,6 +8,7 @@ import { buildPhone } from './phone3d.js';
 import { outline, sweep, canvasTexture } from './shapes.js';
 import { rampRgb, clamp } from './heat.js';
 import { GlassLayer } from './glass.js';
+import { cutouts } from './onphone.js';
 
 const HOME = { yaw: -0.22, pitch: 0.08 };
 const GX = 48, GY = 96;
@@ -39,7 +40,7 @@ export class Stage {
     };
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
-    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0 };
+    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, near: 0 };
     this.to = { ...this.now };
     this.levels = {}; this.shown = {};
     this.selected = null;
@@ -76,18 +77,19 @@ export class Stage {
   }
   castShade() {
     const { W, H, T } = this.size, e = this.pivot.updateMatrix() ?? this.pivot.matrix.elements;
-    // Hoogte van het midden boven de mat, zodat de laagste hoek hem net raakt
-    const up = (Math.abs(e[2]) * W + Math.abs(e[6]) * H + Math.abs(e[10]) * T) / 2 + 0.4;
+    // Hoogte van het midden boven de mat, zodat de laagste hoek hem net raakt; opgepakt hangt hij erboven
+    const up = (Math.abs(e[2]) * W + Math.abs(e[6]) * H + Math.abs(e[10]) * T) / 2 + 0.4 + 14 * this.lifted;
     for (const [i, [dx, dy]] of [[0.2, -0.28], [0.55, -0.7]].entries()) {
       const ax = [e[0] + dx * e[2], e[1] + dy * e[2]], ay = [e[4] + dx * e[6], e[5] + dy * e[6]];
       const lx = Math.hypot(...ax), thin = Math.max(1, (T * 0.8) / (lx * W)); // op zijn kant blijft de dikte over
+      this.shades[i].material.opacity = [0.42, 0.5][i] * (1 - [0.45, 0.9][i] * this.lifted); // hoger is zachter
       this.shades[i].matrix.set(ax[0] * W * thin, ay[0] * H, 0, dx * up, ax[1] * W * thin, ay[1] * H, 0, dy * up, 0, 0, 1, -up, 0, 0, 0, 1);
     }
   }
 
   setPhone(ph, color, { keepPose = true } = {}) {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.dispose(); this.markers = []; }
-    this.phone = buildPhone(ph, color, this.shared); this.slow = 0; this.settled = performance.now() + 3500;
+    this.phone = buildPhone(ph, color, this.shared); this.spec = ph; this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size, { fold } = this.phone;
     this.shared.uSize.value.set(W, H); if (!fold) this.now.fold = this.to.fold = 0;
@@ -135,6 +137,43 @@ export class Stage {
   /** Breedte, hoogte en dikte van dit moment. */
   get size() { const p = this.phone; return p.fold && this.now.fold ? p.fold.size(this.now.fold) : p.size; }
 
+  /** Pakt de telefoon op en houdt het scherm recht voor je, voor de instellingen (zie onphone.js). */
+  present(on) { this.to.near = on ? 1 : 0; if (this.calm) this.now.near = this.to.near; this.aim(); this.kick(); }
+  get covered() { return this.now.near === 1 && this.to.near === 1; }
+  /** Hoe ver hij al is opgepakt, met een zachte start en een zacht einde. */
+  get lifted() { const s = this.now.near; return s * s * s * (s * (s * 6 - 15) + 10); }
+  /** Waar de telefoon dan komt: px per mm, op zijn kant of niet, en hoeveel hij onderaan uit beeld steekt. */
+  closeup() {
+    const box = this.canvas.parentElement, { W, H } = this.size, m = { top: 6, bottom: 6, left: 6, right: 6, ...this.nearMargin };
+    const aw = Math.max(80, box.clientWidth - m.left - m.right), ah = Math.max(80, box.clientHeight - m.top - m.bottom), most = 980 / Math.max(W, H);
+    const up = Math.min(aw / W, ah / H, most), side = Math.min(aw / H, ah / W, most);
+    if (side > up * 1.25 && Math.min(W, H) * up < 330) return { k: side, roll: 1, over: 0, m };
+    // Op een smal scherm mag de onderkant een stukje uit beeld vallen; dan blijft alles leesbaar
+    const k = Math.max(up, Math.min(aw / W, 330 / W, (ah * 1.14) / H, most)); return { k, roll: 0, over: Math.max(0, H * k - ah), m };
+  }
+  /** Omtrek en hoeken van het scherm in px, voor het paneel dat erop ligt. */
+  screen() {
+    const p = this.phone; if (!p) return null;
+    const { k, roll, over, m } = this.closeup(), { fold } = p, inner = fold && this.now.fold > 0.5, box = this.canvas.parentElement;
+    // Randpunten in mm, van voren gezien; het binnenscherm van een vouwtoestel ligt in de maten van de achterkant
+    let ring, z, at;
+    if (inner) { const [a, b] = fold.sheet.children.slice(-2).map((o) => o.geometry.attributes.position); z = a.getZ(a.count - 1); at = p.root; const half = (q) => { const o = []; for (let i = 2; i < q.count; i += 2) o.push([-q.getX(i), q.getY(i)]); return o; }; const l = half(a), r = half(b); ring = [...l, ...l.slice().reverse().map(([x, y]) => [x, -y]), ...r, ...r.slice().reverse().map(([x, y]) => [x, -y])]; }
+    else { const q = p.screen.geometry.attributes.position; z = q.getZ(0); at = p.screen; ring = Array.from({ length: q.count - 2 }, (_, i) => [q.getX(i + 1), q.getY(i + 1)]); }
+    const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]), e = 0.4 / k, x0 = Math.min(...xs) - e, x1 = Math.max(...xs) + e, y0 = Math.min(...ys) - e, y1 = Math.max(...ys) + e;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, grow = 1 + (2 * e) / (x1 - x0), px = roll ? ([x, y]) => [(y1 - y) * k, (x1 - x) * k] : ([x, y]) => [(x - x0) * k, (y1 - y) * k];
+    if (inner) ring.sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+    const lift = inner ? 0 : p.screen.position.y;
+    const w = (roll ? y1 - y0 : x1 - x0) * k, h = (roll ? x1 - x0 : y1 - y0) * k, W = box.clientWidth, H = box.clientHeight;
+    const v = new THREE.Vector3(), spot = (x, y) => { v.set(inner ? -x : x, y, z).applyMatrix4(at.matrixWorld).project(this.camera); return { x: (v.x * 0.5 + 0.5) * W, y: (0.5 - v.y * 0.5) * H }; };
+    const corners = roll ? [spot(x1, y1), spot(x1, y0), spot(x0, y0), spot(x0, y1)] : [spot(x0, y1), spot(x1, y1), spot(x1, y0), spot(x0, y0)];
+    const [a, b, , d] = corners, facing = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) > 1;
+    return {
+      at: this.now.near, w, h, roll, corners, facing, key: [p.root.id, w.toFixed(1), h.toFixed(1), roll, inner].join(), below: over ? Math.max(0, a.y + h - H + m.bottom - (m.edge ?? 6)) : 0,
+      ring: ring.map(([x, y]) => px([cx + (x - cx) * grow, cy + (y - cy) * grow])), cuts: inner ? [] : cutouts(this.spec, p.bezel, p.mid).map((c) => c.map(([x, y]) => px([x, y - lift]))),
+      round: Math.max(0, (this.spec.r?.[1] ?? this.spec.r) - p.bezel) * k, picture: (inner ? fold.sheet.children.at(-1) : p.screen).material.map.image,
+    };
+  }
+
   /** 'outside' | 'inside' | 'heat' */
   setView(view, instant = false) {
     const from = this.side; this.view = view;
@@ -161,7 +200,7 @@ export class Stage {
   setHeat(parts) {
     for (const p of parts) this.levels[p.id] = p.level;
     if (this.calm || !Object.keys(this.shown).length) { Object.assign(this.shown, this.levels); this.paintHeat(); }
-    this.kick();
+    if (!this.covered) this.kick(); // achter de instellingen hoeft er niets getekend te worden
   }
 
   /** Verdeelt de warmte van de onderdelen vloeiend over de hele telefoon. */
@@ -266,19 +305,25 @@ export class Stage {
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
     // Het vrije vlak tussen de balken; de telefoon staat daar in het midden, met op de mat wat ruimte ernaast
     const m = { top: 0, bottom: 0, left: 0, right: 0, ...this.margin }; if (m.open) { m.right += m.open.right * t; m.top += m.open.top * t; }
+    const s = this.phone ? this.lifted : 0;
     const high = Math.max(0.2, (h - m.top - m.bottom) / h), broad = Math.max(0.2, (w - m.left - m.right) / w);
     this.dist = Math.max((H * (this.shades ? 1.06 : 1.045)) / 2 / half / high, (W * (this.shades ? 1.34 - 0.2 * t : 1.16)) / 2 / half / this.camera.aspect / broad) + 8;
+    let dx = (m.right - m.left) / 2, dy = (m.bottom - m.top) / 2; this.far = this.dist;
+    if (s) { // opgepakt: het schermvlak op ware grootte, midden in de ruimte die er is
+      const c = this.closeup(), near = h / (2 * half * c.k) + this.size.T / 2 + 0.15;
+      this.dist = this.dist ** (1 - s) * near ** s; dx += ((c.m.right - c.m.left) / 2 - dx) * s; dy += ((c.m.bottom - c.m.top - c.over) / 2 - dy) * s;
+    }
     this.camera.position.set(0, 0, this.dist); this.camera.near = this.phone?.fold ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
-    this.camera.setViewOffset(w, h, (m.right - m.left) / 2, (m.bottom - m.top) / 2, w, h);
+    this.camera.setViewOffset(w, h, dx, dy, w, h);
     this.camera.updateProjectionMatrix();
   }
   /** Hoogte van de telefoon op het scherm in px. */
-  scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.dist)) * h; }
+  scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * (this.far ?? this.dist))) * h; }
 
   /** De telefoon is veranderd: opnieuw tekenen tot alles stilstaat. */
   kick(now = false) { this.fresh = true; if (now) this.draw(); this.run(); }
   /** Alleen het glas beweegt: blijf zo lang (in ms) meetekenen, met de telefoon zoals hij er al stond. */
-  wake(ms) { if (!this.glass) return; this.until = Math.max(this.until, performance.now() + ms); this.run(); }
+  wake(ms) { if (!this.glass || this.covered) return; this.until = Math.max(this.until, performance.now() + ms); this.run(); }
   run() {
     if (this.raf) return;
     let t0 = performance.now();
@@ -304,6 +349,7 @@ export class Stage {
     };
     ease('yaw', 9); ease('pitch', 9); ease('open', 4.2); ease('heat', 5);
     const fold = this.now.fold; ease('fold', 2.6); if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
+    if (this.now.near !== this.to.near) { const d = Math.sign(this.to.near - this.now.near); this.now.near = clamp(this.now.near + (d * dt) / 0.8); if (Math.abs(this.to.near - this.now.near) < 1e-4) this.now.near = this.to.near; busy = true; this.aim(); }
     let repaint = false;
     for (const id in this.levels) {
       const d = this.levels[id] - (this.shown[id] ?? 0);
@@ -321,8 +367,12 @@ export class Stage {
   }
   drawPhone() {
     const p = this.phone;
-    const { yaw, pitch, open, heat } = this.now;
-    this.pivot.rotation.set(pitch, yaw, 0);
+    let { yaw, pitch, open, heat } = this.now, roll = 0; const { near } = this.now;
+    if (near) { // opgepakt: eerst gaat het deksel dicht, dan draait het scherm naar voren
+      const s = this.lifted, shut = clamp(1 - near * 2.6), swing = Math.sin(Math.PI * s), front = Math.PI * (2 * Math.round((yaw / Math.PI - 1) / 2) + 1);
+      yaw += (front - yaw) * s; pitch += -pitch * s + 0.16 * swing; roll = -(Math.PI / 2) * s * this.closeup().roll - 0.05 * swing; open *= shut; heat *= shut;
+    }
+    this.pivot.rotation.set(pitch, yaw, roll);
     // Het achterglas komt los, tilt op en verdwijnt
     p.lid.position.z = open * open * 46 * p.side;
     this.lift(p.lid, this.fadeMats, open);

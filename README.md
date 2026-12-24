@@ -6,7 +6,7 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 
 | Binnenin | Warmte | Buitenkant | Verloop | Instellingen |
 | --- | --- | --- | --- | --- |
-| ![De binnenkant van een Galaxy S25 met de temperatuur op elk onderdeel](docs/binnenin.webp) | ![De warmte verdeeld over de achterkant van de telefoon](docs/warmte.webp) | ![De achterkant van de telefoon, met de kleuren om uit te kiezen](docs/buitenkant.webp) | ![Grafiek van de batterijtemperatuur in de laatste 24 uur](docs/verloop.webp) | ![Het instellingenmenu met de hittewaarschuwing en de widgets](docs/instellingen.webp) |
+| ![De binnenkant van een Galaxy S25 met de temperatuur op elk onderdeel](docs/binnenin.webp) | ![De warmte verdeeld over de achterkant van de telefoon](docs/warmte.webp) | ![De achterkant van de telefoon, met de kleuren om uit te kiezen](docs/buitenkant.webp) | ![Grafiek van de batterijtemperatuur in de laatste 24 uur](docs/verloop.webp) | ![De instellingen op het scherm van de telefoon, met de hittewaarschuwing en de widgets](docs/instellingen.webp) |
 
 De temperaturen op deze beelden zijn voorbeelden.
 
@@ -62,6 +62,8 @@ De APK moet met dezelfde sleutel ondertekend zijn als de vorige, anders weigert 
 Versie 1.6 en ouder kijken nog naar de [releases](https://github.com/Plonqi/graadje/releases). Zo'n release maak je met [Actions > Zet versie online](https://github.com/Plonqi/graadje/actions/workflows/publiceer.yml) > **Run workflow**. Vanaf 1.7 is dat niet meer nodig.
 
 ## Meten als de app dicht is
+
+Tik je op het tandwiel, dan draait de telefoon in beeld zijn scherm naar je toe en openen de instellingen daarop.
 
 Bij Instellingen kies je wat de app bijhoudt en hoe vaak:
 
@@ -129,6 +131,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/glass.js` | het vloeibare glas van knoppen, labels en menu's: breekt het beeld van mat en telefoon, in elke browser |
 | `src/stage.js` | licht, draaien, warmtebeeld |
 | `src/settings.js` | het instellingenmenu |
+| `src/onphone.js` | legt de instellingen op het scherm van de telefoon in beeld |
 | `src/info.js`, `src/widget.js` | wat er op een widget kan staan, en het kiezen daarvan |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
