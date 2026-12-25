@@ -54,7 +54,7 @@ export function otherPhones({ base, c, p }) {
       ],
     }),
     p('xiaomi-14', 'Xiaomi 14', xiaomi, {
-      codes: ['23127PN0C'], size: [71.5, 152.8, 8.2], r: 11.6, n: 2.4, edge: 0.8, edgeB: 1.6, finish: 'gloss', polish: true, deck: 'xiaomi14', view: { x0: 1.9, y0: 1.9, x1: 69.6, y1: 150.9, r: 9.8 }, hole: { kind: 'punch', r: 2.1, y: 6 },
+      codes: ['23127PN0C'], size: [71.5, 152.8, 8.2], r: 11.6, n: 2.4, edge: 0.8, edgeB: 1.6, finish: 'gloss', polish: true, deck: 'xiaomi14', inside: 'xiaomi14', view: { x0: 1.9, y0: 1.9, x1: 69.6, y1: 150.9, r: 9.8 }, hole: { kind: 'punch', r: 2.1, y: 6 },
       buttons: [key(152.8, 'right', 61.3, 72.2), key(152.8, 'right', 34.2, 54.8)], letters: { x: 13.9, y: 125.05, w: 19 },
       antennas: { left: [28.4, 112.6], right: [26, 111], top: [21.5, 52], bottom: [28.4, 42.9], half: 0.45 },
       ports: { bottom: [['sim', 47.8, 62.4], ['hole', 46.2], ['usb', 36], ['dots', 11.6, 25.9, 7]], top: [30.5], topSlot: [38, 41.5] },
