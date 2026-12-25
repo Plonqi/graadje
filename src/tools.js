@@ -57,16 +57,18 @@ export class Tools {
   /** Reikt naar een plek op het scherm en gaat daarna vanzelf terug: zo zie je waar je het gereedschap gebruikt. */
   reach(id, x, y) {
     const t = this.list.find((q) => q.spot.id === id); if (!t || this.stage.calm) return;
-    this.lift(t); const r = t.spot.wide ? 0 : t.spot.len / 2; t.goal = { x: x - Math.sin(TILT) * r, y: y + Math.cos(TILT) * r }; t.stay = 0.75;
+    const keep = this.held === t; this.lift(t); t.keep = keep; const r = t.spot.wide ? 0 : t.spot.len / 2; t.goal = { x: x - Math.sin(TILT) * r, y: y + Math.cos(TILT) * r }; t.stay = 0.75;
   }
   /** Even opwippen: dit gereedschap heb je nodig. */
-  hint(id) { const t = this.list.find((q) => q.spot.id === id); if (!t || t.up || this.stage.calm) return; this.lift(t); t.goal = { x: t.spot.x, y: t.spot.y - 10 }; t.stay = 0.18; }
+  hint(id) { const t = this.list.find((q) => q.spot.id === id); if (!t || t.up || this.stage.calm) return; this.lift(t); t.hinting = true; t.goal = { x: t.spot.x, y: t.spot.y - 10 }; t.stay = 0.18; }
+  /** Wat je nu in je hand hebt, om te kunnen werken. */
+  get hand() { const t = this.held; return t && !t.hinting ? t.spot.id : null; }
 
-  toggle(t) { if (t.up && !t.home) this.back(t); else { this.lift(t); t.goal = { x: t.spot.x + 14, y: t.spot.y }; } }
+  toggle(t) { if (t.up && !t.home && !t.hinting) this.back(t); else { this.lift(t); t.rest = true; } }
   lift(t) {
     const other = this.held; if (other && other !== t) this.back(other);
     if (!t.up) { Object.assign(t, { up: true, x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 }); this.show(t); this.relay(); }
-    t.home = false; t.stay = 0; t.goal = { x: t.x, y: t.y }; this.label(t); this.stage.kick(true); // meteen, anders is er één beeld lang niets te zien
+    t.home = t.rest = t.keep = t.hinting = false; t.stay = 0; t.goal = { x: t.x, y: t.y }; this.label(t); this.stage.kick(true); // meteen, anders is er één beeld lang niets te zien
   }
   back(t = this.held) { if (!t?.up) return; t.home = true; t.grab = null; this.label(t); this.stage.kick(); }
 
@@ -86,9 +88,9 @@ export class Tools {
     let busy = false; if (this.bench) this.follow3d(this.laid.spots);
     for (const t of this.list) {
       if (!t.up) continue;
-      if (t.stay > 0) { busy = true; t.stay -= dt; if (t.stay <= 0) this.back(t); }
+      if (t.stay > 0) { busy = true; t.stay -= dt; if (t.stay <= 0) { if (t.keep) t.rest = true; else this.back(t); } }
       if (this.stage.to.near && !t.home) this.back(t); // de instellingen komen eroverheen
-      const to = t.home ? { x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 } : { ...t.goal, turn: t.spot.turn + TILT, high: 1 }, k = this.stage.calm ? 1 : 1 - Math.exp(-dt * 13);
+      const to = t.home ? { x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 } : { ...(t.rest ? { x: t.spot.x + 4, y: t.spot.y - 14 } : t.goal), turn: t.spot.turn + TILT, high: 1 }, k = this.stage.calm ? 1 : 1 - Math.exp(-dt * 13);
       let far = 0;
       for (const [q, size] of [['turn', 200], ['high', 40], ['x', 1], ['y', 1]]) {
         if (t.grab && (q === 'x' || q === 'y')) continue;
@@ -128,9 +130,9 @@ export class Tools {
   /** Welk gereedschap ligt hier? Wat je vasthoudt ligt boven op de telefoon, de rest eronder. */
   hit(x, y) {
     const over = (t) => { const { u, v } = this.local(t, x, y); return Math.abs(u) < (t.spot.wide ? Math.max(FINGER, t.spot.len / 2) : FINGER) && Math.abs(v) < t.spot.len / 2 + (t.spot.wide ? 0 : 8); };
-    const up = this.list.find((t) => t.up && over(t)); if (up) return up;
-    const t = this.list.filter((q) => !q.up && over(q)).sort((a, b) => Math.abs(this.local(a, x, y).u) - Math.abs(this.local(b, x, y).u))[0]; // op de werkbank liggen ze dicht naast elkaar
-    return t && !this.covered(x, y) ? t : undefined;
+    // Op de werkbank liggen ze dicht naast elkaar: het dichtstbijzijnde wint, ook van wat je vasthoudt
+    const off = (t) => Math.abs(this.local(t, x, y).u), list = this.list.filter(over).sort((a, b) => (this.bench ? off(a) - off(b) : !!b.up - !!a.up || off(a) - off(b)));
+    return list.find((t) => t.up || !this.covered(x, y));
   }
   /** Ligt de telefoon over dit punt heen? */
   covered(x, y) {
@@ -164,10 +166,10 @@ export class Tools {
       if (e.pointerId !== drag?.id) return;
       e.stopPropagation(); const { t, was, far } = drag; drag = null; if (!t.grab) return; // onderweg al teruggelegd
       t.grab = null;
-      if (far < 7) { if (was) this.back(t); else t.goal = { x: t.spot.x + 14, y: t.spot.y }; } // een tik
+      if (far < 7) { if (was) this.back(t); else t.rest = true; } // een tik
       else if (Math.hypot(t.x - t.spot.x, t.y - t.spot.y) < NEAR) this.back(t);
       else if (this.onUse) { // met de punt of met je vinger op het onderdeel is allebei goed
-        const r = t.spot.wide ? 0 : t.spot.len / 2; if (this.onUse(t.spot.id, [[t.x + Math.sin(t.turn) * r, t.y - Math.cos(t.turn) * r], spot(e)])) t.stay = 0.5;
+        const r = t.spot.wide ? 0 : t.spot.len / 2; const hit = this.onUse(t.spot.id, [[t.x + Math.sin(t.turn) * r, t.y - Math.cos(t.turn) * r], spot(e)]); if (hit || this.bench) Object.assign(t, { stay: 0.5, keep: true }); // daarna houd je het vast
       }
       this.stage.kick();
     };

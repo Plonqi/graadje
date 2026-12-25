@@ -78,11 +78,13 @@ export class Loose {
   get home() { return this.parts.every((p) => !p.t); }
   /** Moet alles eruit? */
   get bare() { return this.wanted.size === this.parts.length; }
+  /** Dan moet de hele werkbank in beeld: alles ligt eruit, of je bent aan het terugzetten en moet erbij kunnen. */
+  get whole() { return this.bare || this.back; }
   find(id) { return this.parts.find((p) => p.id === id); }
   /** Welke onderdelen zijn los? Wat er eerst af moet, gaat vanzelf mee. */
   want(ids) {
     const all = new Set(), add = (id) => { const p = this.find(id); if (!p || all.has(id)) return; p.needs.forEach(add); all.add(id); };
-    ids.forEach(add); this.wanted = all;
+    ids.forEach(add); if (all.size !== this.wanted.size) this.back = all.size > 0 && all.size < this.wanted.size; this.wanted = all;
   }
   /** Wat houdt dit onderdeel tegen: eraf wat er nog op ligt, of erop wat er nog onder moet. */
   blockers(id) {

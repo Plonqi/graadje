@@ -180,10 +180,11 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
     if (lid && L.spec.back) { lid.position.z = 0; L.part('back').art.add(lid); } // de rug kan net omhoog staan
     for (const p of [...L.parts]) dress(p, { piece, z, inside, W, H });
     for (const p of [...L.parts]) {
+      const under = p.needs; // de schroefjes van een onderdeel mogen in elke volgorde
       for (const n of p.holes ?? []) if (!model.screws[n][3]) p.art.add(...bolts[n]);
       for (const q of p.screws ?? []) {
         const [n, top] = [q].flat(), [x, y, h, solid] = model.screws[n], host = L.parts.find((o) => o.holes?.includes(n)), at = z(top ?? h);
-        L.screw(n, { x: b.X(x), y: b.Y(y), z: at, needs: p.needs, only: !solid, host: host?.art ?? group, head: solid ? bolts[n] : screws([[x, y, 'any', at, 1]])[0] }, M);
+        L.screw(n, { x: b.X(x), y: b.Y(y), z: at, needs: under, only: !solid, host: host?.art ?? group, head: solid ? bolts[n] : screws([[x, y, 'any', at, 1]])[0] }, M);
         p.needs = [...p.needs, `screw-${n}`]; // eerst de schroefjes, dan pas het onderdeel
       }
     }

@@ -57,6 +57,8 @@ dress();
 /* ---------- Podium ---------- */
 // De reparatiemodus neemt het scherm over; daarna staat alles weer zoals het was
 const repair = repairScreen({
+  held: () => { const id = tools?.hand; return id === 'nylon' ? 'spudger' : id ?? null; },
+  needs: (id) => stage.loose.find((q) => q.id === id)?.needs ?? [],
   onLoose: (ids, step) => {
     if (step?.tool) { const at = stage.partSpot(step.parts.find((id) => id.startsWith('screw-')) ?? step.parts[0]); if (at) tools.reach(toolId(step.tool), at.x, at.y); }
     stage.loosen(ids);

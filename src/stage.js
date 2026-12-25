@@ -41,7 +41,7 @@ export class Stage {
     };
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
-    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, shut: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint; shut = de achterkant weer erop en de werkbank erbij, voor de reparatiemodus
+    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, shut: 0, all: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint; shut = de achterkant weer erop en de werkbank erbij, voor de reparatiemodus
     this.speed = 0;
     this.to = { ...this.now };
     this.levels = {}; this.shown = {};
@@ -103,7 +103,7 @@ export class Stage {
   setPhone(ph, color, { keepPose = true } = {}) {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.loose?.dispose(); this.phone.dispose(); this.markers = []; }
     this.phone = buildPhone(ph, color, this.shared); this.spec = ph;
-    this.repair = false; this.now.shut = this.to.shut = 0; if (this.table) this.leaveTable(); this.slow = 0; this.settled = performance.now() + 3500;
+    this.repair = false; this.now.shut = this.to.shut = this.now.all = this.to.all = 0; if (this.table) this.leaveTable(); this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size, { fold } = this.phone;
     this.shared.uSize.value.set(W, H); if (!fold || (this.borrowed && !fold.tall)) { this.now.fold = this.to.fold = 0; this.borrowed = false; }
@@ -185,7 +185,7 @@ export class Stage {
   settle() {
     const q = this.phone?.loose; if (!this.calm || !q) return;
     if (this.repair) this.now.shut = 1;
-    q.show(this.repair); q.tick(0, this.away, true);
+    q.show(this.repair); q.tick(0, this.away, true); this.now.all = this.to.all = q.whole ? 1 : 0;
     if (!this.repair && this.now.shut) { this.now.shut = 0; this.leaveTable(); }
     this.aim();
   }
@@ -447,14 +447,16 @@ export class Stage {
     const loose = this.phone?.loose; loose?.arrange(broad * w > high * h * 1.05); const b = loose?.extent(W, H, this.now.shut), out = b?.out ?? 0, bw = b ? b.x1 - b.x0 : W, bh = b ? b.y1 - b.y0 : H;
     this.dist = Math.max((bh * (this.shades ? 1.06 - 0.03 * out : 1.045)) / 2 / half / high, (bw * (this.shades ? 1.34 - 0.2 * t - 0.31 * out : 1.16 - 0.08 * out)) / 2 / half / this.camera.aspect / broad) + 8;
     // Op een klein scherm blijft de telefoon groot genoeg om iets te zien; ligt alles eruit, dan zie je de hele werkbank
-    let near = 0; if (b && !loose.bare) { const most = (h * W) / (2 * half * Math.min(w * broad * 0.62, 104)); near = this.dist > most ? 1 - most / this.dist : 0; this.dist = Math.min(this.dist, most); }
+    let near = 0; const tools = -W / 2 + (b ? (loose.area.x0 + W / 2) * this.now.shut : 0); // het gereedschap links moet je altijd kunnen pakken
+    if (b && this.now.all < 1) { const most = Math.max((h * W) / (2 * half * Math.min(w * broad * 0.62, 104)), (W / 2 - tools + 6) / 2 / half / this.camera.aspect / broad); const to = this.dist > most ? most + (this.dist - most) * this.now.all : this.dist; near = to < this.dist ? 1 - this.now.all : 0; this.dist = to; }
     let dx = (m.right - m.left) / 2, dy = (m.bottom - m.top) / 2; this.far = this.dist;
     if (s) { // opgepakt: het schermvlak op ware grootte, midden in de ruimte die er is
       const c = this.closeup(), near = h / (2 * half * c.k) + this.size.T / 2 + 0.15;
       this.dist = this.dist ** (1 - s) * near ** s; dx += ((c.m.right - c.m.left) / 2 - dx) * s; dy += ((c.m.bottom - c.m.top - c.over) / 2 - dy) * s;
     }
 const mid = (lo, hi, half_) => { const c = (lo + hi) / 2; return near ? Math.max(Math.min(c, half_), -half_) : c; }, spare = (part, size) => Math.max(0, part * half * this.dist - size / 2 - 4); // dichterbij: schuif, maar houd de telefoon in beeld
-    this.camera.position.set(b ? mid(b.x0, b.x1, spare(broad * this.camera.aspect, W)) * (1 - s) : 0, b ? mid(b.y0, b.y1, spare(high, H)) * (1 - s) : 0, this.dist); this.camera.far = Math.max(2000, this.dist + 400); this.camera.near = this.phone?.fold || out ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
+    const wide = half * this.dist * this.camera.aspect * broad, across = (x) => (near ? Math.min(Math.max(x, W / 2 + 3 - wide), tools - 3 + wide) : x);
+    this.camera.position.set(b ? across(mid(b.x0, b.x1, spare(broad * this.camera.aspect, W))) * (1 - s) : 0, b ? mid(b.y0, b.y1, spare(high, H)) * (1 - s) : 0, this.dist); this.camera.far = Math.max(2000, this.dist + 400); this.camera.near = this.phone?.fold || out ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
     // Ingezoomd zie je een uitsnede; voor de instellingen gaat die vanzelf weer open
     const span = this.now.span + (1 - this.now.span) * s; this.now.zx = Math.min(this.now.zx, w * (1 - this.now.span)); this.now.zy = Math.min(this.now.zy, h * (1 - this.now.span));
     this.camera.setViewOffset(w, h, dx + this.now.zx * (1 - s), dy + this.now.zy * (1 - s), w * span, h * span);
@@ -493,6 +495,7 @@ const mid = (lo, hi, half_) => { const c = (lo + hi) / 2; return near ? Math.max
     const { shut } = this.now, q = this.phone?.loose; if (this.repair || (q?.home ?? true)) ease('shut', 5); // de achterkant gaat pas weer open als alles terug is
     if (shut !== this.now.shut) { q?.show(this.now.shut > 0.97); this.aim(); if (!this.now.shut) this.leaveTable(); }
     if (q?.tick(dt, this.away)) { busy = true; this.aim(); }
+    this.to.all = q?.whole ? 1 : 0; const { all } = this.now; ease('all', 4); if (all !== this.now.all) this.aim(); // de camera gaat rustig naar achteren
     ease('yaw', 9); ease('pitch', 9); if (this.to.open || (this.phone?.loose?.home ?? true)) ease('open', 4.2); ease('heat', 5); // het deksel wacht tot alles terug is
     if (this.borrowed && !this.to.near && this.now.near < 0.04) this.to.fold = 0;
     const fold = this.now.fold; ease('fold', this.borrowed ? 9 : 2.6);

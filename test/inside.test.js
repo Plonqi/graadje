@@ -143,7 +143,7 @@ const looseOf = (model, W, H) => {
   for (const [s, , , , , name] of model.pieces) if (name) L.part(name).art.add(plate(s));
   for (const p of [...L.parts]) {
     p.only = (p.more ?? []).flatMap((q) => q.pieces.map(([s]) => plate(s))); if (p.only.length) p.art.add(...p.only);
-    for (const q of p.screws ?? []) { const [n, z = 0] = [q].flat(), [x, y, , solid] = model.screws[n]; L.screw(n, { x: x - W / 2, y: H / 2 - y, z, needs: p.needs, only: !solid, host: L.group, head: [] }, M); p.needs = [...p.needs, `screw-${n}`]; }
+    const under = p.needs; for (const q of p.screws ?? []) { const [n, z = 0] = [q].flat(), [x, y, , solid] = model.screws[n]; L.screw(n, { x: x - W / 2, y: H / 2 - y, z, needs: under, only: !solid, host: L.group, head: [] }, M); p.needs = [...p.needs, `screw-${n}`]; }
   }
   return L.finish();
 };
