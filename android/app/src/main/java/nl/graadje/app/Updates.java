@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
+import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -19,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Kijkt in uitgave/versie.json op GitHub of er een nieuwere versie is. Alleen hiervoor gebruikt de app internet; er gaat niets
- * over jou, je telefoon of je metingen mee. Downloaden en installeren doe je zelf, via je browser.
+ * over jou, je telefoon of je metingen mee. Downloaden en installeren doet Install, pas als jij erop drukt.
  */
 final class Updates {
     private static final String FOLDER = "https://raw.githubusercontent.com/Plonqi/graadje/main/uitgave/";
@@ -133,6 +134,7 @@ final class Updates {
             now = busy;
         }
         return new JSONObject().put("auto", p.getBoolean("update.auto", true)).put("current", current(c)).put("latest", p.getString("update.latest", "")).put("ready", ready(c))
-                .put("notes", p.getString("update.notes", "")).put("at", p.getLong("update.at", 0)).put("state", now ? "bezig" : p.getString("update.state", ""));
+                .put("notes", p.getString("update.notes", "")).put("install", Install.state()).put("percent", Install.percent())
+                .put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER)).put("at", p.getLong("update.at", 0)).put("state", now ? "bezig" : p.getString("update.state", ""));
     }
 }

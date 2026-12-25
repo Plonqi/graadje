@@ -4,7 +4,7 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (25 december 2026: 2.7, code 24). Er staat niets half af.
+- Online: de versie in `uitgave/versie.json` (25 december 2026: 2.7, code 24). Versie 2.8 (bijwerken in de app zelf) is gebouwd en getest op branch `claude/trusting-johnson-aqf29m`, maar nog niet online: daarvoor is de sleutel nodig.
 - 61 modellen, sinds 2.7 allemaal precies nagemaakt, buiten en binnen; waarvan staat in de tabel in `README.md` en in `src/how.js`. Alleen `standaard` (een toestel dat de app niet kent) is bij benadering.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
@@ -24,6 +24,8 @@ De gebruiker zegt wat er anders moet. Jij maakt en test het, en een push naar `m
 7. Werk de tabel en de bestandslijst in `README.md` bij, en dit bestand. Stuur de gebruiker een plaatje en een kort verslag.
 
 Een release maken op GitHub mag een Claude-sessie niet (403). Hoeft ook niet: vanaf 1.7 leest de app `uitgave/`.
+
+**Bijwerken in de app** (vanaf 2.8). `Install.java` haalt `uitgave/Graadje.apk` op en geeft hem aan Androids installer. Op Samsung staat er een tip bij om Automatische blokkering even uit te zetten.
 
 ## De sleutel
 

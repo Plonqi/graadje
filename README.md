@@ -60,7 +60,9 @@ Je metingen blijven op je telefoon.
 
 ## Updates
 
-Open je de app op wifi, dan kijkt hij één keer per dag in [`uitgave/versie.json`](uitgave/versie.json) of er een nieuwe versie is. Is die er, dan komt er een stipje op het tandwiel en kun je hem bij Instellingen downloaden. Uitzetten kan daar ook. Alleen hiervoor gebruikt de app internet, en er gaat niets over je telefoon of je metingen mee.
+Open je de app op wifi, dan kijkt hij één keer per dag in [`uitgave/versie.json`](uitgave/versie.json) of er een nieuwe versie is. Is die er, dan komt er een stipje op het tandwiel. Bij Instellingen druk je op **Bijwerken**: de app haalt de nieuwe versie op en Android vraagt of je wilt installeren. De eerste keer sta je toe dat Graadje updates installeert. Uitzetten van het kijken kan daar ook. Alleen hiervoor gebruikt de app internet, en er gaat niets over je telefoon of je metingen mee.
+
+Op een Samsung zet je **Automatische blokkering** (Instellingen > Beveiliging en privacy) even uit tijdens het bijwerken, en daarna weer aan. Versie 2.7 en ouder downloaden de update nog via de browser.
 
 Alles wat in `uitgave/` op `main` staat, is meteen online. Een nieuwe versie maken:
 
@@ -171,6 +173,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `android/.../Alerts.java` | de waarschuwing bij hitte |
 | `android/.../Widgets.java` | de twee widgets |
 | `android/.../Updates.java` | kijkt of er een nieuwe versie is |
+| `android/.../Install.java` | haalt de nieuwe versie op en laat Android hem installeren |
 | `uitgave/` | de versie die nu online staat |
 | `tools/bouw/` | haalt de Android-SDK op en bouwt de app met alle Android-tests |
 | `tools/controle/` | klikt de app door in een browser, vergelijkt toestellen met een oudere versie, en zet foto's recht om maten op af te lezen |

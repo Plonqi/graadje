@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Alleen om op GitHub te kijken of er een nieuwe versie is, zie Updates.java. Metingen verlaten de telefoon niet. -->
+    <!-- Alleen om op GitHub te kijken of er een nieuwe versie is en die op te halen, zie Updates.java en Install.java. Metingen verlaten de telefoon niet. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Om een update van Graadje zelf te installeren; Android vraagt het je eerst. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Voor de waarschuwing bij hitte; de app vraagt het pas als je die aanzet. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Optioneel, alleen via adb toe te kennen: leest de sensoren van de fabrikant. -->
@@ -34,6 +36,10 @@
             android:name=".LogJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".Install"
+            android:exported="false" />
 
         <receiver
             android:name=".Restart"

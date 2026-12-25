@@ -58,6 +58,9 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         setContentView(web);
 
+        Install.watch = () -> runOnUiThread(() -> {
+            if (!isDestroyed()) refreshSettings();
+        });
         edgeToEdge();
         colorBars();
         web.loadUrl("file:///android_asset/index.html");
@@ -115,6 +118,11 @@ public final class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         if (Updates.due(this)) lookForUpdate();
+        // Terug van het scherm waar je installeren toestaat: meteen verder
+        if ("toestemming".equals(Install.state())) {
+            if (getPackageManager().canRequestPackageInstalls()) Install.start(this);
+            else Install.set("");
+        }
     }
 
     @Override
@@ -158,6 +166,20 @@ public final class MainActivity extends Activity {
         boolean refused = results.length > 0 && results[0] != PackageManager.PERMISSION_GRANTED;
         if (refused && Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings();
         refreshSettings();
+    }
+
+    /** Eerst moet Android weten dat Graadje zijn eigen update mag installeren. */
+    private void install() {
+        if (getPackageManager().canRequestPackageInstalls()) {
+            Install.start(this);
+            return;
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            Install.set("toestemming");
+        } catch (ActivityNotFoundException e) {
+            Install.set("fout");
+        }
     }
 
     private void lookForUpdate() {
@@ -269,7 +291,12 @@ public final class MainActivity extends Activity {
             lookForUpdate();
         }
 
-        /** Downloaden gaat via de browser; de app installeert zelf niets. */
+        @JavascriptInterface
+        public void installUpdate() {
+            runOnUiThread(MainActivity.this::install);
+        }
+
+        /** Lukt het in de app niet, dan kan het nog via de browser. */
         @JavascriptInterface
         public void openUpdate() {
             try {

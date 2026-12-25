@@ -18,8 +18,9 @@ export function nativeSource(bridge) {
     /** { alert, limit, min, max, live, track: [...], allowed, canPin, widgets: [{ id, wide, items }] } */
     settings: () => ({ alert: false, limit: 42, min: 30, max: 55, live: false, track: ['battery'], allowed: true, canPin: true, widgets: [], ...parse(bridge.settings?.() ?? '{}', {}) }),
     save: (patch) => bridge.save?.(JSON.stringify(patch)),
-    /** { auto, current, latest, ready, notes, at, state: '' | 'bezig' | 'goed' | 'fout' } staat in settings().update */
+    /** { auto, current, latest, ready, notes, at, state: '' | 'bezig' | 'goed' | 'fout', install: '' | 'toestemming' | 'laden' | 'wacht' | 'fout' | 'gestopt', percent, samsung } staat in settings().update */
     checkUpdate: () => bridge.checkUpdate?.(),
+    installUpdate: () => bridge.installUpdate?.(),
     openUpdate: () => bridge.openUpdate?.(),
     askNotifications: () => bridge.askNotifications?.(),
     testAlert: () => bridge.testAlert?.(),

@@ -64,17 +64,26 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, sight = [],
   /* Updates */
   const auto = toggle('Zelf naar updates kijken op wifi', () => { const on = !(S.update?.auto ?? true); save({ update: { ...S.update, auto: on } }, { autoUpdate: on }); });
   const news = el('h4'), notes = el('p', { className: 'news' }), found = el('p');
-  const get = el('button', { className: 'main', textContent: 'Downloaden', onclick: () => source.openUpdate() });
+  const get = el('button', { className: 'main', onclick: () => source.installUpdate() });
+  const browser = el('button', { className: 'soft', textContent: 'Via de browser', onclick: () => source.openUpdate() });
+  const tip = el('div', { className: 'notice' }, el('p', { textContent: 'Tip: zet Automatische blokkering even uit, anders houdt je telefoon de update tegen. Dat doe je bij Instellingen > Beveiliging en privacy. Zet hem daarna weer aan.' }));
   const look = el('button', { className: 'soft', textContent: 'Nu kijken', onclick: () => { const no = source.checkUpdate(); if (no) { found.textContent = no; return; } S = { ...S, update: { ...S.update, state: 'bezig' } }; refresh(); } });
   function updates() {
     const u = S.update ?? { auto: true }, day = u.at && new Date(u.at), today = day && day.toDateString() === new Date().toDateString();
     const when = day ? ` Laatst gekeken: ${today ? 'vandaag' : day.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })} om ${day.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.` : '';
     auto.setAttribute('aria-checked', u.auto); about.textContent = u.auto ? 'Open je de app op wifi, dan kijkt Graadje één keer per dag of er een nieuwe versie is. Je metingen blijven op je telefoon.' : 'Graadje gaat nu alleen het internet op als je op Nu kijken drukt.';
-    get.hidden = !u.ready; news.textContent = u.ready ? `Versie ${u.latest} staat klaar` : `Nieuw in versie ${mine.versie}`;
+    const step = u.ready ? u.install ?? '' : '';
+    get.hidden = !u.ready; get.disabled = step === 'laden';
+    get.textContent = step === 'laden' ? `Downloaden… ${u.percent}%` : step === 'fout' || step === 'gestopt' ? 'Opnieuw proberen' : 'Bijwerken';
+    browser.hidden = !(step === 'fout' || step === 'gestopt'); tip.hidden = !(u.ready && u.samsung); news.textContent = u.ready ? `Versie ${u.latest} staat klaar` : `Nieuw in versie ${mine.versie}`;
     notes.textContent = u.ready ? u.notes ?? '' : mine.nieuw.map((line) => `- ${line}`).join('\n'); notes.hidden = !notes.textContent;
     look.disabled = u.state === 'bezig'; look.textContent = look.disabled ? 'Even kijken…' : 'Nu kijken';
-    found.textContent = u.state === 'fout' ? 'Kijken lukte niet. Heb je internet? Probeer het dan straks opnieuw.'
-      : u.ready ? `Je hebt nu versie ${u.current}. Open na het downloaden het bestand om te installeren. Je instellingen en metingen blijven bewaard.`
+    found.textContent = step === 'toestemming' ? 'Zet de schakelaar aan om Graadje updates te laten installeren, en ga dan terug.'
+      : step === 'wacht' ? 'Android vraagt nu of je wilt bijwerken. Daarna sluit de app; open hem gewoon opnieuw.'
+      : step === 'gestopt' ? 'Er is niets geïnstalleerd. Probeer het gerust opnieuw.'
+      : step === 'fout' ? 'Bijwerken lukte niet. Probeer het opnieuw, of haal de update via de browser.'
+      : u.state === 'fout' ? 'Kijken lukte niet. Heb je internet? Probeer het dan straks opnieuw.'
+      : u.ready ? `Je hebt nu versie ${u.current}. Je instellingen en metingen blijven bewaard.`
         : u.state === 'goed' ? `Je hebt de nieuwste versie: ${u.current}.${when}` : u.current ? `Je hebt versie ${u.current}.${when}` : '';
     found.hidden = !found.textContent; auto.closest('.card').classList.toggle('first', !!u.ready); onUpdate?.(!!u.ready);
   }
@@ -86,7 +95,7 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, sight = [],
     ...sight,
     card('Widgets', size.box, el('div', { className: 'body' }, holder, S.canPin === false ? el('p', { textContent: 'Houd je startscherm ingedrukt, kies Widgets en zoek Graadje. Je kiest daarna wat erop komt.' }) : pin, note, placed)),
     card('Meten als de app dicht is', '', el('div', { className: 'body' }, el('h4', { textContent: 'Hoe vaak' }), often.box, why, el('h4', { textContent: 'Wat' }), tracks, what)),
-    card('Updates', auto, el('div', { className: 'body' }, news, notes, get, found, look, about)), ...extra);
+    card('Updates', auto, el('div', { className: 'body' }, news, notes, tip, get, found, browser, look, about)), ...extra);
 
   function refresh() {
     onOff.setAttribute('aria-checked', S.alert); alertBody.hidden = !S.alert; blocked.hidden = S.allowed; tryIt.hidden = !S.allowed;

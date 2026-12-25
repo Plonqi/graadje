@@ -1,9 +1,8 @@
 {
-  "versie": "2.7",
-  "code": 24,
+  "versie": "2.8",
+  "code": 25,
   "nieuw": [
-    "Alle 61 telefoons zijn nu precies nagemaakt, van buiten, op het scherm en van binnen",
-    "Nieuw nagetekend: Galaxy S24- en S23-serie, A56, A55 en A16, Pixel 9- en 8-serie, OnePlus 13 en 12, Xiaomi 15 en 14, Nothing Phone (3a) en Fairphone 6 en 5",
-    "Bij Gemeten of geschat lees je per toestel waarvan het is nagetekend"
+    "Bijwerken gaat nu in de app zelf: druk op Bijwerken en bevestig",
+    "Tip voor Samsung: zet Automatische blokkering even uit tijdens het bijwerken, en daarna weer aan"
   ]
 }
