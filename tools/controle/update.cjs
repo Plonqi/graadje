@@ -22,8 +22,8 @@ const { chromium } = require('./hulp.cjs').playwright, ROOT = require('path').re
     await put({ install: '', samsung: false });
     v = await put({ notes: '' }); ok(`${n} zonder tekst`, v.h[0] === `Versie ${NU} staat klaar` && !v.p[0].startsWith('-'));
     // Nu kijken vindt een update: je komt vanzelf bij het blok bovenaan
-    await put({ latest: '', ready: false, state: 'goed' }); await p.click('text=Nu kijken'); const laag = await p.evaluate(() => Math.max(menu.scrollTop, menu.closest('dialog').scrollTop));
-    await put({ latest: '2.0', ready: true, state: 'goed' }); await p.waitForTimeout(900); const hoog = await p.evaluate(() => Math.max(menu.scrollTop, menu.closest('dialog').scrollTop)); ok(`${n} naar boven`, laag > 0 && hoog === 0, `${laag} -> ${hoog}`);
+    await put({ latest: '', ready: false, state: 'goed' }); await p.click('button:has-text("Nu kijken")'); const laag = await p.evaluate(() => Math.max(menu.scrollTop, menu.closest('dialog').scrollTop));
+    await put({ latest: '2.0', ready: true, state: 'goed' }); await p.waitForFunction(() => Math.max(menu.scrollTop, menu.closest('dialog').scrollTop) === 0, null, { timeout: 15000 }).catch(() => {}); const hoog = await p.evaluate(() => Math.max(menu.scrollTop, menu.closest('dialog').scrollTop)); ok(`${n} naar boven`, laag > 0 && hoog === 0, `${laag} -> ${hoog}`);
     v = await put({ latest: '2.0', ready: false, state: 'fout' }); ok(`${n} geen internet`, v.p[1].startsWith('Kijken lukte niet') && v.p[0].includes(mine)); await p.context().close();
   }));
   await b.close(); })();
