@@ -10,7 +10,11 @@ import { REPAIR } from './repair-steps.js';
  */
 export function stepsFor(phone, loose = []) {
   const steps = REPAIR[phone?.id] ?? [], can = new Set(loose.map((q) => q.id)); if (!can.size) return steps;
-  return steps.map((s) => ({ ...s, parts: s.parts.filter((id) => can.has(id)) })).filter((s) => s.parts.length);
+  return steps.map((s) => {
+    const parts = s.parts.filter((id) => can.has(id)), screws = parts.every((id) => id.startsWith('screw-'));
+    // Komen alleen de schroefjes los, zeg dan niet dat het hele onderdeel eruit gaat
+    return screws && parts.length < s.parts.length ? { ...s, parts, title: `${parts.length} schroefjes eruit`, text: `Ze horen bij ‘${s.title}’. Dat onderdeel zelf kan nog niet los.` } : { ...s, parts };
+  }).filter((s) => s.parts.length);
 }
 
 /** Waar je bent: `at` stappen zijn gedaan, dus steps[at] is aan de beurt. */
@@ -32,7 +36,7 @@ export function repairScreen({ onLoose, onToggle, onWrong }) {
   const show = () => {
     const { at, done, step } = now, last = steps.length;
     $('repair-count').textContent = done ? `Alle ${last} stappen gedaan` : `Stap ${at + 1} van ${last}`;
-    $('repair-title').textContent = done ? 'Alles is los' : step.title;
+    $('repair-title').textContent = done ? 'Alles wat los kan, is los' : step.title;
     $('repair-text').textContent = done ? 'Met Terug zet je het laatste onderdeel terug, met Opnieuw alles.' : step.text;
     $('repair-tool').textContent = step?.tool ? `Gereedschap: ${step.tool}` : '';
     $('repair-next').textContent = done ? 'Klaar' : 'Losmaken';

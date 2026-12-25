@@ -19,6 +19,10 @@ const ok = (n, v) => console.log(v ? 'goed ' : 'FOUT ', n);
   await p.click('#open-repair'); await p.waitForTimeout(500);
   ok('modus open op stap 1', /^Stap 1 van/.test(await count())); ok('gewone knoppen zijn weg', !(await p.isVisible('#top')) && !(await p.isVisible('#views')) && !(await p.isVisible('.drop')));
   ok('alles past en is aan te tikken', await fits()); ok('terug en opnieuw nog uit', (await p.isDisabled('#repair-back')) && (await p.isDisabled('#repair-reset'))); await shot('stap1');
+  if (W === 390 && H === 844) { // tikken op het toestel zelf: de batterij is nog niet aan de beurt, de luidspreker wel
+    await p.mouse.click(125, 440); ok('verkeerd onderdeel doet niets', /^Stap 1 van/.test(await count()));
+    await p.mouse.click(125, 535); ok('tik op het onderdeel maakt het los', /^Stap 2 van/.test(await count())); await p.click('#repair-back');
+  }
   const n = await p.locator('#repair-dots i').count();
   await p.click('#repair-next'); ok('verder naar stap 2', n < 2 || /^Stap 2 van/.test(await count()));
   await p.click('#repair-back'); ok('terug naar stap 1', /^Stap 1 van/.test(await count()));
