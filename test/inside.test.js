@@ -50,6 +50,7 @@ import { nothing3a } from '../src/inside-nothing3a.js';
 import { xiaomi14 } from '../src/inside-xiaomi14.js';
 import { how } from '../src/how.js';
 import { buildFold } from '../src/fold3d.js';
+import { Loose } from '../src/loose.js';
 import * as THREE from 'three';
 import { iphone17pro, iphone17promax } from '../src/inside-iphone17pro.js';
 import { iphone18pro, iphone18promax } from '../src/inside-iphone18pro.js';
@@ -133,4 +134,33 @@ test('het binnenscherm buigt mee bij het openklappen en ligt open helemaal vlak'
   for (const f of [0.3, 0.45, 0.6, 0.8, 1]) { fold.set(f); assert.ok(fold.sheet.visible); assert.ok(Math.abs(length() / (fold.wide - 0.7) - 1) < 0.05, `lengte bij ${f}: ${length()}`); }
   for (const m of fold.sheet.children) { const P = m.geometry.attributes.position; for (let i = 1; i < P.count; i++) assert.ok(Math.abs(P.getZ(i) - P.getZ(0)) < 0.02, 'open is het scherm vlak'); }
   assert.equal(+fold.size(1).W.toFixed(1), O.hinge * 2); assert.ok(fold.size(1).T < T / 2);
+});
+
+/** Bouwt de losse onderdelen zonder beeld: alleen de lijst, de plekken en de volgorde. */
+const looseOf = (model, W, H) => {
+  const L = new Loose(new THREE.Group(), model.loose, { W, H }), M = { screw: new THREE.MeshBasicMaterial() }; M.slot = M.pit = M.screw;
+  model.pieces.forEach(([s, , , , , name]) => { if (!name) return; const xs = s.map((q) => q[0]), ys = s.map((q) => q[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1)); m.position.set(Math.min(...xs) + w / 2 - W / 2, H / 2 - Math.min(...ys) - h / 2, 0); L.part(name).art.add(m); });
+  model.screws.forEach(([x, y, h, solid], i) => solid && L.screw(i, x - W / 2, H / 2 - y, h, M));
+  return L.finish();
+};
+const run = (L, away = true, s = 12) => { for (let i = 0; i < s * 60; i++) if (!L.tick(1 / 60, away)) return true; return false; };
+
+for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE, ...GALAXYZ, ...GALAXY, ...PIXEL9, ...OTHER }).filter(([, m]) => m.loose)) test(`losse onderdelen van ${kind} gaan eruit en weer terug`, () => {
+  const [W, H] = PHONES.find((p) => p.inside === kind).size, L = looseOf(model, W, H), ids = L.parts.map((p) => p.id);
+  for (const [, , , , , name] of model.pieces) assert.ok(!name || model.loose[name], name);
+  for (const [id, q] of Object.entries(model.loose)) { assert.ok(q.name && L.find(id).art.children.length, id); for (const n of q.needs ?? []) assert.ok(model.loose[n], n); }
+  assert.ok(L.home);
+  L.want(['battery']); assert.deepEqual([...L.wanted].sort(), ['battery', 'cables', 'speaker']); // wat erop ligt, gaat mee
+  assert.deepEqual(L.blockers('speaker'), ['cables']); assert.deepEqual(L.blockers('battery'), []);
+  L.want([]); assert.deepEqual(L.blockers('battery'), ['cables']); L.want(['bestaat-niet']); assert.equal(L.wanted.size, 0);
+  L.want(ids); while (L.find('cables').t === 0) { L.tick(1 / 60, true); assert.equal(L.find('battery').t, 0); } // op volgorde
+  assert.ok(run(L)); assert.ok(L.parts.every((p) => p.t === 1));
+  for (const wide of [false, true]) { // op de mat ligt niets op elkaar of op de telefoon
+    L.arrange(wide);
+    const boxes = [['telefoon', 0, 0, W, H], ...L.parts.map((p) => { const t = p.rest.turn === Math.PI / 2; return [p.id, p.rest.x, p.rest.y, t ? p.size.y : p.size.x, t ? p.size.x : p.size.y]; })];
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(Math.abs(a[1] - b[1]) >= (a[3] + b[3]) / 2 || Math.abs(a[2] - b[2]) >= (a[4] + b[4]) / 2, `${a[0]} ligt op ${b[0]}`)));
+    const e = L.extent(W, H); for (const [id, x, y, w, h] of boxes) assert.ok(x - w / 2 >= e.x0 - 0.01 && x + w / 2 <= e.x1 + 0.01 && y - h / 2 >= e.y0 - 0.01 && y + h / 2 <= e.y1 + 0.01, `${id} in beeld`);
+  }
+  assert.ok(run(L, false)); assert.ok(L.home); L.place(-5); // deksel dicht: alles weer precies op zijn plek
+  for (const p of L.parts) { assert.deepEqual(p.node.position.toArray(), p.home.toArray(), p.id); assert.equal(p.bed.visible, false); }
 });
