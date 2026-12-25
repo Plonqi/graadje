@@ -13,7 +13,7 @@ for name in ('staand', 'liggend', 'bank-staand', 'bank-liggend'):
     sat = 1 - a.min(-1) / np.maximum(a.max(-1), 1)  # alleen het blauw bijkleuren, schroefjes en stof niet
     a[..., 0] *= 1 - .34 * sat; a[..., 2] *= 1 - .035 * sat
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(out / f'{name}.webp', quality=86, method=6)
-for name in ('staal', 'pincet', 'nylon', 'schroevendraaier', 'zuignap', 'grijs-staal', 'grijs-nylon'):
+for name in ('staal', 'pincet', 'nylon', 'schroevendraaier', 'zuignap', 'fohn', 'meter', 'plectrum', 'lijm', 'grijs-staal', 'grijs-nylon'):
     if not (src / f'{name}.png').exists(): continue
     a = Image.open(src / f'{name}.png'); a.resize((270, round(270 * a.height / a.width)), Image.LANCZOS).save(out / f'{name}.webp', quality=86, method=6)
 # De andere achtergronden: zo klein als kan zonder dat je het ziet. Hout en leer zitten vol fijne lijntjes en wegen dus meer

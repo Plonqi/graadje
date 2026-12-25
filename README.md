@@ -15,7 +15,7 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
-- **Reparatiemodus** (Galaxy S26): haal de telefoon in elf stappen uit elkaar op een grote werkbank, met een eigen vak voor elk onderdeel en elk schroefje, en zet hem weer in elkaar. Je maakt elk schroefje en onderdeel zelf los, door erop te tikken of het goede gereedschap erheen te slepen; er is geen knop die het voor je doet. Voor schroefjes en sommige onderdelen pak je eerst het goede gereedschap.
+- **Reparatiemodus** (Galaxy S26): haal de telefoon in elf stappen uit elkaar op een grote werkbank en zet hem weer in elkaar. Je doet elk handelingetje zelf: uitzetten, de lijm verwarmen en meten met een warmtemeter, zuignap, plectrum, stekkers loswippen, schroefjes losdraaien, lipjes van de batterij trekken, oude lijm weghalen en nieuwe plakken. Niet bedoeld als handleiding voor een echte reparatie.
 - **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer. Het gereedschap ligt alleen op de blauwe mat.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
@@ -156,12 +156,13 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
 | `src/wall-other.js` | hun schermachtergronden |
 | `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
-| `src/repair-steps.js` | de stappen van de reparatiemodus per toestel, met bron en wat een gok is |
+| `src/repair-steps.js` | elke handeling van de reparatiemodus per toestel, met bron en wat een gok is |
 | `src/how.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
 | `src/mat.js` | legt de achtergrond en het gereedschap achter de telefoon |
-| `src/tools.js` | gereedschap oppakken, gebruiken in de reparatiemodus en terugleggen |
+| `src/tools.js` | gereedschap oppakken, gebruiken en terugleggen |
+| `src/work.js` | wat je in de reparatiemodus met je vinger en het gereedschap doet, en de temperatuur van de lijm |
 | `tools/mat.py` | rekent de foto's van de blauwe mat en het gereedschap door met Blender |
 | `tools/tafel.py` | rekent eikenhout, marmer, snijmat, leisteen en leer door met Blender |
 | `tools/blender_kit.py`, `tools/mat-web.py` | gedeeld gereedschap voor Blender, en het verkleinen van de foto's voor de app |
@@ -171,7 +172,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/settings.js` | het instellingenmenu |
 | `src/onphone.js` | legt de instellingen op het scherm van de telefoon in beeld |
 | `src/info.js`, `src/widget.js` | wat er op een widget kan staan, en het kiezen daarvan |
-| `src/repair.js` | de reparatiemodus: bij welke stap je bent, en het scherm met terug en opnieuw |
+| `src/repair.js` | de reparatiemodus: bij welke handeling je bent, hoe het toestel erbij ligt, en de kaart |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |

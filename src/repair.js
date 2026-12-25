@@ -1,6 +1,6 @@
 /*
- * De reparatiemodus: het toestel stap voor stap uit elkaar halen.
- * Dit bestand houdt bij waar je bent en vult het scherm; het losmaken zelf doet stage.loosen().
+ * De reparatiemodus: het toestel handeling voor handeling uit elkaar halen en weer in elkaar zetten.
+ * Dit bestand houdt bij waar je bent en vult de kaart; wat je met je vinger en het gereedschap doet, staat in work.js.
  */
 import { REPAIR } from './repair-steps.js';
 
@@ -8,96 +8,108 @@ import { REPAIR } from './repair-steps.js';
 export const stepsFor = (phone) => REPAIR[phone?.id] ?? [];
 
 /**
- * Waar je bent: `at` stappen zijn helemaal gedaan, dus steps[at] is aan de beurt, en `taken` is wat je daarvan al los hebt.
- * `needs` geeft per onderdeel wat er eerst af moet (zie loose.js).
+ * Waar je bent. De groepjes van alle stappen staan achter elkaar; `at` daarvan zijn klaar. `back` = je bent aan het terugzetten:
+ * dan is het laatste groepje aan de beurt, en doe je zijn `back`-groepjes een voor een. `did` is wat er van het huidige groepje al is.
  */
-export function progress(steps, needs = () => []) {
-  let at = 0, taken = [];
-  const go = (n) => { const to = Math.min(steps.length, Math.max(0, n)), moved = to !== at || !!taken.length; at = to; taken = []; return moved; };
-  const loose = () => [...new Set([...steps.slice(0, at).flatMap((s) => s.parts), ...taken])];
+export function progress(steps) {
+  const all = steps.flatMap((s, step) => s.acts.map((a) => ({ ...a, step })));
+  let at = 0, back = false, sub = 0, did = [];
+  // Wat je niet terug hoeft te doen, slaat terugzetten over
+  const skip = () => { while (at && !all[at - 1].back) at -= 1; if (!at) back = false; };
+  const turn = (to) => { back = to; sub = 0; did = []; if (back) skip(); };
   return {
-    get at() { return at; }, get done() { return at === steps.length; }, get step() { return steps[at]; }, get taken() { return taken.length; },
-    /** Alles wat nu los is, in de volgorde waarin het loskwam. */
-    get loose() { return loose(); },
-    next: () => go(at + 1), reset: () => go(0),
-    /**
-     * Eén onderdeel zelf losmaken, of weer terugzetten als het al los is. Terugzetten kan binnen de stap waar je mee bezig bent;
-     * heb je daar nog niets van los, dan binnen de stap ervoor. Zegt 'los', 'terug', een lijst van wat eerst moet, of null (hoort niet bij deze stap).
-     * `look`: alleen vragen wat er zou gebeuren.
-     */
-    take(part, look) {
-      const out = loose();
-      if (out.includes(part)) {
-        const from = taken.length ? at : at - 1; if (!steps[from]?.parts.includes(part)) return null;
-        const first = steps[from].parts.filter((q) => out.includes(q) && needs(q).includes(part)); if (first.length) return first;
-        if (look) return 'terug';
-        if (!taken.length) { at = from; taken = steps[from].parts.filter((q) => q !== part); } else taken = taken.filter((q) => q !== part);
-        return 'terug';
-      }
-      if (!steps[at]?.parts.includes(part)) return null;
-      const first = needs(part).filter((q) => !out.includes(q)); if (first.length) return first;
-      if (look) return 'los';
-      taken.push(part); if (steps[at].parts.every((q) => taken.includes(q))) go(at + 1);
-      return 'los';
+    all, get at() { return at; }, get back() { return back; }, get did() { return did; },
+    get done() { return at === all.length; },
+    /** Wat er nu aan de beurt is. */
+    get act() { return back ? all[at - 1]?.back[sub] : all[at]; },
+    get step() { return all[back ? at - 1 : at]?.step ?? steps.length; },
+    /** Omdraaien kan niet halverwege een groepje. */
+    get canTurn() { return !did.length && !sub && at > 0 && at < all.length; },
+    turn() { if (this.canTurn) turn(!back); },
+    reset() { at = 0; turn(false); },
+    /** Eén handeling gedaan. Nee als hij niet aan de beurt is. */
+    do(item) {
+      const a = this.act; if (!a?.items.includes(item) || did.includes(item)) return false;
+      did.push(item); if (did.length < a.items.length) return true;
+      did = [];
+      if (back) { if (++sub === all[at - 1].back.length) { sub = 0; at -= 1; skip(); } } else if (++at === all.length) turn(true);
+      return true;
+    },
+    /** Wat er allemaal gedaan is: elk paar [do, item], in volgorde. */
+    get history() {
+      const out = []; const add = (a, items = a.items) => { for (const q of items) out.push([a.do, q]); };
+      for (let i = 0; i < at - (back ? 1 : 0); i++) add(all[i]);
+      if (back && at) { const g = all[at - 1]; add(g); for (let i = 0; i < sub; i++) add(g.back[i]); add(g.back[sub], did); } else if (at < all.length) add(all[at], did);
+      return out;
     },
   };
 }
 
-const bolt = (part) => part.startsWith('screw-');
-/** Welk gereedschap je voor dit onderdeel van een stap nodig hebt. Zitten er schroefjes in de stap, dan til je de rest er met je vingers uit. */
-export const toolFor = (step, part) => (bolt(part) || !step.parts.some(bolt) ? step.tool ?? null : null);
+/** Uit de geschiedenis: hoe het toestel er nu bij ligt. */
+export function looks(history) {
+  const out = new Set(), popped = new Set(), tabs = new Set(), cut = new Set(), glue = new Set(); let cup = false, peel = false, off = false, clean = new Set();
+  for (const [does, item] of history) {
+    const [part, where] = item.split('@');
+    if (does === 'knop') off = !off;
+    else if (does === 'zuig') cup = true;
+    else if (does === 'trek') peel = true;
+    else if (does === 'snij') cut.add(where);
+    else if (does === 'veeg') clean.add(where);
+    else if (does === 'plak') glue.add(where);
+    else if (does === 'til' || does === 'draai') { out.add(part); if (part === 'back') { cup = peel = false; } }
+    else if (does === 'leg' || does === 'vast') { out.delete(part); if (part === 'back') { cut.clear(); } if (part === 'battery') tabs.clear(); }
+    else if (does === 'wip') popped.add(item);
+    else if (does === 'klik') popped.delete(item);
+    else if (does === 'lipje') tabs.add(where);
+    else if (does === 'druk' && part === 'back') { glue.clear(); clean = new Set(); }
+  }
+  return { out: [...out], popped: [...popped], tabs: [...tabs], cut: [...cut], glue: [...glue], clean: [...clean], cup, peel, off };
+}
 
 /**
- * Het scherm uit index.html. Je doet alles zelf: het goede gereedschap pakken en op elk schroefje en onderdeel tikken.
- * onLoose krijgt steeds de hele lijst losse onderdelen, en als er gereedschap bij te zien moet zijn ook { tool, parts }.
- * onToggle: of de modus open is. onWrong: welk gereedschap je nodig hebt en wat eerst moet. held: wat je in je hand hebt.
+ * Het scherm uit index.html: de kaart met wat je nu moet doen. Het doen zelf gebeurt in work.js.
+ * onState krijgt na elke verandering de stand (progress) en hoe het toestel erbij ligt; onToggle of de modus open is.
  */
-export function repairScreen({ onLoose, onToggle, onWrong, needs, held }) {
+export function repairScreen({ onState, onToggle }) {
   const $ = (id) => document.getElementById(id), root = $('repair');
-  let steps = [], now = null, back = false; // back = je bent aan het terugzetten
+  let steps = [], now = null, said = '';
+  const bolts = (a) => a.items[0].startsWith('screw-');
+  const toolLine = () => {
+    const a = now.act; if (!a) return '';
+    const left = a.items.length - now.did.length;
+    return `${a.do === 'warm' ? 'Gereedschap: lijmverwarmer en warmtemeter' : a.tool ? `Gereedschap: ${a.tool}` : 'Met je vingers'}${a.items.length > 1 ? `, nog ${left}` : ''}`;
+  };
   const show = () => {
-    const { at, taken, loose } = now, last = steps.length; if (!at && !taken) back = false;
-    const done = now.done && !back, cur = back && !taken ? at - 1 : at, step = done ? null : steps[cur];
-    $('repair-count').textContent = done ? `Alle ${last} stappen gedaan` : `Stap ${cur + 1} van ${last}${back ? ', terugzetten' : ''}`;
-    $('repair-title').textContent = done ? 'Helemaal uit elkaar' : step.title;
-    $('repair-text').textContent = done ? 'Zet het zelf weer in elkaar: tik op wat er het laatst uit kwam.' : back ? `Tik op het onderdeel om het terug te zetten${step.parts.some(bolt) ? ', en daarna op de schroefjes' : ''}.` : step.text;
-    let tool = '';
-    if (step) {
-      const left = step.parts.filter((q) => loose.includes(q) === back), rest = left.filter((q) => !bolt(q)), screws = left.length - rest.length;
-      const next = (back ? rest[0] ?? left[0] : left.find(bolt) ?? left[0]) ?? step.parts[0], need = toolFor(step, next);
-      tool = `${need ? `Gereedschap: ${need}` : 'Met je vingers'}${bolt(next) && screws > 1 ? `, nog ${screws}` : ''}`;
-    }
-    $('repair-tool').textContent = tool;
-    // De knop is er om te sluiten als alles eruit is. Daarvoor is hij alleen te bereiken met het toetsenbord
-    $('repair-next').textContent = done ? 'Klaar' : 'Doe deze stap'; $('repair-next').classList.toggle('spare', !done);
+    const a = now.act, cur = now.step, done = now.done, last = steps.length;
+    said = '';
+    $('repair-count').textContent = done ? 'Helemaal uit elkaar, nu zelf weer in elkaar' : `Stap ${cur + 1} van ${last}${now.back ? ', terugzetten' : ''}`;
+    $('repair-title').textContent = steps[cur].title;
+    $('repair-text').textContent = a.text;
+    $('repair-tool').textContent = toolLine();
+    // Voor het toetsenbord: een knop die het groepje voor je doet; verder ben je het zelf
+    $('repair-next').textContent = 'Doe dit';
     [...$('repair-dots').children].forEach((dot, i) => { dot.className = i < cur || done ? 'done' : i === cur ? 'now' : ''; });
-    // Een knop die uitgaat verliest de focus; geef die dan aan het kruisje
-    const had = document.activeElement; $('repair-reset').disabled = !at && !taken;
-    if (had?.disabled) $('repair-close').focus({ preventScroll: true });
+    $('repair-turn').textContent = now.back ? 'Weer uit elkaar' : 'Terugzetten'; $('repair-turn').hidden = done || !now.canTurn;
+    const had = document.activeElement; $('repair-reset').disabled = !now.at && !now.did.length;
+    if (had?.disabled || had?.hidden) $('repair-close').focus({ preventScroll: true });
   };
-  /** Eén onderdeel los- of vastmaken. `dragged`: het gereedschap dat je er zelf heen sleepte. */
-  const take = (part, dragged) => {
-    const what = now.take(part, true);
-    if (what !== 'los' && what !== 'terug') { const step = now.step; if (step) onWrong({ tool: null, parts: what ?? step.parts.filter((q) => !now.loose.includes(q)) }); return false; }
-    const step = what === 'los' || now.taken ? now.step : steps[now.at - 1], need = toolFor(step, part);
-    if (need && (dragged ?? held()) !== need) { onWrong({ tool: need, parts: [part] }); $('repair-tool').textContent = `Pak eerst de ${need}`; return false; }
-    now.take(part); back = what === 'terug'; show(); onLoose(now.loose, !dragged && need ? { tool: need, parts: [part] } : null); return true;
-  };
-  const close = () => { if (!now) return; now = null; root.hidden = true; onLoose([]); onToggle(false); };
-  $('repair-next').onclick = () => { if (now.done && !back) return close(); const { step } = now; back = false; now.next(); show(); onLoose(now.loose, step?.tool ? step : null); };
-  $('repair-reset').onclick = () => { back = false; now.reset(); show(); onLoose([]); };
+  const changed = () => { show(); onState(now, looks(now.history)); };
+  const close = () => { if (!now) return; now = null; root.hidden = true; onState(null, looks([])); onToggle(false); };
+  $('repair-next').onclick = () => { const a = now.act; for (const q of a.items) if (now.act === a) now.do(q); changed(); };
+  $('repair-turn').onclick = () => { now.turn(); changed(); };
+  $('repair-reset').onclick = () => { now.reset(); changed(); };
   $('repair-close').onclick = close;
   return {
-    get open() { return !!now; }, close,
+    get open() { return !!now; }, get now() { return now; }, close,
     start(name, list) {
       steps = list; if (!steps.length || now) return;
-      now = progress(steps, needs); back = false; $('repair-phone').textContent = name;
+      now = progress(steps); $('repair-phone').textContent = name;
       $('repair-dots').replaceChildren(...steps.map(() => document.createElement('i')));
-      root.hidden = false; show(); onToggle(true); $('repair-close').focus({ preventScroll: true });
+      root.hidden = false; onToggle(true); changed(); $('repair-close').focus({ preventScroll: true });
     },
-    /** Op een onderdeel getikt: dat ene komt los of gaat terug, als je het goede gereedschap hebt. */
-    tap(part) { if (now) take(part); },
-    /** Gereedschap losgelaten op een onderdeel. Zegt of het raak was. */
-    use(tool, part) { return !!now && take(part, tool); },
+    /** Eén handeling is gelukt. */
+    did(item) { if (!now?.do(item)) return false; changed(); return true; },
+    /** Even iets zeggen op de regel van het gereedschap; leeg zet hem terug. */
+    say(text = '') { if (now && text !== said) { said = text; $('repair-tool').textContent = text || toolLine(); } },
   };
 }

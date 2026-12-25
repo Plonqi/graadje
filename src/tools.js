@@ -5,15 +5,15 @@
  * en tekenen we het in de 3D-weergave boven de telefoon, zodat het glas het ook breekt.
  *  slepen   het gereedschap volgt je vinger; laat je los bij zijn plek, dan gaat het weer liggen
  *  tikken   oppakken, en nog een keer tikken legt terug
- * In de reparatiemodus ligt er ook een schroevendraaier en een zuignap, op de werkbank. Die schuift mee met de camera, dus
- * daar tekenen we ook wat ligt. Laat je gereedschap los op een onderdeel, dan beslist onUse wat er gebeurt.
+ * In de reparatiemodus ligt er meer gereedschap, op de werkbank. Die schuift mee met de camera, dus
+ * daar tekenen we ook wat ligt. Wat je ermee doet, beslist work.js.
  * Je hebt er één tegelijk vast. Raak je iets anders aan, dan werkt de telefoon zoals altijd.
  */
 import * as THREE from 'three';
 import { clamp } from './heat.js';
 import { el } from './widget.js';
 
-const NAMES = { pincet: 'Pincet', nylon: 'Spudger', schroevendraaier: 'Schroevendraaier', zuignap: 'Zuignap' };
+const NAMES = { pincet: 'Pincet', nylon: 'Spudger', schroevendraaier: 'Schroevendraaier', zuignap: 'Zuignap', fohn: 'Lijmverwarmer', meter: 'Warmtemeter', plectrum: 'Plectrum', lijm: 'Lijmrol' };
 const TILT = 0.2, GROW = 0.05; // hoe schuin je het vasthoudt, en hoeveel groter het van dichtbij lijkt
 const NEAR = 56, FINGER = 22; // px: zo dicht bij zijn plek legt loslaten terug, en zo ver ernaast raak je het nog
 
@@ -34,7 +34,11 @@ export class Tools {
     this.stage = stage; this.mat = mat; this.root = root; this.list = []; this.scene = new THREE.Scene(); this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, -1, 1);
     stage.tools = this; this.listen();
   }
-  get held() { return this.list.find((t) => t.up && !t.home); }
+  get held() { return this.list.find((t) => t.up && !t.home && !t.stuck); }
+  /** Zet gereedschap ergens vast (de zuignap op de achterkant); `at` zegt elke keer waar, in px. */
+  stick(id, at) { const t = this.list.find((q) => q.spot.id === id); if (!t) return; this.lift(t); t.grab = null; t.stuck = at; this.stage.kick(); }
+  unstick() { for (const t of this.list) if (t.stuck) this.back(t); }
+  get stuckAt() { return this.list.find((t) => t.stuck)?.stuck(); }
 
   /** De mat is opnieuw getekend: alles ligt weer op zijn plek. laid komt uit paintMat. */
   place(laid) {
@@ -70,7 +74,7 @@ export class Tools {
     if (!t.up) { Object.assign(t, { up: true, x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 }); this.show(t); this.relay(); }
     t.home = t.rest = t.keep = t.hinting = false; t.stay = 0; t.goal = { x: t.x, y: t.y }; this.label(t); this.stage.kick(true); // meteen, anders is er één beeld lang niets te zien
   }
-  back(t = this.held) { if (!t?.up) return; t.home = true; t.grab = null; this.label(t); this.stage.kick(); }
+  back(t = this.held) { if (!t?.up) return; t.home = true; t.grab = t.stuck = null; this.label(t); this.stage.kick(); }
 
   /** Op de mat ligt alleen wat niet is opgepakt. */
   relay() { this.laid.set(new Set(this.list.filter((t) => t.up).map((t) => t.spot))); this.stage.glass?.setMat(this.mat); }
@@ -97,6 +101,7 @@ export class Tools {
         const d = to[q] - t[q]; t[q] += d * k; far = Math.max(far, Math.abs(to[q] - t[q]) * size);
       }
       if (t.grab) this.follow(t);
+      if (t.stuck) { const [x, y] = t.stuck(); Object.assign(t, { x, y, turn: 0, high: 0 }); continue; }
       if (far > 0.4) { busy = true; continue; }
       if (t.home) { this.land(t); this.label(t); this.relay(); } else { Object.assign(t, to, t.grab && { x: t.x, y: t.y }); }
     }
@@ -143,34 +148,45 @@ export class Tools {
     return inside;
   }
 
-  /** Luistert vóór het podium, zodat de telefoon niet meedraait met het gereedschap. */
+  /**
+   * Luistert vóór het podium, zodat de telefoon niet meedraait met het gereedschap. Is `work` er (de reparatiemodus),
+   * dan gaat elke aanraking van de werkbank daarheen, met of zonder gereedschap.
+   */
   listen() {
     const cv = this.stage.canvas, box = cv.parentElement; let drag = null;
     const spot = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const at = (e) => (e.target === cv && !this.stage.to.near && !document.body.classList.contains('sheet-open') ? this.hit(...spot(e)) : undefined);
+    const points = (t, xy) => { if (!t || t.spot.wide) return [xy]; const r = t.spot.len / 2; return [[t.x + Math.sin(t.turn) * r, t.y - Math.cos(t.turn) * r], xy]; }; // de punt, en je vinger
     box.addEventListener('pointerdown', (e) => {
       if (drag) { if (drag.id === e.pointerId) drag = null; else return; }
-      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button)) return;
-      const t = at(e); if (!t) return;
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button) || e.target !== cv) return;
+      let t = at(e); const work = this.work && this.bench && !this.stage.to.near;
+      if (work && t && !t.stuck) { const [px, py] = spot(e), o = this.stage.outline(); if (px > o.x0 - 10 && px < o.x1 + 10 && py > o.y0 - 10 && py < o.y1 + 10) t = undefined; } // op en vlak om de telefoon werk je // op de telefoon werk je; daar pak je niets anders op
+      if (!t && !work) return;
       e.stopPropagation(); cv.setPointerCapture(e.pointerId);
-      const [x, y] = spot(e), was = !!t.up && !t.home; this.lift(t);
-      drag = { id: e.pointerId, t, was, x, y, far: 0 }; t.grab = { ...this.local(t, x, y), x, y };
+      const [x, y] = spot(e);
+      if (t && !t.stuck) { const was = !!t.up && !t.home; this.lift(t); drag = { id: e.pointerId, t, was, x, y, far: 0, own: true }; t.grab = { ...this.local(t, x, y), x, y }; if (work) this.work.pointer('down', t.spot.id, [[x, y]]); return; }
+      t = this.held ?? null; drag = { id: e.pointerId, t, x, y, far: 0 };
+      if (t) { this.lift(t); t.grab = { u: 0, v: t.spot.wide ? 0 : -t.spot.len / 2, x, y }; this.follow(t); }
+      this.work.pointer('down', t?.spot.id ?? null, [[x, y]]);
     }, true);
     box.addEventListener('pointermove', (e) => {
       if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) cv.style.cursor = at(e) ? 'pointer' : ''; return; }
       if (e.pointerId !== drag.id) return;
-      e.stopPropagation(); const { t } = drag, [x, y] = spot(e); drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
-      if (t.grab) { Object.assign(t.grab, { x, y }); this.follow(t); this.stage.kick(); }
+      e.stopPropagation(); const { t, own } = drag, [x, y] = spot(e); drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
+      if (t?.grab) { Object.assign(t.grab, { x, y }); this.follow(t); this.stage.kick(); }
+      this.work?.pointer('move', t?.spot.id ?? null, own ? points(t, [x, y]) : [[x, y]]);
     }, true);
     const end = (e) => {
       if (e.pointerId !== drag?.id) return;
-      e.stopPropagation(); const { t, was, far } = drag; drag = null; if (!t.grab) return; // onderweg al teruggelegd
-      t.grab = null;
-      if (far < 7) { if (was) this.back(t); else t.rest = true; } // een tik
-      else if (Math.hypot(t.x - t.spot.x, t.y - t.spot.y) < NEAR) this.back(t);
-      else if (this.onUse) { // met de punt of met je vinger op het onderdeel is allebei goed
-        const r = t.spot.wide ? 0 : t.spot.len / 2; const hit = this.onUse(t.spot.id, [[t.x + Math.sin(t.turn) * r, t.y - Math.cos(t.turn) * r], spot(e)]); if (hit || this.bench) Object.assign(t, { stay: 0.5, keep: true }); // daarna houd je het vast
-      }
+      e.stopPropagation(); const { t, was, far, own } = drag, xy = spot(e); drag = null;
+      const phase = e.type === 'pointercancel' ? 'cancel' : 'up';
+      if (!t) { this.work?.pointer(phase, null, [xy]); return; }
+      if (!t.grab) { this.work?.pointer('cancel', t.spot.id, [xy]); return; } // onderweg al teruggelegd
+      const pts = own ? points(t, xy) : [xy]; t.grab = null;
+      if (own && far < 7) { this.work?.pointer('cancel', t.spot.id, pts); if (was) this.back(t); else t.rest = true; } // een tik
+      else if (own && Math.hypot(t.x - t.spot.x, t.y - t.spot.y) < NEAR) { this.work?.pointer('cancel', t.spot.id, pts); this.back(t); }
+      else if (this.work) { this.work.pointer(phase, t.spot.id, pts); if (!t.stuck && !t.home) Object.assign(t, { stay: 0.3, keep: true }); } // daarna houd je het vast
       this.stage.kick();
     };
     for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, end, true);

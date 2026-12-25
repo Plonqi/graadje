@@ -26,7 +26,7 @@ export class Loose {
   /** Het onderdeel met deze naam; de eerste keer wordt het aangemaakt. */
   part(id, extra) {
     let p = this.parts.find((q) => q.id === id);
-    if (!p) { p = { id, needs: [], only: [], bed: [], ...this.spec[id], ...extra, art: new THREE.Group(), node: new THREE.Group(), t: 0, bump: 0 }; this.parts.push(p); }
+    if (!p) { p = { id, needs: [], only: [], bed: [], ...this.spec[id], ...extra, art: new THREE.Group(), node: new THREE.Group(), t: 0, bump: 0, free: 0, pop: false, glide: 1 }; this.parts.push(p); }
     return p;
   }
   /** Een schroefje: onder de kop komt de draad, en in `host` blijft een gat achter. `only`: alleen in de reparatiemodus. */
@@ -57,7 +57,7 @@ export class Loose {
   arrange(wide) {
     if (this.wide === wide) return; this.wide = wide;
     const b = this.bench = BENCH[wide ? 'liggend' : 'staand'], [px, py] = b.phone, [sx, sy, step, row] = b.schroef; let n = 0;
-    this.area = { x0: -px, x1: b.size[0] - px, y0: py - b.size[1], y1: py };
+    this.area = { x0: Math.min(0, ...Object.values(b.gereedschap).map(([x]) => x - 14)) - px, x1: b.size[0] - px, y0: py - b.size[1], y1: py };
     for (const p of this.parts) {
       if (p.small) { p.rest = { x: sx + (n % row) * step - px, y: py - sy - Math.floor(n / row) * step, turn: 0.5 + Math.sin(n * 7.3) * 0.5, w: 3, h: 3 }; n += 1; continue; }
       const [x, y, w, h, turn] = b.vak[p.id]; p.rest = { x: x - px, y: py - y, turn: turn ? Math.PI / 2 : 0, w, h };
@@ -75,21 +75,36 @@ export class Loose {
 
   get list() { return this.parts.map(({ id, name, needs }) => ({ id, name, needs, out: this.wanted.has(id) })); }
   /** Zit alles op zijn plek in de telefoon? */
-  get home() { return this.parts.every((p) => !p.t); }
+  get home() { return this.parts.every((p) => !p.t && p.glide >= 1); }
   /** Moet alles eruit? */
   get bare() { return this.wanted.size === this.parts.length; }
   /** Dan moet de hele werkbank in beeld: alles ligt eruit, of je bent aan het terugzetten en moet erbij kunnen. */
   get whole() { return this.bare || this.back; }
   find(id) { return this.parts.find((p) => p.id === id); }
-  /** Welke onderdelen zijn los? Wat er eerst af moet, gaat vanzelf mee. */
-  want(ids) {
-    const all = new Set(), add = (id) => { const p = this.find(id); if (!p || all.has(id)) return; p.needs.forEach(add); all.add(id); };
-    ids.forEach(add); if (all.size !== this.wanted.size) this.back = all.size > 0 && all.size < this.wanted.size; this.wanted = all;
+  /** Welke onderdelen zijn los? Wat er eerst af moet, gaat vanzelf mee, behalve met `exact`. */
+  want(ids, exact) {
+    const all = new Set(), add = (id) => { const p = this.find(id); if (!p || all.has(id)) return; if (!exact) p.needs.forEach(add); all.add(id); };
+    ids.forEach(add); this.wanted = all;
   }
+  /**
+   * De stand van de reparatiemodus: precies deze onderdelen liggen eruit, en deze stekkers staan omhoog.
+   * Wat je net zelf vasthield (of losdraaide) glijdt vanaf daar naar zijn plek; de rest beweegt zoals altijd.
+   */
+  state({ out, popped, peel, off }, terug) {
+    this.want(out, true); this.back = terug; const fresh = !out.length && !popped.length;
+    for (const p of this.parts) {
+      p.pop = popped.includes(p.id); if (p.id === 'back') p.peel = peel; const to = this.wanted.has(p.id) ? 1 : 0;
+      if (p.drag) { this.leave(p); p.t = to; }
+      else if (p.free && to !== p.t) { this.leave(p); p.t = to; }
+      if (p.small && (to || fresh || p.t !== to)) p.free = 0;
+    }
+  }
+  /** Onthoud waar hij nu is; vandaar glijdt hij naar zijn plek. */
+  leave(p) { p.from = p.node.getWorldPosition(new THREE.Vector3()); p.fromTurn = p.node.getWorldQuaternion(new THREE.Quaternion()); p.glide = 0; p.drag = null; }
   /** Wat houdt dit onderdeel tegen: eraf wat er nog op ligt, of erop wat er nog onder moet. */
   blockers(id) {
     const out = this.wanted.has(id);
-    return this.parts.filter((p) => (out ? p.needs.includes(id) && this.wanted.has(p.id) : this.find(id).needs.includes(p.id) && !this.wanted.has(p.id))).map((p) => p.id);
+    return this.parts.filter((p) => (out ? p.needs.includes(id) && this.wanted.has(p.id) : this.find(id).needs.includes(p.id) && !this.wanted.has(p.id) && !p.pop)).map((p) => p.id);
   }
   nudge(ids) { for (const p of this.parts) if (ids.includes(p.id)) p.bump = 1; }
 
@@ -99,6 +114,7 @@ export class Loose {
     for (const p of this.parts) {
       const to = away && this.wanted.has(p.id) ? 1 : 0;
       if (p.bump) { p.bump = instant ? 0 : Math.max(0, p.bump - dt / 0.45); busy = true; }
+      if (p.glide < 1) { p.glide = instant ? 1 : Math.min(1, p.glide + dt / 0.35); busy = true; }
       if (p.t === to) continue;
       if (instant) { p.t = to; continue; }
       busy = true;
@@ -117,13 +133,25 @@ export class Loose {
     for (const p of this.parts) {
       const { t, node, rest } = p, bump = 1.8 * Math.sin(Math.PI * p.bump); for (const m of p.bed) m.visible = t > 0; if (p.thread) p.thread.visible = t > 0;
       if (p.swap) { p.swap[0].visible = !t; p.swap[1].visible = t > 0; }
-      if (!t) { node.position.copy(p.home); node.position.z += bump; node.quaternion.identity(); continue; }
+      if (!t) {
+        node.position.copy(p.home); node.position.z += bump + 2.6 * p.free + (p.pop ? 1.6 : 0) + (p.peel ? 2.4 : 0); node.quaternion.identity();
+        if (p.free) node.quaternion.setFromAxisAngle(UP, p.free * Math.PI * 6); if (p.thread) p.thread.visible = p.free > 0;
+        this.held(p, turn, back, inv); continue;
+      }
       const a = smooth(t / 0.35), b = smooth((t - 0.2) / 0.6), c = smooth((t - 0.75) / 0.25), high = (p.small ? 15 : p.flip ? 46 : 24) * a * (1 - c) + bump;
       const pos = p.home.clone().applyMatrix4(up.matrixWorld).lerp(new THREE.Vector3(rest.x, rest.y, mat + p.size.z / 2 + 0.1), b).addScaledVector(n.clone().lerp(UP, b), high);
       // Een schroefje draait los en komt op zijn kant te liggen
       node.quaternion.copy(turn).multiply(q.setFromAxisAngle(UP, p.small ? a * Math.PI * 3 : 0)).slerp(q.setFromEuler(p.small ? e.set(-1.75, 0, rest.turn, 'ZXY') : e.set(0, p.flip ? Math.PI * 0.9999 : 0, rest.turn)), b).premultiply(back);
-      node.position.copy(pos.applyMatrix4(inv));
+      node.position.copy(pos.applyMatrix4(inv)); this.held(p, turn, back, inv);
     }
+  }
+  /** Aan je vinger, of net losgelaten en onderweg naar zijn plek. `p.node` staat al waar hij hoort. */
+  held(p, turn, back, inv) {
+    const { node } = p;
+    if (p.drag) { node.position.copy(p.drag).applyMatrix4(inv); return; }
+    if (p.glide >= 1) return;
+    const k = smooth(p.glide), to = node.position.clone().applyMatrix4(this.group.matrixWorld), spin = turn.clone().multiply(node.quaternion);
+    node.position.copy(p.from.clone().lerp(to, k).applyMatrix4(inv)); node.quaternion.copy(p.fromTurn).slerp(spin, k).premultiply(back);
   }
 
   /** Schaduw op de werkbank, met de vorm van het onderdeel. Komt los in de scène te staan. */

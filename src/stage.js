@@ -176,6 +176,36 @@ export class Stage {
     if (p?.loose) { this.face('parts'); if (on) this.to.yaw -= HOME.yaw; if (on) this.to.pitch = 0; if (this.calm) Object.assign(this.now, { yaw: this.to.yaw, pitch: this.to.pitch }); } // hij ligt plat op de werkbank
     this.loosen([]);
   }
+  /** De stand van de reparatiemodus (zie looks() in repair.js). `terug`: je bent aan het terugzetten. */
+  applyRepair(look, terug) { const q = this.phone?.loose; if (!q) return; q.state(look, terug); this.settle(); this.kick(); }
+  /** Een onderdeel dat je vasthoudt: het zweeft onder je vinger (px op het podium). */
+  dragPart(id, x, y) {
+    const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return;
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((x / box.clientWidth) * 2 - 1, 1 - (y / box.clientHeight) * 2), this.camera);
+    p.glide = 1; p.drag = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), this.above() - 26), p.drag ?? new THREE.Vector3()); this.kick();
+  }
+  /** Losgelaten zonder dat het telt: hij gaat terug naar waar hij lag. */
+  dropPart(id) { const q = this.phone?.loose, p = q?.find(id); if (p?.drag) { q.leave(p); this.kick(); } }
+  /** Hoe ver een schroefje al los is, 0 tot 1. */
+  unscrew(id, f) { const p = this.phone?.loose?.find(id); if (p) { p.free = f; this.kick(); } }
+  /** De telefoon op het scherm, in px: de rechthoek waar hij ligt. */
+  outline() {
+    const { W, H } = this.size, box = this.canvas.parentElement, v = new THREE.Vector3();
+    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { v.set((a * W) / 2, (b * H) / 2, 0).applyMatrix4(this.pivot.matrixWorld).project(this.camera); return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight]; });
+    const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }
+  /** Rechthoek in px om een onderdeel, waar het nu ligt. */
+  partBox(id) {
+    const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return null;
+    p.node.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(p.node), v = new THREE.Vector3(), xs = [], ys = [];
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.camera); xs.push((v.x * 0.5 + 0.5) * box.clientWidth); ys.push((0.5 - v.y * 0.5) * box.clientHeight); }
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }
+  /** Waar een onderdeel thuishoort, in px: daar zit ook zijn gaatje. */
+  homeSpot(id) {
+    const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return null;
+    const v = p.home.clone().applyMatrix4(p.node.parent.matrixWorld).project(this.camera); return { x: (v.x * 0.5 + 0.5) * box.clientWidth, y: (0.5 - v.y * 0.5) * box.clientHeight };
+  }
   /** De hele lijst met wat er los is; [] zet alles terug. De onderdelen liggen op de werkbank zolang je binnenin kijkt. */
   loosen(ids) { const q = this.phone?.loose; if (!q) return; q.want(ids); this.settle(); this.kick(); }
   /** Laat onderdelen even opwippen, om te laten zien wat er eerst moet. */

@@ -13,9 +13,13 @@ import pincet from './mat/pincet.webp';
 import nylon from './mat/nylon.webp';
 import schroevendraaier from './mat/schroevendraaier.webp';
 import zuignap from './mat/zuignap.webp';
+import fohn from './mat/fohn.webp';
+import meter from './mat/meter.webp';
+import plectrum from './mat/plectrum.webp';
+import lijm from './mat/lijm.webp';
 import BENCH from './bench.json';
 
-const PHOTOS = { staand, liggend, pincet, nylon, schroevendraaier, zuignap }, loaded = {};
+const PHOTOS = { staand, liggend, pincet, nylon, schroevendraaier, zuignap, fohn, meter, plectrum, lijm }, loaded = {};
 window.graadjeFoto = (name, url) => { loaded[name] = url; }; // zo meldt mat/<naam>.js zich
 const script = (name) => new Promise((ok, no) => { const s = document.createElement('script'); s.onload = () => { s.remove(); ok(loaded[name]); delete loaded[name]; }; s.onerror = no; s.src = `mat/${name}.js`; document.head.append(s); });
 const file = async (name) => { const url = PHOTOS[name] ?? await script(name); return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); };
@@ -27,7 +31,7 @@ const TALL = { w: 390, shelf: 176, foot: 936, step: 15, seam: 416, most: 18, fad
 const LONG = 1086;
 // Liggend is alles even groot, en hier ligt de telefoon
 const WIDE = { w: 1440, h: 900, x: 475, y: 491, phone: 610 };
-const TOOL = { pincet: { w: 90, h: 440, len: 380 }, nylon: { w: 90, h: 390, len: 330 }, schroevendraaier: { w: 90, h: 440, len: 380 }, zuignap: { w: 200, h: 200, len: 142, wide: true } };
+const TOOL = { pincet: { w: 90, h: 440, len: 380 }, nylon: { w: 90, h: 390, len: 330 }, schroevendraaier: { w: 90, h: 440, len: 380 }, zuignap: { w: 200, h: 200, len: 142, wide: true }, fohn: { w: 110, h: 440, len: 400 }, meter: { w: 110, h: 320, len: 300 }, plectrum: { w: 200, h: 200, len: 160, wide: true }, lijm: { w: 200, h: 200, len: 150, wide: true } };
 
 /** De foto van de grote werkbank voor de reparatiemodus: 'bank-staand' of 'bank-liggend'. Het podium legt hem neer (layTable). */
 export const benchPhoto = (name) => file(name);

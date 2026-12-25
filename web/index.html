@@ -71,6 +71,8 @@
     <div id="repair-name"><b>Reparatiemodus</b><span id="repair-phone"></span></div>
     <button id="repair-close" class="round" aria-label="Reparatiemodus sluiten"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
   </header>
+  <svg id="repair-marks" aria-hidden="true"></svg>
+  <output id="repair-temp" hidden></output>
   <div id="repair-card">
     <div id="repair-dots" aria-hidden="true"></div>
     <div aria-live="polite" aria-atomic="true">
@@ -81,7 +83,8 @@
     </div>
     <div class="moves">
       <button id="repair-reset" class="soft">Opnieuw</button>
-      <button id="repair-next" class="main">Voordoen</button>
+      <button id="repair-turn" class="soft" hidden>Terugzetten</button>
+      <button id="repair-next" class="main spare">Doe dit</button>
     </div>
   </div>
 </section>

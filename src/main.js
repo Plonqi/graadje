@@ -13,6 +13,7 @@ import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { el } from './widget.js';
 import { repairScreen, stepsFor } from './repair.js';
+import { Work } from './work.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,20 +58,13 @@ dress();
 /* ---------- Podium ---------- */
 // De reparatiemodus neemt het scherm over; daarna staat alles weer zoals het was
 const repair = repairScreen({
-  held: () => { const id = tools?.hand; return id === 'nylon' ? 'spudger' : id ?? null; },
-  needs: (id) => stage.loose.find((q) => q.id === id)?.needs ?? [],
-  onLoose: (ids, step) => {
-    if (step?.tool) { const at = stage.partSpot(step.parts.find((id) => id.startsWith('screw-')) ?? step.parts[0]); if (at) tools.reach(toolId(step.tool), at.x, at.y); }
-    stage.loosen(ids);
-  },
-  onWrong: (step) => { stage.nudge(step.parts); if (step.tool) tools.hint(toolId(step.tool)); },
+  onState: (now, look) => work?.state(now, look),
   onToggle: (on) => {
     if (on) { pick(null); if (!stage.facingParts()) stage.face('parts'); }
-    document.body.classList.toggle('repairing', on); dress(); stage.zoomOut(); frame(); stage.setRepair(on); if (on) stage.layTable(); flipLabel(); stage.wake(760);
+    document.body.classList.toggle('repairing', on); dress(); stage.zoomOut(); frame(); stage.setRepair(on); if (on) stage.layTable(); if (tools) tools.work = on ? work : null; flipLabel(); stage.wake(760);
     if (!on) $('open-repair').focus({ preventScroll: true });
   },
 });
-const toolId = (name) => (name === 'spudger' ? 'nylon' : name);
 let parts = null, selected = null, inst = null; // inst = de instellingen op het scherm van de telefoon
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
@@ -89,7 +83,7 @@ function layBenchTools(on) {
   const set = (laid) => { if (laid && on === !!stage.repair) tools.place(laid); };
   if (on) benchTools(stage.phone.loose.wide ? 'liggend' : 'staand').then(set).catch(() => {}); else set(matTools ?? { spots: [], set() {} });
 }
-if (tools) tools.onUse = (id, spots) => { if (!repair.open) return false; const part = spots.map(([x, y]) => stage.partAt(x, y)).find(Boolean); return !!part && repair.use(id === 'nylon' ? 'spudger' : id, part); };
+const work = tools && new Work({ stage, tools, repair, svg: $('repair-marks'), readout: $('repair-temp') }); // wat je op de werkbank doet
 
 /* Glazen druppels met de temperatuur, op het onderdeel zelf */
 const drops = {};
@@ -377,7 +371,7 @@ function setLabels(on) {
 }
 $('labels').onclick = () => setLabels(!prefs.labels);
 $('open-repair').onclick = () => { const { phone, name } = current(); repair.start(name, stepsFor(phone)); };
-if (stage) stage.onLoose = (part) => repair.tap(part);
+if (stage) stage.onLoose = () => {}; // een tik op de telefoon doet in de reparatiemodus niets vanzelf: zie work.js
 $('unzoom').onclick = () => stage.zoomOut();
 $('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };
 

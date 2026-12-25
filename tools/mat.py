@@ -128,21 +128,22 @@ def workbench(form):
     b = json.loads((pathlib.Path(__file__).parent.parent / 'src' / 'bench.json').read_text())[form]; X0, Y0, X1, Y1 = b['foto']; W, H = round((X1 - X0) * MM), round((Y1 - Y0) * MM); f = Field(W, H, 1.5 if scale > .8 else .8)
     x_, y_ = lambda x: (x - X0) * MM, lambda y: (y - Y0) * MM; bw, bh = b['size']
     def tray(cx, cy, w, h, r=9, depth=7., pad=2.4): f.cut(x_(cx - w / 2 - pad), y_(cy - h / 2 - pad), x_(cx + w / 2 + pad), y_(cy + h / 2 + pad), r, depth, 2.)
-    f.cut(x_(-7), y_(-6), x_(bw + 7), y_(bh + 6), 16, 9, 2.8)  # het werkvlak
+    f.cut(x_(-40), y_(-6), x_(bw + 7), y_(bh + 6), 16, 9, 2.8)  # het werkvlak
     tray(*b['phone'], 72, 150, 26, 7)
     for name, (cx, cy, w, h, *_) in b['vak'].items(): tray(cx, cy, w, h, 26 if name == 'back' else 8)
     sx, sy, step, n = b['schroef']
     for i in range(n):
         for j in range(3): f.cut(x_(sx + i * step - 3.3), y_(sy + j * step - 3.3), x_(sx + i * step + 3.3), y_(sy + j * step + 3.3), 5, 6, 1.5)
     for name, (cx, cy, l) in b['gereedschap'].items():
-        if name == 'zuignap': f.cut(x_(cx - l / 2 - 1.5), y_(cy - l / 2 - 1.5), x_(cx + l / 2 + 1.5), y_(cy + l / 2 + 1.5), 400, 8, 2.4)
+        if name in ('fohn', 'meter'): wide = l * (.15 if name == 'fohn' else .14); f.cut(x_(cx - wide), y_(cy - l / 2 - 2), x_(cx + wide), y_(cy + l / 2 + 2), 26, 7, 2.2)
+        elif name in ('zuignap', 'plectrum', 'lijm'): f.cut(x_(cx - l / 2 - 1.5), y_(cy - l / 2 - 1.5), x_(cx + l / 2 + 1.5), y_(cy + l / 2 + 1.5), 400, 8, 2.4)
         else: f.cut(x_(cx - 5.8), y_(cy - l / 2 - 2), x_(cx + 5.8), y_(cy + l / 2 + 2), 14, 7, 2.2)
     # Bakjes erboven, ribbels ernaast, en lades eronder tot de rand van de foto
     x, k, wide = X0 - 20, 0, (62, 40, 40, 78, 52)
     while x < X1: w = wide[k % 5]; f.cut(x_(x), y_(Y0 - 10), x_(x + w), y_(-13), 11, 22); x += w + 3; k += 1
     P = 4.4
     for j in range(int((bh + 6) / P)):
-        for a, c in ((X0 - 4, -12), (bw + 12, X1 + 4)):
+        for a, c in ((X0 - 4, -46), (bw + 12, X1 + 4)):
             q = a
             while q < c - 4: e = min(q + 15, c); f.cut(x_(q), y_(-4 + j * P), x_(e), y_(-4 + j * P + 2.9), 5, 4.6, 1.5); q = e + 2.2
     y = bh + 13
@@ -211,6 +212,33 @@ def driver():
         if -h + 206 < q < -h + 334: f = 1 - .1 * np.maximum(np.cos(12 * a), 0) ** 3 * min(1, (q + h - 206) / 8, (-h + 334 - q) / 8); grip[k][:, 0] *= f; grip[k][:, 2] = z + (grip[k][:, 2] - z) * f
     cap = ring([(-h + 353, 9), (-h + 355, 12.4), (-h + 374, 12.4), (h - 1, 10.5), (h, 4)])
     return [tip, grip, cap]
+def heater():
+    """Lijmverwarmer (föhn): metalen blaasmond, oranje huis met sleuven en een zwart handvat."""
+    h = 200; ring = lambda keys, z=26: loft(lerp_stations([(y, a, a, e, z) for y, a, e in keys], .6), 128)
+    mouth = ring([(-h, 13, 2), (-h + 8, 14, 2), (-h + 62, 14, 2), (-h + 72, 21, 2), (-h + 80, 22, 2)])
+    body = ring([(-h + 78, 22, 2.4), (-h + 92, 34, 2.6), (-h + 130, 36, 2.6), (-h + 220, 33, 2.6), (-h + 248, 22, 2.4), (-h + 256, 17, 2)])
+    for k, y in enumerate(body[:, 0, 1]):
+        if -h + 190 < y < -h + 222 and int((y + h - 190) / 5.5) % 2: body[k][:, 0] *= .9
+    grip = ring([(-h + 252, 17, 2), (-h + 266, 22, 3), (-h + 360, 24, 3), (-h + 380, 19, 3), (-h + 384, 8, 2), (h - 1, 7, 2), (h, 2, 2)])
+    return [mouth, body, grip]
+def meter():
+    """Warmtemeter (infrarood), plat op zijn rug: lens boven, schermpje, rode knop."""
+    h = 150; block = lambda keys, z, t: loft(lerp_stations([(y, a, t, 6, z) for y, a in keys], .5), 128)
+    body = block([(-h + 14, 26), (-h + 22, 38), (-h + 170, 38), (-h + 196, 28), (-h + 286, 31), (h - 4, 27), (h, 10)], 15, 14)
+    lens = loft(lerp_stations([(y, a, a, 2, 15) for y, a in [(-h, 14), (-h + 3, 17), (-h + 18, 17)]], .6), 96)
+    screen = block([(-h + 52, 24), (-h + 55, 28), (-h + 137, 28), (-h + 140, 24)], 28.4, 2)
+    knob = block([(-h + 156, 8), (-h + 162, 14), (-h + 182, 14), (-h + 188, 8)], 29, 3.5)
+    return [body, lens, screen, knob]
+def pick():
+    """Plectrum: dun driehoekje met ronde hoeken."""
+    y = np.linspace(-80, 80, 120); w = np.interp(y, [-80, -76, -64, -44, -10, 30, 64, 76, 80], [8, 44, 66, 68, 52, 32, 14, 7, 2]); ker = np.hanning(9); ker /= ker.sum(); w = np.convolve(np.pad(w, 4, 'edge'), ker, 'valid')
+    return [loft(np.stack([y, w, np.full(120, 3.), np.full(120, 5.), np.full(120, 4.)], -1), 128)]
+def roll():
+    """Lijmrol: een ring met plakstrip op een kartonnen kern, met een los eindje."""
+    a = np.linspace(0, 2 * np.pi, 160, endpoint=False); b = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    ring = lambda R, r, tall, z: np.stack([np.stack([(R + r * np.sign(np.cos(b)) * np.abs(np.cos(b)) ** .4) * np.cos(q), (R + r * np.sign(np.cos(b)) * np.abs(np.cos(b)) ** .4) * np.sin(q), z + tall * np.sign(np.sin(b)) * np.abs(np.sin(b)) ** .4], -1) for q in np.linspace(0, 2 * np.pi, 161)])
+    end = loft(np.stack([np.linspace(0, 76, 40), np.full(40, 9.), np.full(40, .8), np.full(40, 6.), np.full(40, 3.)], -1), 64) + np.array([58, 0, 0])
+    return [ring(58, 14, 11, 12), ring(38, 5, 12, 12), end]
 def suction():
     """Zuignap van boven: rubberen schijf met een beugel om aan te trekken."""
     a = np.linspace(0, 2 * np.pi, 160, endpoint=False); keys = [(0.01, 11), (24, 11), (30, 10), (36, 7), (62, 5.2), (66, 6.4), (70, 5), (71, .4)]
@@ -243,8 +271,9 @@ if kind in ('staand', 'liggend') or kind.startswith('bank-'):
     for _ in range(int(W * H / 5200)):
         x, y = rng.random() * W, rng.random() * H; z = f.h[int(y * f.res), int(x * f.res)]; o = bpy.data.objects.new('d', p.data); sc.collection.objects.link(o); s = .035 * rng.lognormal(0, .42) / 1.3; o.location = (*pos(x, y, H), z * U); o.scale = (s * (1 + rng.random()), s, s * .5); o.rotation_euler = (0, 0, rng.random() * 6)
 else:
-    parts, metal, H = {'staal': lambda: ([steel()], chrome, 440), 'nylon': lambda: ([nylon()], nyl, 390), 'pincet': lambda: (tweezers(), chrome, 440), 'schroevendraaier': lambda: (driver(), (chrome, red, nyl), 440), 'zuignap': lambda: (suction(), (rubber, chrome, red), 200)}[kind](); W = 200 if kind == 'zuignap' else 90
+    orange = node_mat('oranje', (.62, .16, .01), .36, spec=.5, bump=(4, .05)); lcd = node_mat('lcd', (.10, .20, .15), .12, coat=.6); white = node_mat('karton', (.55, .50, .40), .6, noise=(2., .5, .7)); tape = node_mat('plak', (.30, .02, .02), .2, coat=.8); film = node_mat('folie', (.05, .35, .25), .18, coat=.8)
+    parts, metal, H = {'staal': lambda: ([steel()], chrome, 440), 'nylon': lambda: ([nylon()], nyl, 390), 'pincet': lambda: (tweezers(), chrome, 440), 'schroevendraaier': lambda: (driver(), (chrome, red, nyl), 440), 'zuignap': lambda: (suction(), (rubber, chrome, red), 200), 'fohn': lambda: (heater(), (chrome, orange, rubber), 440), 'meter': lambda: (meter(), (rubber, chrome, lcd, red), 320), 'plectrum': lambda: (pick(), film, 200), 'lijm': lambda: (roll(), (tape, white, tape), 200)}[kind](); W = {'zuignap': 200, 'plectrum': 200, 'lijm': 200, 'fohn': 110, 'meter': 110}.get(kind, 90)
     for n, v in enumerate(parts): mesh(kind, v.reshape(-1, 3) * U * np.array([1, -1, 1]) + np.array([W / 2 * U, H / 2 * U, 0]), quads(v.shape[0], v.shape[1], True)[:, ::-1], metal[n] if isinstance(metal, tuple) else metal)
     s = 200; floor = mesh('vloer', np.array([[-s, -s, 0], [s, -s, 0], [s, s, 0], [-s, s, 0]], float), np.array([[0, 1, 2, 3]]), node_mat('grijs', (.36, .35, .33), .5) if grey else blue, False); floor.is_shadow_catcher = True; sc.render.film_transparent = True
 
-shoot(W, H, out, scale, samples, clear=kind in ('staal', 'nylon', 'pincet', 'schroevendraaier', 'zuignap'))
+shoot(W, H, out, scale, samples, clear=kind in ('staal', 'nylon', 'pincet', 'schroevendraaier', 'zuignap', 'fohn', 'meter', 'plectrum', 'lijm'))
