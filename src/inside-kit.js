@@ -165,11 +165,11 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
   });
   group.add(body, caps);
   };
-  /** Schroeven met kruiskop, en lege draadbussen: [x, y, zone, hoogte, schroef of bus]. */
-  const screws = (list) => {
+  /** Schroeven met kruiskop, en lege draadbussen: [x, y, zone, hoogte, schroef of bus]. `into` zegt per schroef in welke groep hij komt. */
+  const screws = (list, into = () => group) => {
   const cross = new THREE.BoxGeometry(1.05, 0.2, 0.04), cross2 = new THREE.BoxGeometry(0.2, 1.05, 0.04);
-  for (const [x, y, z, h, solid] of list) {
-    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; group.add(m); };
+  for (const [i, [x, y, z, h, solid]] of list.entries()) {
+    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; into(i).add(m); };
     if (solid) { put(new THREE.CylinderGeometry(1.02, 1.1, 0.24, 28).rotateX(Math.PI / 2), M.screw, 0.1); put(cross.clone(), M.slot, 0.22); put(cross2.clone(), M.slot, 0.22); }
     else { put(new THREE.RingGeometry(0.48, 0.95, 28), M.screw, 0.02); put(disc(0.5), M.slot, 0.01); }
   }

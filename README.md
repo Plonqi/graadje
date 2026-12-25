@@ -123,6 +123,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-s25-ultra.js` | het binnenwerk van de Galaxy S25 Ultra |
 | `src/wall-s25-ultra.js` | de schermachtergrond van de Galaxy S25 Ultra |
 | `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie en de S25 Ultra |
+| `src/loose.js` | onderdelen die eraf kunnen en op de mat komen te liggen, voor de reparatiemodus |
 | `src/wall-s26.js` | de schermachtergrond van de S26-serie |
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
 | `src/inside-pixel-kit.js` | tekengereedschap voor de Pixels, OnePlus, Xiaomi, Nothing en Fairphone, boven op dat van de S26 |
@@ -152,6 +153,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
 | `src/wall-other.js` | hun schermachtergronden |
 | `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
+| `src/repair-steps.js` | de stappen van de reparatiemodus per toestel, met bron en wat een gok is |
 | `src/how.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
@@ -165,6 +167,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/settings.js` | het instellingenmenu |
 | `src/onphone.js` | legt de instellingen op het scherm van de telefoon in beeld |
 | `src/info.js`, `src/widget.js` | wat er op een widget kan staan, en het kiezen daarvan |
+| `src/repair.js` | de reparatiemodus: bij welke stap je bent, en het scherm met terug en opnieuw |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |

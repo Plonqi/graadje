@@ -3,7 +3,10 @@
  * Alle maten in mm, gezien vanaf de achterkant, rechtstreeks nagemeten op foto's
  * uit de reparatiehandleidingen van Samsung.
  */
-import { setZones, smooth, ribbon, plateOf, rng, atlases, bench } from './inside-kit.js';
+import * as THREE from 'three';
+import { setZones, smooth, ribbon, plateOf, rng, atlases, bench, painter } from './inside-kit.js';
+import { canvasTexture } from './shapes.js';
+import { Loose } from './loose.js';
 
 const same = (x, y) => [x, y];
 const ZONE = { top: same, bot: same, any: same };
@@ -99,7 +102,7 @@ export function brushes(p) {
   return k;
 }
 
-/** De batterij: folie, trekstrips en de opdruk. */
+/** De batterij: folie, trekstrips en de opdruk. `bare`: los op de mat, dus zonder de schaduw van de bak. */
 function battery(k, s, d) {
   const { p, g, T, B, D, O, path } = k, xs = s.map((q) => q[0]), ys = s.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const L = { align: 'left', weight: 500 }, C = { weight: 600 };
@@ -109,9 +112,9 @@ function battery(k, s, d) {
     for (const v of d.veil ?? []) p.fill(v, 'rgba(96,100,110,.2)');
     g.fillStyle = 'rgba(255,255,255,.12)'; const r = rng(3); for (let i = 0; i < 40; i++) { const x = x0 + r() * (x1 - x0); g.fillRect(x, y0, 0.08 + r() * 0.2, y1 - y0); }
     g.fillStyle = p.grad(x0, 0, x1, 0, [[0, 'rgba(96,104,122,.65)'], [0.012, 'rgba(255,255,255,.75)'], [0.05, 'rgba(255,255,255,0)'], [0.955, 'rgba(255,255,255,0)'], [0.985, 'rgba(255,255,255,.8)'], [1, 'rgba(96,104,122,.65)']]); g.fillRect(x0, y0, x1 - x0, y1 - y0);
-    g.fillStyle = p.grad(0, y0, 0, y0 + 4, [[0, 'rgba(20,21,24,.75)'], [0.25, 'rgba(60,62,68,.3)'], [1, 'rgba(60,62,68,0)']]); g.fillRect(x0, y0, x1 - x0, 4);
+    if (!d.bare) { g.fillStyle = p.grad(0, y0, 0, y0 + 4, [[0, 'rgba(20,21,24,.75)'], [0.25, 'rgba(60,62,68,.3)'], [1, 'rgba(60,62,68,0)']]); g.fillRect(x0, y0, x1 - x0, 4); }
     g.fillStyle = p.grad(0, y1 - 1.6, 0, y1, [[0, 'rgba(30,32,36,0)'], [0.7, 'rgba(255,255,255,.3)'], [1, 'rgba(30,32,36,.7)']]); g.fillRect(x0, y1 - 1.6, x1 - x0, 1.6);
-    for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) p.fill(shape([[cx, cy], [cx + sx * 4.6, cy], [cx + sx * 2.4, cy + sy * 0.8], [cx + sx * 0.5, cy + sy * 2.4], [cx, cy + sy * 3.4]], 0.5), 'rgba(24,25,28,.92)');
+    if (!d.bare) for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) p.fill(shape([[cx, cy], [cx + sx * 4.6, cy], [cx + sx * 2.4, cy + sy * 0.8], [cx + sx * 0.5, cy + sy * 2.4], [cx, cy + sy * 3.4]], 0.5), 'rgba(24,25,28,.92)');
     for (const q of d.bars ?? []) B(...q, '#2f2f33');
     for (const [t, x, y, size, max, o] of d.rows ?? []) T(t, x, y, size, INK, { ...L, ...(max ? { max } : {}), ...o });
     if (d.side) { const [x, y, size, len, rot] = d.side; T('SAMSUNG PROPRIETARY', x, y, size, INK, { weight: 500, rot, max: len }); }
@@ -145,7 +148,7 @@ function scatter(fields, board, sub) {
 export const eightSided = (x0, y0, x1, y1, c, r = 0.5) => shape([[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]], r);
 
 /**
- * Bouwt een toestel uit een lijst onderdelen: [vorm, onder, boven, materiaal, afronding].
+ * Bouwt een toestel uit een lijst onderdelen: [vorm, onder, boven, materiaal, afronding, los onderdeel].
  * Hoogtes gelden voor een toestel van 7,2 mm dik; dikkere toestellen schuiven mee.
  */
 export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, tone }) {
@@ -159,11 +162,41 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
   const z = (v) => (v === 'floor' ? floor : v + lift);
   if (model.glass) M.lens.color.set(model.glass);
   tray(M.tray, floor);
-  for (const [s, z0, z1, mat, bevel = 0.12] of model.pieces) piece(s, z(z0), z(z1), M[mat], bevel);
+  const loose = model.loose && new Loose(group, model.loose, { W, H }); // wat eraf kan, zie loose.js
+  for (const [s, z0, z1, mat, bevel = 0.12, name] of model.pieces) { const m = piece(s, z(z0), z(z1), M[mat], bevel); if (loose && name) loose.part(name).art.add(m); }
   for (const [x0, y0, x1, y1, low = 0.35] of model.sockets) piece(box(x0, y0, x1, y1, 0.12), z(low), z(low + 0.55), M.print, 0.06);
   for (const [i, r, z0, len, glass, dx = 0, dy = 0] of model.tubes) tube((lenses[i]?.x ?? i[0]) + dx, (lenses[i]?.y ?? i[1]) + dy, r, z(z0), len, glass);
   for (const [s, h] of model.prisms ?? []) piece(s, z(h), z(h) + 0.08, M.glass, 0.02);
-  chips(model.chips); parts([], scatter(model.fields, board, sub)); screws(model.screws.map(([x, y, h, solid]) => [x, y, 'any', z(h), solid]));
+  chips(model.chips); parts([], scatter(model.fields, board, sub)); 
+  if (loose) { M.pit = inside({ color: '#08080a', metalness: 0, roughness: 0.9 }); for (const id in model.loose) dress(loose.part(id), { piece, z, inside, W, H }); }
+  screws(model.screws.map(([x, y, h, solid]) => [x, y, 'any', z(h), solid]), (i) => {
+    const [x, y, h, solid, name] = model.screws[i]; if (!loose || !(solid || name)) return group;
+    return (solid ? loose.find(`screw-${i}`) ?? loose.screw(i, b.X(x), b.Y(y), z(h), M) : loose.part(name)).art;
+  });
+  return { loose: loose?.finish() };
+}
+
+/**
+ * Eigen tekeningen van een los onderdeel: wat eronder zit (op de grote tekening staat daar het onderdeel zelf),
+ * en met `face` hoe het er los uitziet.
+ */
+function dress(part, { piece, z, inside, W, H }) {
+  const { under: u, face, art, bed } = part, k = 12;
+  /** Tekent het stuk rond deze punten en geeft een functie die een vorm daarmee bekleedt. */
+  const sheet = (pts, paint, look) => {
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const map = canvasTexture(Math.round(w * k), Math.round(h * k), (g) => { g.scale(k, k); g.translate(-x0, -y0); paint(brushes(painter(g, k))); }), mat = inside({ map, ...look });
+    return (m) => {
+      const p = m.geometry.attributes.position, t = m.geometry.attributes.uv; m.material = mat;
+      for (let i = 0; i < p.count; i++) t.setXY(i, (p.getX(i) + W / 2 - x0) / w, 1 - (H / 2 - p.getY(i) - y0) / h);
+      return m;
+    };
+  };
+  if (u) { const skin = sheet(u.pieces.flatMap(([s]) => s), u.paint, { metalness: 0.3, roughness: 0.5 }); for (const [s, a, c] of u.pieces) bed.add(skin(piece(s, z(a), a === 'floor' ? z(a) + c : z(c), null, 0.03))); }
+  if (face) { // een tweede exemplaar, dat het eerste vervangt zodra het loskomt
+    const [m] = art.children, p = m.geometry.attributes.position, pts = Array.from({ length: p.count }, (_, i) => [p.getX(i) + W / 2, H / 2 - p.getY(i)]);
+    const bare = new THREE.Mesh(m.geometry.clone(), m.material); sheet(pts, face, { metalness: 0.08, roughness: 0.36 })(bare); bare.visible = false; art.add(bare); part.swap = [m, bare];
+  }
 }
 
 /**
