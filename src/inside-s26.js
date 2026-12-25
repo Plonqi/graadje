@@ -56,19 +56,19 @@ const CELL = {
 /** Stekkers op de moederprint, onder de twee bovenste doppen van de kabels. */
 const PLUGS = [[26.2, 48.1, 36.2, 50.1], [44.4, 48.1, 54.6, 50.1]];
 
-/** De bak waar de batterij in lag: gefreesd donker metaal met de resten van de plakstrips. */
-function well({ p, g, B, O, groove }) {
-  const all = box(4.9, 55.9, 67.7, 127.7, 1.2), dim = (s) => { p.line(s, 'rgba(0,0,0,.55)', 0.3); p.line(s.map(([x, y]) => [x + 0.14, y + 0.16]), 'rgba(255,255,255,.13)', 0.14); };
-  p.fill(all, p.grad(5, 56, 68, 128, [[0, '#3d3e43'], [0.5, '#34353a'], [1, '#3a3b40']]));
+/** De bak waar de batterij in lag: donker metaal met de koelplaat van de processor erin, die van boven tot over de helft doorloopt. */
+function well({ p, g, path }) {
+  const all = box(4.9, 55.9, 67.7, 127.7, 1.2);
+  p.fill(all, p.grad(5, 56, 68, 128, [[0, '#2b2d34'], [0.5, '#24262c'], [1, '#2a2c33']]));
   p.clip(all, () => {
-    for (let y = 56; y < 128; y += 0.42) { g.fillStyle = Math.round(y / 0.42) % 2 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.05)'; g.fillRect(4, y, 65, 0.3); }
-    const pocket = box(9.4, 60.4, 63.2, 123.2, 2.2); p.fill(pocket, 'rgba(0,0,0,.16)'); dim(pocket);
-    for (const x of [13.6, 43]) { // plakstrips
-      const s = box(x, 64.6, x + 16, 119, 0.8); p.fill(s, 'rgba(206,204,196,.2)'); p.line(s, 'rgba(236,234,226,.24)', 0.14);
-      p.clip(s, () => { for (const [a, b, r] of [[3, 9, 2.6], [11, 21, 3.4], [5, 33, 3], [12, 44, 2.4], [4, 50, 1.8]]) { g.beginPath(); g.ellipse(x + a, 64.6 + b, r, r * 0.62, 0.5, 0, 7); g.fillStyle = 'rgba(24,24,28,.24)'; g.fill(); } });
-      B(x + 5.6, 119, x + 10.4, 124.6, 'rgba(206,204,196,.26)', 0.5);
-    }
-    groove([[36.3, 62], [36.3, 121.6]]); for (const [x, y] of [[7.2, 58.2], [65.4, 58.2], [7.2, 125.4], [65.4, 125.4]]) O(x, y, 0.7, 'rgba(0,0,0,.5)', 0.24);
+    for (let x = 9, i = 0; x < 65; x += 2.9, i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.09)'; g.fillRect(x, 62, 1.5, 61); } // sporen van de lijm
+    const edge = shape([[7, 59.4], [8.6, 57.6], [64, 57.6], [65.6, 59.4], [65.6, 124.2], [64, 126], [8.6, 126], [7, 124.2]], 0.9); p.line(edge, 'rgba(0,0,0,.6)', 0.5); p.line(edge.map(([x, y]) => [x + 0.2, y + 0.2]), 'rgba(255,255,255,.12)', 0.16);
+    // Koelplaat: dof metaal met kleine putjes en een glanzende groef langs de rand
+    const plate = shape([[21.6, 55], [54.8, 55], [56, 61], [56, 104], [56.8, 106.4], [18, 106.4], [18.6, 104], [18.6, 66], [21.6, 60.6]], 1.2);
+    p.line(plate, 'rgba(0,0,0,.5)', 0.9); p.fill(plate, p.grad(18, 56, 56, 106, [[0, '#4d4a44'], [0.45, '#5c5850'], [1, '#48453f']])); p.brush(plate, 18, 57, 0.05, 12); p.line(plate, 'rgba(214,206,190,.3)', 0.16);
+    p.clip(plate, () => { for (let y = 57.4, r = 0; y < 103.6; y += 1.1, r++) for (let x = 22 + (r % 2) * 0.65; x < 52.6; x += 1.3) { g.fillStyle = 'rgba(0,0,0,.13)'; g.beginPath(); g.arc(x, y, 0.32, 0, 7); g.fill(); g.fillStyle = 'rgba(255,246,226,.07)'; g.beginPath(); g.arc(x + 0.12, y + 0.16, 0.24, 0, 7); g.fill(); } });
+    const rim = shape([[23, 50], [23, 60.6], [20.4, 65.6], [20.4, 104.4], [53.8, 104.4], [53.8, 61], [54, 50]], 1.4); p.line(rim, 'rgba(0,0,0,.4)', 0.8); p.line(rim, '#b9b1a0', 0.3); p.line(rim, 'rgba(255,252,240,.55)', 0.1);
+    for (let x = 21; x < 54; x += 0.9) path([[x, 105.1], [x, 105.7]], 'rgba(230,222,204,.35)', 0.1);
     const shade = (x0, y0, x1, y1, X, Y, w, h) => { g.fillStyle = p.grad(x0, y0, x1, y1, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(X, Y, w, h); }; // de wanden werpen schaduw in de bak
     shade(0, 55.9, 0, 59.4, 4, 55.9, 65, 3.5); shade(4.9, 0, 7.4, 0, 4.9, 55, 2.5, 74); shade(67.7, 0, 66.2, 0, 66.2, 55, 1.5, 74); shade(0, 127.7, 0, 126.4, 4, 126.4, 65, 1.3);
   });
@@ -104,8 +104,8 @@ export const s26 = {
     [44.7, 135.3, 0.9, 0], [29.9, 138.6, 0.8, 1], [43, 138.6, 0.8, 1], [66, 130.8, 1.05, 0], [65.4, 139.8, 1.05, 0], [28.9, 144.5, 1.15, 0], [8.2, 144, 2.55, 0, 'speaker'], [25.6, 130.2, 2.55, 0, 'speaker'],
   ],
 
-  // Wat eraf kan in de reparatiemodus. De bodem onder de batterij en de stekkers onder de kabels zijn een inschatting:
-  // in de handleiding is het toestel zonder batterij niet nagemeten.
+  // Wat eraf kan in de reparatiemodus. Van de gewone S26 zonder batterij is geen foto gevonden: de bak is nagetekend van een S25
+  // (iFixit) en de S26 Ultra (Samsungs handleiding) heeft net zo'n koelplaat. De plek en de maat ervan zijn dus bij benadering.
   loose: {
     speaker: { name: 'Luidspreker' },
     cables: { name: 'Lintkabels', needs: ['speaker'], long: true, under: { pieces: PLUGS.map((q) => [box(...q, 0.12), 0.35, 0.9]), paint: (k) => PLUGS.forEach((q) => k.socket(...q)) } },
