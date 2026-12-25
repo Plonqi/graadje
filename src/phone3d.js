@@ -972,7 +972,8 @@ export function buildPhone(ph, color, shared) {
     smd: inside({ color: '#8a8175', metalness: 0.4, roughness: 0.5 }),
   };
   const inner = new THREE.Group(); internals.add(inner); if (ph.front) inner.rotation.y = Math.PI;
-  if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, tone: ph.innerTone ?? color.frame, lenses: ph.lenses, W, H, T, group: inner, inside, tray: (mat, z) => inner.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
+  let loose = null; // onderdelen die eraf kunnen
+  if (ph.inside) loose = INSIDES[ph.inside][0]({ kind: ph.inside, tone: ph.innerTone ?? color.frame, lenses: ph.lenses, W, H, T, group: inner, inside, tray: (mat, z) => inner.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) })?.loose ?? null;
   else generic();
   function generic() {
   internals.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z0] }), I.tray));
@@ -1101,7 +1102,7 @@ export function buildPhone(ph, color, shared) {
   screen.userData.part = 'display'; targets.push(screen);
 
   return {
-    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, size: { W, H, T }, fold, bezel: bz, mid,
+    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, size: { W, H, T }, fold, loose, bezel: bz, mid,
     dispose() {
       const keep = new Set([...Object.values(sharedTex), ...Object.values(sharedTex.eyes)]);
       root.traverse((o) => {

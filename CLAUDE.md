@@ -51,6 +51,7 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 
 - Lagen: `print`, `metal` en `cell` tonen wat `base(k)` tekent; `cap`, `steel`, `flex` en `white` wat `top(k)` tekent. Wat in `top` staat, zie je dus alleen waar zo'n onderdeel ligt. Teken eerst wat onder ligt.
 - Alles blijft minstens 2 mm van de rand van het toestel, en er zijn evenveel lenzen (`tubes` met een nummer, plus `prisms`) als camera's. `test/inside.test.js` let daarop.
+- **Losse onderdelen** (reparatiemodus, proef op de S26): `loose` op het model, uitleg bovenin `src/loose.js`. Zet de naam achteraan bij het stuk: `[vorm, onder, boven, soort, afronding, 'battery']`. Het podium regelt het met `setRepair(aan)`, `loosen(namen)`, `onLoose(naam)` en `nudge(namen)`. Bekijken: `'{"view":"inside","loose":["battery","screw-0"]}'` bij `tools/thumbs.mjs`. De bodem onder de batterij is een inschatting.
 - `tone: true` geeft de tekening de kleur van de rand mee (`k.tone`). Een toestel dat van voren opengaat krijgt `front: true` en `width`; bekijk het met `"yaw":3.14159`.
 - `fit()` in `inside-s26-kit.js` past een binnenwerk aan een andere maat aan (S24+). De Pixel 9 en 9 Pro delen hun onderkant (`UNDER9` in `inside-pixel9-pro.js`).
 
