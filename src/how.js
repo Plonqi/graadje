@@ -7,6 +7,7 @@ const FROM = {
   a56: [MANUAL.samsung, 'De zwarte kap over de printplaat en het luidsprekerhuis zijn weggelaten.'], a55: [MANUAL.samsung, 'De zwarte kappen zijn weggelaten.'], a16: [MANUAL.samsung, 'De zwarte kappen zijn weggelaten.'],
   pixel9proxl: [MANUAL.google, 'De draadloze oplader en de afdekplaten zijn weggelaten.'], pixel9pro: [MANUAL.ifixit, 'De draadloze oplader, de afdekplaten en de brede kabel over de batterij zijn weggelaten.'], pixel9: [MANUAL.ifixit, 'De draadloze oplader, de afdekplaten en de brede kabel over de batterij zijn weggelaten.'], pixel9a: [MANUAL.ifixit, 'De zwarte tussenplaat met de draadloze oplader is weggelaten.'],
   pixel8pro: [MANUAL.ifixit, 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. De zilveren tussenplaat is weggelaten.'], pixel8: [MANUAL.ifixit, 'Dit toestel gaat van voren open, dus binnenin kijk je vanaf de kant van het scherm. De zilveren tussenplaat is weggelaten.'],
+  oneplus13: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten met de antennes zijn weggelaten.'],
   oneplus12: ['reparatiefoto’s op iFixit', 'De draadloze oplader en de afdekplaten met de antennes zijn weggelaten.'],
   fairphone5: [MANUAL.ifixit, 'De twee kunststof deksels zijn weggelaten. In het echt zit de luidspreker in het onderste deksel; hier ligt hij op zijn plek.'],
   fairphone6: [MANUAL.ifixit, 'Het bovenste kunststof deksel, met de draadloze antennes, is weggelaten. Het onderste zit erop: daaronder zitten de luidspreker en de usb-poort.'],

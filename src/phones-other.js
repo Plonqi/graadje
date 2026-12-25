@@ -19,7 +19,7 @@ export function otherPhones({ base, c, p }) {
   const nothing = (tones, bump, o) => ({ art: 'nothing', glow: `${tones.panel.slice(1)} ${tones.panel.slice(1)} ${tones.deep.slice(1)} ${tones.deep.slice(1)}`, tones, bump, wall: 'nothing', ...o });
   return [
     p('oneplus-13', 'OnePlus 13', oneplus, {
-      codes: ['CPH2649', 'CPH2653', 'CPH2655', 'PJZ110'], size: [76.5, 162.9, 8.5], r: 9.6, edge: 0.9, edgeB: 1.1, polish: true, deck: 'op13', view: { x0: 1.75, y0: 2.1, x1: 74.75, y1: 160.8, r: 8 }, hole: { kind: 'punch', r: 2, y: 6.1 },
+      codes: ['CPH2649', 'CPH2653', 'CPH2655', 'PJZ110'], size: [76.5, 162.9, 8.5], r: 9.6, edge: 0.9, edgeB: 1.1, polish: true, deck: 'op13', inside: 'oneplus13', view: { x0: 1.75, y0: 2.1, x1: 74.75, y1: 160.8, r: 8 }, hole: { kind: 'punch', r: 2, y: 6.1 },
       lenses: [at(20.95, 25.3), at(39.25, 25.3), at(20.95, 43.5)],
       buttons: [key(162.9, 'right', 55.3, 64.9), key(162.9, 'right', 29.2, 48.9), key(162.9, 'left', 30.4, 37.6, { kind: 'slider' })],
       antennas: { left: [26, 69.2], right: [25.5, 118], top: [13.1, 63.1], bottom: [30, 46.6], half: 0.45 },
