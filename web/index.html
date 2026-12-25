@@ -47,6 +47,10 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6 5.3 4.2A1 1 0 0 0 4 5.2v11.7a1.5 1.5 0 0 0 1.1 1.5L12 20.3l6.9-1.9a1.5 1.5 0 0 0 1.1-1.5V5.2a1 1 0 0 0-1.3-1L12 6v14"/></svg>
       <span id="fold-label">Openklappen</span>
     </button>
+    <button id="open-repair" hidden>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.2 6.6a4.8 4.8 0 0 1 6.1-3l-2.9 2.9.6 2.5 2.5.6 2.9-2.9a4.8 4.8 0 0 1-6.4 5.6L8.6 20.7a2.3 2.3 0 0 1-3.3-3.3l8.4-8.4a4.8 4.8 0 0 1 .5-2.4Z" transform="translate(-1.6 -.4)"/></svg>
+      <span>Reparatiemodus</span>
+    </button>
   </div>
   <nav>
     <div id="views" role="radiogroup" aria-label="Weergave">
@@ -60,6 +64,27 @@
     </button>
   </nav>
 </div>
+
+<section id="repair" aria-label="Reparatiemodus" hidden>
+  <header>
+    <div id="repair-name"><b>Reparatiemodus</b><span id="repair-phone"></span></div>
+    <button id="repair-close" class="round" aria-label="Reparatiemodus sluiten"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  </header>
+  <div id="repair-card">
+    <div id="repair-dots" aria-hidden="true"></div>
+    <div aria-live="polite" aria-atomic="true">
+      <p id="repair-count"></p>
+      <h2 id="repair-title"></h2>
+      <p id="repair-text"></p>
+      <p id="repair-tool"></p>
+    </div>
+    <div class="moves">
+      <button id="repair-reset" class="soft">Opnieuw</button>
+      <button id="repair-back" class="soft">Terug</button>
+      <button id="repair-next" class="main">Losmaken</button>
+    </div>
+  </div>
+</section>
 
 <aside id="sheet" aria-label="Alle gegevens">
   <button id="close-sheet" class="grip" aria-label="Gegevens sluiten"><i></i></button>
