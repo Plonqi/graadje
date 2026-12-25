@@ -3,7 +3,7 @@
   "version": "2.7.0",
   "private": true,
   "type": "module",
-  "description": "Houd bij hoe warm de onderdelen van je telefoon zijn",
+  "description": "Zie hoe warm de onderdelen van je telefoon zijn, op een 3D-model van je eigen toestel",
   "scripts": {
     "build": "node tools/build.mjs",
     "thumbs": "node tools/thumbs.mjs",

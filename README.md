@@ -1,6 +1,6 @@
 # Graadje
 
-Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel.
+Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van je eigen toestel. Je kijkt in de telefoon en ziet de temperatuur op elk onderdeel, de warmte over de hele telefoon en hoe die over de tijd verloopt. Je krijgt een waarschuwing als de batterij te heet wordt.
 
 **[Download de nieuwste versie](https://raw.githubusercontent.com/Plonqi/graadje/main/uitgave/Graadje.apk)** voor Android 8 en nieuwer.
 
