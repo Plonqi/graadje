@@ -166,6 +166,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/settings.js` | het instellingenmenu |
 | `src/onphone.js` | legt de instellingen op het scherm van de telefoon in beeld |
 | `src/info.js`, `src/widget.js` | wat er op een widget kan staan, en het kiezen daarvan |
+| `src/repair.js` | de reparatiemodus: bij welke stap je bent, en het scherm met terug en opnieuw |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |

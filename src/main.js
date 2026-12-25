@@ -11,6 +11,7 @@ import { settingsMenu, toggle } from './settings.js';
 import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { el } from './widget.js';
+import { repairScreen, stepsFor } from './repair.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,10 +53,20 @@ function dress() {
 dress();
 
 /* ---------- Podium ---------- */
+// De reparatiemodus neemt het scherm over; daarna staat alles weer zoals het was
+const repair = repairScreen({
+  onLoose: (ids) => stage.loosen?.(ids), onWrong: (ids) => stage.nudge?.(ids),
+  onToggle: (on) => {
+    if (on) { pick(null); if (!stage.facingParts()) stage.face('parts'); }
+    stage.setRepair?.(on); stage.zoomOut(); document.body.classList.toggle('repairing', on); if (!on && relaid) laid = ''; relaid = false; frame(); flipLabel(); stage.wake(760);
+    if (!on) $('open-repair').focus({ preventScroll: true });
+  },
+});
+let relaid = false; // is de mat tijdens de reparatie opnieuw gelegd?
 let parts = null, selected = null, inst = null; // inst = de instellingen op het scherm van de telefoon
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
-  stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected || !prefs.labels ? null : id) });
+  stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => repair.open || pick(id === selected || !prefs.labels ? null : id) });
   stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
@@ -79,7 +90,9 @@ glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
 for (const id of ['labels', 'flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
-for (const id of ['colors', 'fold', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
+for (const id of ['colors', 'fold', 'unzoom', 'open-repair', 'repair-name']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
+glass($('repair-close'), { bezel: 21, bend: 36, blur: 1.8 });
+glass($('repair-card'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
@@ -135,20 +148,22 @@ function placeDrops() {
   }
 }
 
+const repairable = () => !!stage && prefs.view === 'inside' && stepsFor(current().phone, stage.loose).length > 0;
 /** Houd de telefoon vrij van de balken en het paneel. */
 function frame() {
   const top = $('top').getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
   const small = low.matches; // liggende telefoon: de balken staan ernaast in plaats van erboven
   // Een vouwtoestel is breed: dicht schuift het iets naar links, en open komt het tussen de titel en de knoppen te staan
   const folds = !!stage?.phone?.fold;
-  const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' || folds ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
+  const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' || folds || repairable() ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
+  if (repair.open && !wide.matches) { const card = $('repair-card').getBoundingClientRect(); if (small) margin.right = innerWidth - card.left; else margin.bottom = innerHeight - card.top + 14; }
   const safe = $('safe').getBoundingClientRect(), edge = wide.matches ? 16 : 6; // hier mag de telefoon staan als de instellingen erop openen
   if (stage) { stage.margin = margin; stage.nearMargin = { top: safe.top + edge, bottom: innerHeight - safe.bottom + edge, left: edge, right: edge, edge }; stage.resize(); }
   // De mat ligt vast; alleen een ander schermformaat of een andere keuze vraagt om een nieuwe
   const w = box.clientWidth, h = box.clientHeight, { left, right } = margin, nav = $('dock').querySelector('nav').getBoundingClientRect();
   const from = small ? 26 : top.bottom + 4, foot = small ? h - 20 : nav.top - 8, key = [w, h, Math.round(from), Math.round(foot), right, prefs.ground].join();
   if (key === laid || !w || !h) return;
-  laid = key; cancelAnimationFrame(laying);
+  laid = key; relaid = repair.open; cancelAnimationFrame(laying);
   laying = requestAnimationFrame(() => {
     const size = stage?.scale() ?? h - 220, ph = stage?.phone?.size ?? { W: 72, H: 150 };
     paintMat($('mat'), w, h, { ground: groundById(prefs.ground), top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key)
@@ -177,7 +192,7 @@ function showView(instant) {
     const on = b.dataset.view === prefs.view; b.setAttribute('aria-checked', on);
     if (on && lens.dataset.at !== String(i)) { lens.style.setProperty('--at', i); if (lens.dataset.at) { lens.classList.remove('go'); void lens.offsetWidth; lens.classList.add('go'); } lens.dataset.at = i; }
   });
-  $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('extra').hidden = $('colors').hidden && $('fold').hidden;
+  $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('open-repair').hidden = !repairable(); $('extra').hidden = $('colors').hidden && $('fold').hidden && $('open-repair').hidden;
   $('labels').hidden = prefs.view === 'outside' || !stage;
   frame();
   if (stage) stage.setView(prefs.view, instant);
@@ -322,7 +337,7 @@ const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
+window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (repair.open) { repair.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
@@ -342,6 +357,8 @@ function setLabels(on) {
   if (!on && selected) pick(null); else { placeDrops(); stage?.wake(400); }
 }
 $('labels').onclick = () => setLabels(!prefs.labels);
+$('open-repair').onclick = () => { const { phone, name } = current(); repair.start(name, stepsFor(phone, stage.loose)); };
+if (stage) stage.onLoose = (part) => repair.tap(part);
 $('unzoom').onclick = () => stage.zoomOut();
 $('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };
 
@@ -361,7 +378,7 @@ $('phone')?.addEventListener('pointerdown', () => sheetOpen() && openSheet(false
   const end = (e) => { if (from === null) return; const far = e.clientY - from > 70; from = null; sheet.transition = sheet.transform = ''; if (far) openSheet(false); };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { if (repair.open) repair.close(); else if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
 function tab(name) {
   for (const b of $('tabs').children) { const on = b.id === `tab-${name}`; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; }
   document.querySelector('.pages').scrollTop = 0;
@@ -445,5 +462,5 @@ font.then(() => {
 addEventListener('resize', frame);
 wide.addEventListener('change', () => { document.body.classList.remove('sheet-open'); frame(); });
 low.addEventListener('change', frame);
-new ResizeObserver(frame).observe($('dock'));
+new ResizeObserver(frame).observe($('dock')); new ResizeObserver(frame).observe($('repair-card'));
 new MutationObserver(frame).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] }); // Android geeft de schermranden door als stijl
