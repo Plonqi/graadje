@@ -24,6 +24,7 @@ import { pixel9a } from './inside-pixel9a.js';
 import { fairphone5 } from './inside-fairphone5.js';
 import { fairphone6 } from './inside-fairphone6.js';
 import { xiaomi15 } from './inside-xiaomi15.js';
+import { nothing3a } from './inside-nothing3a.js';
 import { oneplus12 } from './inside-oneplus12.js';
 import { pixel8pro } from './inside-pixel8-pro.js';
 import { pixel8 } from './inside-pixel8.js';
@@ -71,7 +72,7 @@ import { buildDeck } from './decks.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, xiaomi15, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, xiaomi15, nothing3a, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };

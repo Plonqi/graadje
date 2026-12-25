@@ -11,6 +11,7 @@ const FROM = {
   fairphone5: [MANUAL.ifixit, 'De twee kunststof deksels zijn weggelaten. In het echt zit de luidspreker in het onderste deksel; hier ligt hij op zijn plek.'],
   fairphone6: [MANUAL.ifixit, 'Het bovenste kunststof deksel, met de draadloze antennes, is weggelaten. Het onderste zit erop: daaronder zitten de luidspreker en de usb-poort.'],
   xiaomi15: ['foto’s uit Xiaomi’s eigen reparatiehandleiding', 'De afdekplaat met de draadloze oplader is weggelaten. De luidsprekerbak zit erop: daaronder zitten de laadprint en de usb-poort.'],
+  nothing3a: ['foto’s uit Nothings eigen reparatiehandleiding', 'De platen met de lichtstrips en de antennes zijn weggelaten.'],
 };
 
 export function how(phone) {

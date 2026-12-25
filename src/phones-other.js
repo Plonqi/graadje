@@ -64,7 +64,7 @@ export function otherPhones({ base, c, p }) {
       ],
     }),
     p('nothing-3a', 'Nothing Phone (3a)', base, {
-      brand: 'Nothing', codes: ['A059'], size: [77.5, 163.5, 8.35], r: 11.4, edge: 0.6, edgeB: 0.9, finish: 'gloss', wireless: false, layout: 'bar', deck: 'nothing3a', plastic: true, view: { x0: 3.25, y0: 3.3, x1: 74.25, y1: 160.2, r: 7.4 }, hole: { kind: 'punch', r: 2, y: 7.8 },
+      brand: 'Nothing', codes: ['A059'], size: [77.5, 163.5, 8.35], r: 11.4, edge: 0.6, edgeB: 0.9, finish: 'gloss', wireless: false, layout: 'bar', deck: 'nothing3a', plastic: true, inside: 'nothing3a', view: { x0: 3.25, y0: 3.3, x1: 74.25, y1: 160.2, r: 7.4 }, hole: { kind: 'punch', r: 2, y: 7.8 },
       lenses: [at(25.7, 36.75, 3.3), at(38.7, 36.75, 2.3), at(51.8, 36.75, 5.2)],
       buttons: [[62.7, 77.3, 'left'], [88.5, 98, 'left'], [56.5, 68.6, 'right'], [71.4, 83.6, 'right']].map(([a, b, side]) => key(163.5, side, a, b, { tint: '#38393d', w: 2.2 })),
       antennas: { left: [], right: [], top: [14.8], bottom: [24.5], half: 0.35 },
