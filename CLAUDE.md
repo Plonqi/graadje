@@ -7,7 +7,7 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 - Online: de versie in `uitgave/versie.json` (25 december 2026: 2.7, code 24). Er staat niets half af.
 - 61 modellen, sinds 2.7 allemaal precies nagemaakt, buiten en binnen; waarvan staat in de tabel in `README.md` en in `src/how.js`. Alleen `standaard` (een toestel dat de app niet kent) is bij benadering.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
-- Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
+- Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat; pincet en spudger kun je oppakken (`src/tools.js`, controle: `tools/controle/gereedschap.cjs`). De oude metalen spatel staat nog in `src/mat/staal.webp`, ongebruikt.
 - Bewust niet gemaakt: Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
 - Alles is getest op de computer, nooit op een echte telefoon. Zeg dat er eerlijk bij.
 

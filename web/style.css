@@ -56,6 +56,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 #photo { position: absolute; inset: 90px 20px 130px; width: calc(100% - 40px); height: calc(100% - 220px); object-fit: contain; }
 /* De reparatiemat (zie mat.js) */
 #stage #mat { pointer-events: none; }
+/* Het gereedschap pak je op via het doek; deze knoppen zijn voor toetsenbord en schermlezer (zie tools.js) */
+#tools button { position: absolute; padding: 0; border: 0; background: none; border-radius: 14px; pointer-events: none; }
+.picking #tools, .sheet-open #tools { visibility: hidden; }
 #lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #lines path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
 #lines .under { stroke: rgb(11 18 32 / .4); stroke-width: 3.4; }

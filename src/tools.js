@@ -1,0 +1,149 @@
+/*
+ * Het gereedschap op de blauwe mat oppakken en terugleggen.
+ *
+ * Wat ligt, hoort bij de foto van de mat (zie mat.js). Pak je iets op, dan verdwijnt het daar
+ * en tekenen we het in de 3D-weergave boven de telefoon, zodat het glas het ook breekt.
+ *  slepen   het gereedschap volgt je vinger; laat je los bij zijn plek, dan gaat het weer liggen
+ *  tikken   oppakken, en nog een keer tikken legt terug
+ * Je hebt er één tegelijk vast. Raak je iets anders aan, dan werkt de telefoon zoals altijd.
+ */
+import * as THREE from 'three';
+import { clamp } from './heat.js';
+import { el } from './widget.js';
+
+const NAMES = { pincet: 'Pincet', nylon: 'Spudger' };
+const TILT = 0.2, GROW = 0.05; // hoe schuin je het vasthoudt, en hoeveel groter het van dichtbij lijkt
+const NEAR = 56, FINGER = 22; // px: zo dicht bij zijn plek legt loslaten terug, en zo ver ernaast raak je het nog
+
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+/** Haalt de schaduw van de mat uit de foto, en maakt een zachte schaduw voor als het erboven hangt. */
+function cutOut(img) {
+  const w = img.naturalWidth, h = img.naturalHeight, body = canvas(w, h), g = body.getContext('2d'); g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, w, h); for (let i = 3; i < px.data.length; i += 4) px.data[i] = clamp((px.data[i] - 200) / 50) * 255; // schaduw is nooit dekkender dan 200
+  g.putImageData(px, 0, 0);
+  const shade = canvas(w, h), q = shade.getContext('2d'); q.shadowColor = '#000'; q.shadowBlur = 34; q.shadowOffsetX = 2 * w; q.drawImage(body, -2 * w, 0);
+  return [img, shade, body].map((c) => { const t = new THREE.Texture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; });
+}
+
+export class Tools {
+  /** stage: het podium; mat: het doek waar paintMat op tekent; root: hier komen de knoppen voor toetsenbord en schermlezer */
+  constructor(stage, mat, root) {
+    this.stage = stage; this.mat = mat; this.root = root; this.list = []; this.scene = new THREE.Scene(); this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, -1, 1);
+    stage.tools = this; this.listen();
+  }
+  get held() { return this.list.find((t) => t.up && !t.home); }
+
+  /** De mat is opnieuw getekend: alles ligt weer op zijn plek. laid komt uit paintMat. */
+  place(laid) {
+    const focus = this.list.findIndex((t) => t.button === document.activeElement);
+    for (const t of this.list) this.hide(t);
+    this.laid = laid;
+    this.list = laid.spots.map((spot) => {
+      const button = el('button', { onclick: () => this.toggle(t) }), t = { spot, button }; // up = los van de mat, home = op weg terug
+      Object.assign(button.style, { left: `${spot.x - FINGER}px`, top: `${spot.y - spot.len / 2}px`, width: `${2 * FINGER}px`, height: `${spot.len}px`, transform: `rotate(${spot.turn}rad)` });
+      this.label(t); return t;
+    });
+    this.root.replaceChildren(...this.list.map((t) => t.button)); this.list[focus]?.button.focus({ preventScroll: true });
+    this.stage.kick();
+  }
+  label(t) { const up = !!t.up && !t.home; t.button.setAttribute('aria-label', `${NAMES[t.spot.id]} ${up ? 'terugleggen' : 'oppakken'}`); t.button.setAttribute('aria-pressed', up); }
+
+  toggle(t) { if (t.up && !t.home) this.back(t); else { this.lift(t); t.goal = { x: t.spot.x + 14, y: t.spot.y }; } }
+  lift(t) {
+    const other = this.held; if (other && other !== t) this.back(other);
+    if (!t.up) { Object.assign(t, { up: true, x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 }); this.show(t); this.relay(); }
+    t.home = false; t.goal = { x: t.x, y: t.y }; this.label(t); this.stage.kick(true); // meteen, anders is er één beeld lang niets te zien
+  }
+  back(t = this.held) { if (!t?.up) return; t.home = true; t.grab = null; this.label(t); this.stage.kick(); }
+
+  /** Op de mat ligt alleen wat niet is opgepakt. */
+  relay() { this.laid.set(new Set(this.list.filter((t) => t.up).map((t) => t.spot))); this.stage.glass?.setMat(this.mat); }
+  show(t) {
+    const maps = (this.maps ??= {})[t.spot.id] ??= cutOut(t.spot.img), { w, h, len, spec } = t.spot, k = len / spec;
+    t.meshes = maps.map((map, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * k, h * k), new THREE.MeshBasicMaterial({ map, color: i === 1 ? this.stage.ground.drop : '#ffffff', transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); this.scene.add(m); return m; });
+  }
+  hide(t) { for (const m of t.meshes ?? []) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } t.meshes = null; t.up = t.home = false; t.grab = null; }
+
+  /** Een stap van de beweging; geeft true zolang er iets beweegt. Het podium roept dit aan. */
+  tick(dt) {
+    let busy = false;
+    for (const t of this.list) {
+      if (!t.up) continue;
+      if (this.stage.to.near && !t.home) this.back(t); // de instellingen komen eroverheen
+      const to = t.home ? { x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 } : { ...t.goal, turn: t.spot.turn + TILT, high: 1 }, k = this.stage.calm ? 1 : 1 - Math.exp(-dt * 13);
+      let far = 0;
+      for (const [q, size] of [['turn', 200], ['high', 40], ['x', 1], ['y', 1]]) {
+        if (t.grab && (q === 'x' || q === 'y')) continue;
+        const d = to[q] - t[q]; t[q] += d * k; far = Math.max(far, Math.abs(to[q] - t[q]) * size);
+      }
+      if (t.grab) this.follow(t);
+      if (far > 0.4) { busy = true; continue; }
+      if (t.home) { this.hide(t); this.label(t); this.relay(); } else { Object.assign(t, to, t.grab && { x: t.x, y: t.y }); }
+    }
+    return busy;
+  }
+  /** Houdt de plek waar je het vastpakte precies onder je vinger. */
+  follow(t) { const { u, v, x, y } = t.grab, c = Math.cos(t.turn), s = Math.sin(t.turn), k = 1 + GROW * t.high; t.x = x - (u * c - v * s) * k; t.y = y - (u * s + v * c) * k; t.goal = { x: t.x, y: t.y }; }
+
+  draw(renderer) {
+    const box = this.mat.parentElement, w = box.clientWidth, h = box.clientHeight; let n = 0;
+    for (const t of this.list) {
+      if (!t.up) continue;
+      const [flat, shade, body] = t.meshes, size = 1 + GROW * t.high;
+      for (const m of t.meshes) { m.position.set(t.x, -t.y, 0); m.rotation.z = -t.turn; m.scale.setScalar(size); m.renderOrder = n++; }
+      shade.position.x += 16 * t.high; shade.position.y -= 22 * t.high; // de lamp staat linksboven
+      flat.material.opacity = 1 - t.high; shade.material.opacity = 0.5 * t.high; body.material.opacity = 1;
+    }
+    if (!n) return;
+    Object.assign(this.camera, { right: w, bottom: -h }).updateProjectionMatrix();
+    const clear = renderer.autoClear; renderer.autoClear = false; renderer.render(this.scene, this.camera); renderer.autoClear = clear;
+  }
+
+  /** Plek langs en naast het gereedschap, gemeten vanaf het midden. */
+  local(t, x, y) { const at = t.up ? t : t.spot, dx = x - at.x, dy = y - at.y, c = Math.cos(at.turn), s = Math.sin(at.turn), k = t.up ? 1 + GROW * t.high : 1; return { u: (dx * c + dy * s) / k, v: (dy * c - dx * s) / k }; }
+  /** Welk gereedschap ligt hier? Wat je vasthoudt ligt boven op de telefoon, de rest eronder. */
+  hit(x, y) {
+    const over = (t) => { const { u, v } = this.local(t, x, y); return Math.abs(u) < FINGER && Math.abs(v) < t.spot.len / 2 + 8; };
+    const up = this.list.find((t) => t.up && over(t)); if (up) return up;
+    const t = this.list.find((q) => !q.up && over(q)); return t && !this.covered(x, y) ? t : undefined;
+  }
+  /** Ligt de telefoon over dit punt heen? */
+  covered(x, y) {
+    const { stage } = this; if (!stage.phone) return false;
+    const { W, H } = stage.size, box = this.mat.parentElement, v = new THREE.Vector3(); let inside = false;
+    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { v.set((a * W) / 2, (b * H) / 2, 0).applyMatrix4(stage.pivot.matrixWorld).project(stage.camera); return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight]; });
+    for (let i = 0, j = 3; i < 4; j = i++) if (q[i][1] > y !== q[j][1] > y && x < ((q[j][0] - q[i][0]) * (y - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) inside = !inside;
+    return inside;
+  }
+
+  /** Luistert vóór het podium, zodat de telefoon niet meedraait met het gereedschap. */
+  listen() {
+    const cv = this.stage.canvas, box = cv.parentElement; let drag = null;
+    const spot = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const at = (e) => (e.target === cv && !this.stage.to.near && !document.body.classList.contains('sheet-open') ? this.hit(...spot(e)) : undefined);
+    box.addEventListener('pointerdown', (e) => {
+      if (drag) { if (drag.id === e.pointerId) drag = null; else return; }
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button)) return;
+      const t = at(e); if (!t) return;
+      e.stopPropagation(); cv.setPointerCapture(e.pointerId);
+      const [x, y] = spot(e), was = !!t.up && !t.home; this.lift(t);
+      drag = { id: e.pointerId, t, was, x, y, far: 0 }; t.grab = { ...this.local(t, x, y), x, y };
+    }, true);
+    box.addEventListener('pointermove', (e) => {
+      if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) cv.style.cursor = at(e) ? 'pointer' : ''; return; }
+      if (e.pointerId !== drag.id) return;
+      e.stopPropagation(); const { t } = drag, [x, y] = spot(e); drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
+      if (t.grab) { Object.assign(t.grab, { x, y }); this.follow(t); this.stage.kick(); }
+    }, true);
+    const end = (e) => {
+      if (e.pointerId !== drag?.id) return;
+      e.stopPropagation(); const { t, was, far } = drag; drag = null; if (!t.grab) return; // onderweg al teruggelegd
+      t.grab = null;
+      if (far < 7) { if (was) this.back(t); else t.goal = { x: t.spot.x + 14, y: t.spot.y }; } // een tik
+      else if (Math.hypot(t.x - t.spot.x, t.y - t.spot.y) < NEAR) this.back(t);
+      this.stage.kick();
+    };
+    for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, end, true);
+  }
+}
