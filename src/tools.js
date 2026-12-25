@@ -36,7 +36,7 @@ export class Tools {
   }
   get held() { return this.list.find((t) => t.up && !t.home && !t.stuck); }
   /** Zet gereedschap ergens vast (de zuignap op de achterkant); `at` zegt elke keer waar, in px. */
-  stick(id, at) { const t = this.list.find((q) => q.spot.id === id); if (!t) return; this.lift(t); t.grab = null; t.stuck = at; this.stage.kick(); }
+  stick(id, at) { const t = this.list.find((q) => q.spot.id === id); if (!t) return; this.lift(t); t.grab = t.pose = null; t.stuck = at; this.stage.kick(); }
   unstick() { for (const t of this.list) if (t.stuck) this.back(t); }
   get stuckAt() { return this.list.find((t) => t.stuck)?.stuck(); }
 
@@ -57,7 +57,16 @@ export class Tools {
   label(t) { const up = !!t.up && !t.home; t.button.setAttribute('aria-label', `${NAMES[t.spot.id]} ${up ? 'terugleggen' : 'oppakken'}`); t.button.setAttribute('aria-pressed', up); }
 
   /** De werkbank ligt vast onder de telefoon: waar ligt het gereedschap nu op het scherm? */
-  follow3d(spots) { for (const s of spots) { const [x, y, len] = s.mm, at = this.stage.spot(x, y); Object.assign(s, { x: at.x, y: at.y, len: len * at.k }); } }
+  follow3d(spots) { for (const s of spots) { const [x, y, len] = s.mm, at = this.stage.spot(x, y); Object.assign(s, { x: at.x, y: at.y, len: len * at.k, turn: at.turn }); } }
+  /**
+   * Zo ligt het gereedschap terwijl je ermee werkt: de punt op (x, y), gedraaid over `turn`, eventueel samengeknepen (`squeeze`)
+   * of groter (`big`). `null` laat het weer gewoon liggen. Zegt of het gereedschap er is.
+   */
+  pose(id, pose) {
+    const t = this.list.find((q) => q.spot.id === id); if (!t) return false;
+    if (!pose) { if (t.pose) { t.pose = null; t.rest = true; this.stage.kick(); } return true; }
+    if (!t.up) this.lift(t); t.pose = pose; t.home = false; this.stage.kick(); return true;
+  }
   /** Reikt naar een plek op het scherm en gaat daarna vanzelf terug: zo zie je waar je het gereedschap gebruikt. */
   reach(id, x, y) {
     const t = this.list.find((q) => q.spot.id === id); if (!t || this.stage.calm) return;
@@ -74,7 +83,7 @@ export class Tools {
     if (!t.up) { Object.assign(t, { up: true, x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 }); this.show(t); this.relay(); }
     t.home = t.rest = t.keep = t.hinting = false; t.stay = 0; t.goal = { x: t.x, y: t.y }; this.label(t); this.stage.kick(true); // meteen, anders is er één beeld lang niets te zien
   }
-  back(t = this.held) { if (!t?.up) return; t.home = true; t.grab = t.stuck = null; this.label(t); this.stage.kick(); }
+  back(t = this.held) { if (!t?.up) return; t.home = true; t.grab = t.stuck = t.pose = null; this.label(t); this.stage.kick(); }
 
   /** Op de mat ligt alleen wat niet is opgepakt. */
   relay() { this.laid.set(new Set(this.list.filter((t) => t.up).map((t) => t.spot))); this.stage.glass?.setMat(this.mat); }
@@ -101,6 +110,7 @@ export class Tools {
         const d = to[q] - t[q]; t[q] += d * k; far = Math.max(far, Math.abs(to[q] - t[q]) * size);
       }
       if (t.grab) this.follow(t);
+      if (t.pose) { const { x, y, turn = 0 } = t.pose, r = t.spot.wide ? 0 : t.spot.len / 2; Object.assign(t, { x: x - Math.sin(turn) * r, y: y + Math.cos(turn) * r, turn, high: 0.6 }); continue; }
       if (t.stuck) { const [x, y] = t.stuck(); Object.assign(t, { x, y, turn: 0, high: 0 }); continue; }
       if (far > 0.4) { busy = true; continue; }
       if (t.home) { this.land(t); this.label(t); this.relay(); } else { Object.assign(t, to, t.grab && { x: t.x, y: t.y }); }
@@ -118,7 +128,8 @@ export class Tools {
       if (!t.up) Object.assign(t, { x: t.spot.x, y: t.spot.y, turn: t.spot.turn, high: 0 });
       if (this.bench) this.seat(t);
       const [flat, shade, body] = t.meshes, size = (1 + GROW * t.high) * t.spot.len;
-      for (const m of t.meshes) { m.position.set(t.x, -t.y, 0); m.rotation.z = -t.turn; m.scale.setScalar(size); m.renderOrder = n++; }
+      const big = t.pose?.big ?? 1, squeeze = t.pose?.squeeze ?? 1;
+      for (const m of t.meshes) { m.position.set(t.x, -t.y, 0); m.rotation.z = -t.turn; m.scale.set(size * big * squeeze, size * big, 1); m.renderOrder = n++; }
       shade.position.x += 16 * t.high; shade.position.y -= 22 * t.high; // de lamp staat linksboven
       flat.material.opacity = 1 - t.high; shade.material.opacity = 0.5 * t.high * seen; body.material.opacity = t.up ? seen : 0; if (seen < 1) flat.material.opacity *= seen;
     }
@@ -150,44 +161,74 @@ export class Tools {
 
   /**
    * Luistert vóór het podium, zodat de telefoon niet meedraait met het gereedschap. Is `work` er (de reparatiemodus),
-   * dan gaat elke aanraking van de werkbank daarheen, met of zonder gereedschap.
+   * dan gaat elke aanraking van de telefoon en de onderdelen daarheen. Twee vingers knijpen en draaien de werkbank,
+   * en met één vinger over de lege mat draai je hem (ingezoomd: schuiven).
    */
   listen() {
-    const cv = this.stage.canvas, box = cv.parentElement; let drag = null;
+    const { stage } = this, cv = stage.canvas, box = cv.parentElement, fingers = new Map(); let drag = null, two = false, tap = null;
     const spot = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const at = (e) => (e.target === cv && !this.stage.to.near && !document.body.classList.contains('sheet-open') ? this.hit(...spot(e)) : undefined);
+    const at = (e) => (e.target === cv && !stage.to.near && !document.body.classList.contains('sheet-open') ? this.hit(...spot(e)) : undefined);
     const points = (t, xy) => { if (!t || t.spot.wide) return [xy]; const r = t.spot.len / 2; return [[t.x + Math.sin(t.turn) * r, t.y - Math.cos(t.turn) * r], xy]; }; // de punt, en je vinger
+    const working = () => !!this.work && this.bench && !stage.to.near;
+    /** Er komt een tweede vinger bij: wat de eerste deed, telt niet. */
+    const drop = () => { const d = drag; drag = null; if (!d || d.view) return; const t = d.t; if (t?.grab) { t.grab = null; t.rest = true; } this.work?.pointer('cancel', t?.spot.id ?? null, [[d.x, d.y]]); };
     box.addEventListener('pointerdown', (e) => {
-      if (drag) { if (drag.id === e.pointerId) drag = null; else return; }
-      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button) || e.target !== cv) return;
-      let t = at(e); const work = this.work && this.bench && !this.stage.to.near;
-      if (work && t && !t.stuck) { const [px, py] = spot(e), o = this.stage.outline(); if (px > o.x0 - 10 && px < o.x1 + 10 && py > o.y0 - 10 && py < o.y1 + 10) t = undefined; } // op en vlak om de telefoon werk je // op de telefoon werk je; daar pak je niets anders op
+      if (e.target !== cv || (e.pointerType === 'mouse' && e.button)) return;
+      if (e.isPrimary) { fingers.clear(); two = false; drag = null; }
+      const [x, y] = spot(e), work = working();
+      if (work) {
+        fingers.set(e.pointerId, [x, y]);
+        if (fingers.size > 1) { e.stopPropagation(); if (fingers.size === 2) { drop(); two = true; for (const id of fingers.keys()) cv.setPointerCapture(id); } return; }
+      }
+      if (!e.isPrimary || drag) return;
+      let t = at(e);
+      if (work && t && !t.stuck && this.work.onPhone(x, y)) t = undefined; // op en vlak om de telefoon werk je
       if (!t && !work) return;
       e.stopPropagation(); cv.setPointerCapture(e.pointerId);
-      const [x, y] = spot(e);
-      if (t && !t.stuck) { const was = !!t.up && !t.home; this.lift(t); drag = { id: e.pointerId, t, was, x, y, far: 0, own: true }; t.grab = { ...this.local(t, x, y), x, y }; if (work) this.work.pointer('down', t.spot.id, [[x, y]]); return; }
+      if (t && !t.stuck) { const was = !!t.up && !t.home; t.pose = null; this.lift(t); drag = { id: e.pointerId, t, was, x, y, far: 0, own: true }; t.grab = { ...this.local(t, x, y), x, y }; if (work) this.work.pointer('down', t.spot.id, [[x, y]]); return; }
+      if (!this.work.touches(x, y)) { drag = { id: e.pointerId, view: true, x, y, at: [x, y], far: 0 }; return; }
       t = this.held ?? null; drag = { id: e.pointerId, t, x, y, far: 0 };
-      if (t) { this.lift(t); t.grab = { u: 0, v: t.spot.wide ? 0 : -t.spot.len / 2, x, y }; this.follow(t); }
+      if (t) { t.pose = null; this.lift(t); t.grab = { u: 0, v: t.spot.wide ? 0 : -t.spot.len / 2, x, y }; this.follow(t); }
       this.work.pointer('down', t?.spot.id ?? null, [[x, y]]);
     }, true);
     box.addEventListener('pointermove', (e) => {
+      const [x, y] = spot(e), was = fingers.get(e.pointerId);
+      if (two) { // knijpen zoomt, draaien draait, en samen schuiven schuift
+        if (!was) return; e.stopPropagation(); fingers.set(e.pointerId, [x, y]);
+        const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1]; if (!other) return;
+        const gap = (p) => Math.max(24, Math.hypot(p[0] - other[0], p[1] - other[1])), angle = (p) => Math.atan2(p[1] - other[1], p[0] - other[0]), turn = angle([x, y]) - angle(was);
+        stage.zoomTo((stage.zoom * gap([x, y])) / gap(was), (was[0] + other[0]) / 2, (was[1] + other[1]) / 2, (x + other[0]) / 2, (y + other[1]) / 2);
+        stage.orbit(Math.atan2(Math.sin(turn), Math.cos(turn))); return;
+      }
       if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) cv.style.cursor = at(e) ? 'pointer' : ''; return; }
       if (e.pointerId !== drag.id) return;
-      e.stopPropagation(); const { t, own } = drag, [x, y] = spot(e); drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
-      if (t?.grab) { Object.assign(t.grab, { x, y }); this.follow(t); this.stage.kick(); }
+      e.stopPropagation(); const { t, own } = drag; drag.far = Math.max(drag.far, Math.hypot(x - drag.x, y - drag.y));
+      if (drag.view) {
+        const [px, py] = drag.at; drag.at = [x, y]; if (drag.far < 7) return;
+        if (stage.zoom > 1.01) stage.zoomTo(stage.zoom, px, py, x, y); else stage.orbit((x - px) * 0.008, (y - py) * 0.005);
+        return;
+      }
+      if (t?.grab) { Object.assign(t.grab, { x, y }); this.follow(t); stage.kick(); }
       this.work?.pointer('move', t?.spot.id ?? null, own ? points(t, [x, y]) : [[x, y]]);
     }, true);
     const end = (e) => {
+      const known = fingers.delete(e.pointerId);
+      if (two) { if (known) e.stopPropagation(); if (!fingers.size) two = false; return; }
       if (e.pointerId !== drag?.id) return;
-      e.stopPropagation(); const { t, was, far, own } = drag, xy = spot(e); drag = null;
+      e.stopPropagation(); const { t, was, far, own, view } = drag, xy = spot(e); drag = null;
       const phase = e.type === 'pointercancel' ? 'cancel' : 'up';
+      if (view) { // twee keer tikken op de mat zoomt in, en nog een keer weer uit
+        if (far >= 7 || phase !== 'up') return;
+        const twice = tap && e.timeStamp - tap.t < 320 && Math.hypot(xy[0] - tap.x, xy[1] - tap.y) < 32; if (twice) stage.zoomTo(stage.zoom > 1.01 ? 1 : 2.5, ...xy);
+        tap = twice ? null : { t: e.timeStamp, x: xy[0], y: xy[1] }; return;
+      }
       if (!t) { this.work?.pointer(phase, null, [xy]); return; }
       if (!t.grab) { this.work?.pointer('cancel', t.spot.id, [xy]); return; } // onderweg al teruggelegd
       const pts = own ? points(t, xy) : [xy]; t.grab = null;
       if (own && far < 7) { this.work?.pointer('cancel', t.spot.id, pts); if (was) this.back(t); else t.rest = true; } // een tik
       else if (own && Math.hypot(t.x - t.spot.x, t.y - t.spot.y) < NEAR) { this.work?.pointer('cancel', t.spot.id, pts); this.back(t); }
-      else if (this.work) { this.work.pointer(phase, t.spot.id, pts); if (!t.stuck && !t.home) Object.assign(t, { stay: 0.3, keep: true }); } // daarna houd je het vast
-      this.stage.kick();
+      else if (this.work) { this.work.pointer(phase, t.spot.id, pts); if (!t.stuck && !t.home) Object.assign(t, { stay: 0.45, keep: true }); } // daarna houd je het vast
+      stage.kick();
     };
     for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, end, true);
   }

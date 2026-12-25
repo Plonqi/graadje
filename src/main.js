@@ -58,7 +58,7 @@ dress();
 /* ---------- Podium ---------- */
 // De reparatiemodus neemt het scherm over; daarna staat alles weer zoals het was
 const repair = repairScreen({
-  onState: (now, look) => work?.state(now, look),
+  onState: (now, look) => work?.state(now, look), how: () => work?.how(),
   onToggle: (on) => {
     if (on) { pick(null); if (!stage.facingParts()) stage.face('parts'); }
     document.body.classList.toggle('repairing', on); dress(); stage.zoomOut(); frame(); stage.setRepair(on); if (on) stage.layTable(); if (tools) tools.work = on ? work : null; flipLabel(); stage.wake(760);
@@ -71,6 +71,10 @@ try {
   stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => repair.open || pick(id === selected || !prefs.labels ? null : id) });
   stage.photo = benchPhoto; stage.onTable = layBenchTools;
   stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
+  // Voor wie liever knoppen heeft dan twee vingers
+  const mid = () => [$('stage').clientWidth / 2, $('stage').clientHeight * 0.4];
+  $('view-in').onclick = () => stage.zoomTo(stage.zoom * 1.5, ...mid()); $('view-out').onclick = () => stage.zoomTo(Math.max(1, stage.zoom / 1.5), ...mid());
+  $('view-turn').onclick = () => stage.orbit(Math.PI / 4); $('view-straight').onclick = () => stage.straight();
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
   $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));

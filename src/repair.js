@@ -70,14 +70,14 @@ export function looks(history) {
  * Het scherm uit index.html: de kaart met wat je nu moet doen. Het doen zelf gebeurt in work.js.
  * onState krijgt na elke verandering de stand (progress) en hoe het toestel erbij ligt; onToggle of de modus open is.
  */
-export function repairScreen({ onState, onToggle }) {
+export function repairScreen({ onState, onToggle, how }) {
   const $ = (id) => document.getElementById(id), root = $('repair');
   let steps = [], now = null, said = '';
   const bolts = (a) => a.items[0].startsWith('screw-');
   const toolLine = () => {
     const a = now.act; if (!a) return '';
     const left = a.items.length - now.did.length;
-    return `${a.do === 'warm' ? 'Gereedschap: lijmverwarmer en warmtemeter' : a.tool ? `Gereedschap: ${a.tool}` : 'Met je vingers'}${a.items.length > 1 ? `, nog ${left}` : ''}`;
+    return `${how?.() ?? (a.tool ? `Gereedschap: ${a.tool}` : 'Met je vingers')}${a.items.length > 1 ? ` (nog ${left})` : ''}`;
   };
   const show = () => {
     const a = now.act, cur = now.step, done = now.done, last = steps.length;
@@ -111,5 +111,7 @@ export function repairScreen({ onState, onToggle }) {
     did(item) { if (!now?.do(item)) return false; changed(); return true; },
     /** Even iets zeggen op de regel van het gereedschap; leeg zet hem terug. */
     say(text = '') { if (now && text !== said) { said = text; $('repair-tool').textContent = text || toolLine(); } },
+    /** Houd de uitleg bij met wat je in je hand hebt, zolang er geen bericht staat. */
+    refresh() { if (!now || said) return; const line = toolLine(), el = $('repair-tool'); if (el.textContent !== line) el.textContent = line; },
   };
 }

@@ -41,6 +41,7 @@ export class Stage {
     };
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
+    this.seen = { spin: 0, tilt: 0 }; // hoe je op de werkbank kijkt, in de reparatiemodus
     this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, shut: 0, all: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint; shut = de achterkant weer erop en de werkbank erbij, voor de reparatiemodus
     this.speed = 0;
     this.to = { ...this.now };
@@ -103,7 +104,7 @@ export class Stage {
   setPhone(ph, color, { keepPose = true } = {}) {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.loose?.dispose(); this.phone.dispose(); this.markers = []; }
     this.phone = buildPhone(ph, color, this.shared); this.spec = ph;
-    this.repair = false; this.now.shut = this.to.shut = this.now.all = this.to.all = 0; if (this.table) this.leaveTable(); this.slow = 0; this.settled = performance.now() + 3500;
+    this.repair = false; this.seen = { spin: 0, tilt: 0 }; this.now.shut = this.to.shut = this.now.all = this.to.all = 0; if (this.table) this.leaveTable(); this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size, { fold } = this.phone;
     this.shared.uSize.value.set(W, H); if (!fold || (this.borrowed && !fold.tall)) { this.now.fold = this.to.fold = 0; this.borrowed = false; }
@@ -171,7 +172,7 @@ export class Stage {
   /** Aan: de achterkant gaat erop, de werkbank komt erbij, en dan kan alles los. Uit: alles gaat terug, en daarna is het weer zoals het was. */
   setRepair(on) {
     const p = this.phone; if (on && p && !p.loose && p.dismantle) { p.loose = p.dismantle(); if (this.ground) this.scene.add(p.loose.shades(this.ground.drop)); }
-    this.repair = !!on && !!p?.loose; this.to.shut = this.repair ? 1 : 0;
+    this.repair = !!on && !!p?.loose; this.to.shut = this.repair ? 1 : 0; this.seen = { spin: 0, tilt: 0 }; if (!this.repair) this.aim();
     if (this.repair) { this.select(null); this.aim(); this.onTable?.(true); }
     if (p?.loose) { this.face('parts'); if (on) this.to.yaw -= HOME.yaw; if (on) this.to.pitch = 0; if (this.calm) Object.assign(this.now, { yaw: this.to.yaw, pitch: this.to.pitch }); } // hij ligt plat op de werkbank
     this.loosen([]);
@@ -188,19 +189,6 @@ export class Stage {
   dropPart(id) { const q = this.phone?.loose, p = q?.find(id); if (p?.drag) { q.leave(p); this.kick(); } }
   /** Hoe ver een schroefje al los is, 0 tot 1. */
   unscrew(id, f) { const p = this.phone?.loose?.find(id); if (p) { p.free = f; this.kick(); } }
-  /** De telefoon op het scherm, in px: de rechthoek waar hij ligt. */
-  outline() {
-    const { W, H } = this.size, box = this.canvas.parentElement, v = new THREE.Vector3();
-    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { v.set((a * W) / 2, (b * H) / 2, 0).applyMatrix4(this.pivot.matrixWorld).project(this.camera); return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight]; });
-    const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-  }
-  /** Rechthoek in px om een onderdeel, waar het nu ligt. */
-  partBox(id) {
-    const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return null;
-    p.node.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(p.node), v = new THREE.Vector3(), xs = [], ys = [];
-    for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.camera); xs.push((v.x * 0.5 + 0.5) * box.clientWidth); ys.push((0.5 - v.y * 0.5) * box.clientHeight); }
-    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-  }
   /** Waar een onderdeel thuishoort, in px: daar zit ook zijn gaatje. */
   homeSpot(id) {
     const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return null;
@@ -240,7 +228,7 @@ export class Stage {
   /** Plek op de werkbank, in mm vanaf het midden van de telefoon, in px op het scherm; k = px per mm. */
   spot(x, y) {
     const box = this.canvas.parentElement, z = -this.above(), v = new THREE.Vector3(), at = (a) => { v.set(a, y, z).project(this.camera); return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight]; };
-    const [sx, sy] = at(x); return { x: sx, y: sy, k: at(x + 1)[0] - sx };
+    const [sx, sy] = at(x), [ex, ey] = at(x + 1); return { x: sx, y: sy, k: Math.hypot(ex - sx, ey - sy), turn: Math.atan2(ey - sy, ex - sx) };
   }
   /** Waar een los onderdeel nu op het scherm staat, in px. */
   partSpot(id) {
@@ -491,6 +479,32 @@ const mid = (lo, hi, half_) => { const c = (lo + hi) / 2; return near ? Math.max
     const span = this.now.span + (1 - this.now.span) * s; this.now.zx = Math.min(this.now.zx, w * (1 - this.now.span)); this.now.zy = Math.min(this.now.zy, h * (1 - this.now.span));
     this.camera.setViewOffset(w, h, dx + this.now.zx * (1 - s), dy + this.now.zy * (1 - s), w * span, h * span);
     this.camera.updateProjectionMatrix();
+    // In de reparatiemodus kun je de werkbank draaien en er schuin op kijken
+    const { spin, tilt } = this.seen, at = this.camera.position;
+    this.camera.quaternion.setFromEuler(new THREE.Euler(tilt, 0, spin, 'ZYX'));
+    if (spin || tilt) at.copy(new THREE.Vector3(0, 0, at.z).applyQuaternion(this.camera.quaternion).add(new THREE.Vector3(at.x, at.y, 0)));
+    this.camera.updateMatrixWorld(true);
+  }
+  /** De werkbank draaien (`spin`) en kantelen (`tilt`), in radialen erbij. */
+  orbit(spin, tilt = 0) { if (!this.repair) return; this.seen.spin += spin; this.seen.tilt = clamp(this.seen.tilt + tilt, 0, 0.8); this.aim(); this.onZoom?.(this.zoom); this.kick(); }
+  /** Weer recht van boven, en alles in beeld. */
+  straight() { this.seen = { spin: 0, tilt: 0 }; this.zoomOut(); this.aim(); this.kick(); }
+  /** Een plek op de telefoon (0 tot 1 van links en van boven, zoals je hem nu recht ziet) op het scherm, in px. */
+  phonePoint(fx, fy) {
+    const { W, H } = this.size, m = this.pivot.matrixWorld, box = this.canvas.parentElement, v = new THREE.Vector3((fx - 0.5) * W * Math.sign(m.elements[0] || 1), (0.5 - fy) * H * Math.sign(m.elements[5] || 1), 0).applyMatrix4(m).project(this.camera);
+    return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight];
+  }
+  /** Andersom: waar op de telefoon is dit punt van het scherm? Ook in mm vanaf zijn linkerbovenhoek. */
+  toPhone(x, y) {
+    const { W, H } = this.size, m = this.pivot.matrixWorld, box = this.canvas.parentElement, ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((x / box.clientWidth) * 2 - 1, 1 - (y / box.clientHeight) * 2), this.camera);
+    const n = new THREE.Vector3().setFromMatrixColumn(m, 2).normalize(), o = new THREE.Vector3().setFromMatrixPosition(m), p = ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n, o), new THREE.Vector3()) ?? o;
+    p.applyMatrix4(m.clone().invert()); const fx = 0.5 + (p.x * Math.sign(m.elements[0] || 1)) / W, fy = 0.5 - (p.y * Math.sign(m.elements[5] || 1)) / H; return { fx, fy, x: fx * W, y: fy * H };
+  }
+  /** Een plek op een onderdeel (0 tot 1 van links en van boven) op het scherm, in px. */
+  partPoint(id, fx = 0.5, fy = 0.5) {
+    const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return null;
+    p.node.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(p.node), v = new THREE.Vector3(b.min.x + (b.max.x - b.min.x) * fx, b.max.y - (b.max.y - b.min.y) * fy, b.max.z).project(this.camera);
+    return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight];
   }
   /** Hoogte van de telefoon op het scherm in px. */
   scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * (this.far ?? this.dist))) * h; }
