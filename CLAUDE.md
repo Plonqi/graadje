@@ -19,7 +19,7 @@ De gebruiker zegt wat er anders moet. Jij maakt en test het, en een push naar `m
 2. Nieuw toestel of andere buitenkant? `node tools/thumbs.mjs $PWD/web/thumbs id1,id2`.
 3. `uitgave/versie.json`: `versie`, `code` (+1) en `nieuw` (samen hooguit 400 tekens). Zelfde nummer: `npm version X.Y.0 --no-git-tag-version`.
 4. `npm run build`, dan `bash tools/bouw/app.sh` en `ANDROID_HOME=~/android-sdk bash tools/uitgave.sh`.
-5. `npm test` (faalt met opzet zolang de APK niet bij `versie.json` past), `bash tools/controle/alles.sh 1`, `2` en `3`, en `bash tools/controle/vergelijk.sh origin/main '{"view":"inside"}' 1` en `2`, ook met `outside` en `heat`: bestaande toestellen mogen niet veranderen.
+5. `npm test` (faalt met opzet zolang de APK niet bij `versie.json` past), `bash tools/controle/alles.sh 1`, `2`, `3` en `4`, en `bash tools/controle/vergelijk.sh origin/main '{"view":"inside"}' 1` en `2`, ook met `outside` en `heat`: bestaande toestellen mogen niet veranderen.
 6. Commit, push naar `main`, en controleer daarna wat er echt online staat: haal de drie bestanden op van `https://raw.githubusercontent.com/Plonqi/graadje/main/uitgave/` en draai `sha256sum -c controle.txt`.
 7. Werk de tabel en de bestandslijst in `README.md` bij, en dit bestand. Stuur de gebruiker een plaatje en een kort verslag.
 
