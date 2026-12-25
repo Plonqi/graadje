@@ -43,18 +43,49 @@ const S = {
   cone: shape([[6.8, 131.6], [23, 131.3], [23.1, 132.4], [22.1, 132.5], [22.1, 138.4], [24.7, 138.5], [24.8, 141], [24.2, 141.2], [24.2, 143.3], [13.6, 143.4], [13.2, 141.8], [7.4, 141.8], [6.4, 140.8], [6.4, 132.3]], 0.35),
 };
 
+/** De opdruk van de batterij. */
+const CELL = {
+  veil: [shape([[13, 56], [19, 56], [19.6, 67], [24, 71], [55, 71], [58, 67], [58, 56], [64, 56], [64, 74], [58, 78], [58, 108], [62, 114], [62, 127], [56, 127], [55, 118], [18, 118], [16, 127], [10, 127], [11, 114], [16, 108], [16, 78], [13, 74]], 2)],
+  side: [8.6, 89.6, 3.3, 41, UP], name: [12.4, 87.6, 3.7, 20], bars: [[35.6, 69.5, 45.2, 72.6], [14.6, 84, 16.7, 94], [56.4, 84, 58.6, 94], [30, 113.6, 40, 116.4]], code: [27.4, 75, 6.2], pse: [39.5, 88.6],
+  rows: [['2025.11.04', 38, 75.8, 1.9, 12, { weight: 400 }], ['AAeFD/-1K', 38, 78.1, 1.9, 11, { weight: 400 }], ['NotForSale', 38, 80.5, 1.9, 12, { weight: 400 }], ['ASSEMBLED IN VIETNAM', 12, 78.8, 1.2, 12], ['ASSEMBLÉ AU VIETNAM', 12, 80.7, 1.2, 12], ['c', 13.4, 84, 1.6, 2],
+    ['Factory: Samsung SDI VIETNAM Co., Ltd.', 12.3, 90, 1.25, 22.6], ['Secondary Li-ion Battery', 12.3, 92.1, 1.25, 25.4], ['Rated Energy: 16.33 Wh, 1ICP5/64/74', 12.3, 94.4, 1.25, 20], ['Typical Capacity: 4300 mAh', 12.3, 96.3, 1.25, 18], ['Model: EB-BS942ABY', 12.3, 98.2, 1.5, 21.8, { weight: 600 }], ['Nominal Voltage / Charging limit voltage', 12.3, 100.3, 1.2, 22.4], ['Rated Capacity / GB 31241-2022', 12.3, 102.3, 1.2, 20.6], ['EPR 452288302959765127', 18, 104.6, 1.3, 14.4],
+    ['Warning: Do not disassemble, crush, puncture,', 12.3, 106.5, 1.15, 19.8], ['heat, burn or reuse.', 12.3, 108.2, 1.15, 17.8], ['Authorized Service Provider Only.', 12.3, 110.3, 1.15, 18], ['S', 59.4, 92.8, 3.2, 2, { weight: 400 }], ['Li-ion', 56.8, 100.4, 2, 5], ['IS 16046 (Part 2)/', 49, 102.8, 1.6, 11], ['IEC 62133-2', 51, 104.9, 1.6, 8], ['R-41152579', 47.6, 112.4, 1.8, 9.8, { weight: 600 }], ['www.bis.gov.in', 47.4, 114.5, 1.7, 11.4]],
+  loop: [57.4, 89.4, 4], ce: [43, 100.4], bin: [44, 110.6, 0.8], arrows: [[18.8, 67.8, -0.75], [16, 78.7, 2.4], [57.4, 106.4, -0.75], [57.8, 68, -2.4], [18.4, 121.6, 0.8]],
+};
+
+/** Stekkers op de moederprint, onder de twee bovenste doppen van de kabels. */
+const PLUGS = [[26.2, 48.1, 36.2, 50.1], [44.4, 48.1, 54.6, 50.1]];
+
+/** De bak waar de batterij in lag: donker metaal met de koelplaat van de processor erin, die van boven tot over de helft doorloopt. */
+function well({ p, g, path }) {
+  const all = box(4.9, 55.9, 67.7, 127.7, 1.2);
+  p.fill(all, p.grad(5, 56, 68, 128, [[0, '#2b2d34'], [0.5, '#24262c'], [1, '#2a2c33']]));
+  p.clip(all, () => {
+    for (let x = 9, i = 0; x < 65; x += 2.9, i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.09)'; g.fillRect(x, 62, 1.5, 61); } // sporen van de lijm
+    const edge = shape([[7, 59.4], [8.6, 57.6], [64, 57.6], [65.6, 59.4], [65.6, 124.2], [64, 126], [8.6, 126], [7, 124.2]], 0.9); p.line(edge, 'rgba(0,0,0,.6)', 0.5); p.line(edge.map(([x, y]) => [x + 0.2, y + 0.2]), 'rgba(255,255,255,.12)', 0.16);
+    // Koelplaat: dof metaal met kleine putjes en een glanzende groef langs de rand
+    const plate = shape([[21.6, 55], [54.8, 55], [56, 61], [56, 104], [56.8, 106.4], [18, 106.4], [18.6, 104], [18.6, 66], [21.6, 60.6]], 1.2);
+    p.line(plate, 'rgba(0,0,0,.5)', 0.9); p.fill(plate, p.grad(18, 56, 56, 106, [[0, '#4d4a44'], [0.45, '#5c5850'], [1, '#48453f']])); p.brush(plate, 18, 57, 0.05, 12); p.line(plate, 'rgba(214,206,190,.3)', 0.16);
+    p.clip(plate, () => { for (let y = 57.4, r = 0; y < 103.6; y += 1.1, r++) for (let x = 22 + (r % 2) * 0.65; x < 52.6; x += 1.3) { g.fillStyle = 'rgba(0,0,0,.13)'; g.beginPath(); g.arc(x, y, 0.32, 0, 7); g.fill(); g.fillStyle = 'rgba(255,246,226,.07)'; g.beginPath(); g.arc(x + 0.12, y + 0.16, 0.24, 0, 7); g.fill(); } });
+    const rim = shape([[23, 50], [23, 60.6], [20.4, 65.6], [20.4, 104.4], [53.8, 104.4], [53.8, 61], [54, 50]], 1.4); p.line(rim, 'rgba(0,0,0,.4)', 0.8); p.line(rim, '#b9b1a0', 0.3); p.line(rim, 'rgba(255,252,240,.55)', 0.1);
+    for (let x = 21; x < 54; x += 0.9) path([[x, 105.1], [x, 105.7]], 'rgba(230,222,204,.35)', 0.1);
+    const shade = (x0, y0, x1, y1, X, Y, w, h) => { g.fillStyle = p.grad(x0, y0, x1, y1, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(X, Y, w, h); }; // de wanden werpen schaduw in de bak
+    shade(0, 55.9, 0, 59.4, 4, 55.9, 65, 3.5); shade(4.9, 0, 7.4, 0, 4.9, 55, 2.5, 74); shade(67.7, 0, 66.2, 0, 66.2, 55, 1.5, 74); shade(0, 127.7, 0, 126.4, 4, 126.4, 65, 1.3);
+  });
+}
+
 export const s26 = {
   places: { soc: [45.5, 41, 16, 11], memory: [33, 30.6, 11, 8], modem: [58, 32.5, 8, 9], battery: [36.3, 91.8, 62.6, 71.6], port: [36.7, 142.6, 9.4, 5.4], speaker: [15.6, 137.6, 20, 13], subboard: [53.5, 137.4, 20, 13] },
   sockets: [[56.2, 28.5, 58.2, 34.1], [59, 37.6, 61, 40.8], [61.2, 46.5, 66.3, 48.9], [33.2, 137.3, 39.9, 139.4, 0.1], [48.6, 131.1, 57.9, 133.1, 0.1], [59.6, 131, 61.7, 135.5, 0.1]],
   tubes: [[0, 4.4, 1.7, 1.75, 3.7], [1, 5, 2.6, 1.15, 4.4], [2, 3.35, 2.2, 1.1, 2.9]],
   pieces: [
     [S.board, 'floor', 0.35, 'print'], [S.canA, 0.35, 1.45, 'metal', 0.3], [S.canB, 0.35, 1.45, 'metal', 0.3],
-    [S.battery, 'floor', 1.9, 'cell', 0.6], [S.panel, 'floor', -0.2, 'print'], [S.film, 'floor', 0, 'cell', 0.03], [S.motor, 'floor', 1.3, 'metal', 0.3], [S.sub, 'floor', 0.1, 'print'], [S.usb, 'floor', 1.5, 'metal', 0.5], [S.usbSide, 'floor', 1.1, 'metal'], [S.earTop, 'floor', 1, 'metal'], [S.earLow, 'floor', 1, 'metal'],
+    [S.battery, 'floor', 1.9, 'cell', 0.6, 'battery'], [S.panel, 'floor', -0.2, 'print'], [S.film, 'floor', 0, 'cell', 0.03], [S.motor, 'floor', 1.3, 'metal', 0.3], [S.sub, 'floor', 0.1, 'print'], [S.usb, 'floor', 1.5, 'metal', 0.5], [S.usbSide, 'floor', 1.1, 'metal'], [S.earTop, 'floor', 1, 'metal'], [S.earLow, 'floor', 1, 'metal'],
     [S.wide, 'floor', 1.9, 'metal'], [S.bridge, 'floor', 1.5, 'metal'], [S.main, 'floor', 2.7, 'metal', 0.35], [S.holder, 'floor', 1.1, 'print', 0.2], [S.tele, 'floor', 2.3, 'metal', 0.3], [S.post, 'floor', 1.5, 'metal', 0.2],
     [S.plastic, 'floor', 2.45, 'cap'], [S.plate, 2.4, 2.75, 'steel', 0.1], [S.flash, 1, 2.85, 'white', 0.12],
-    [S.screen, 2, 2.14, 'flex', 0.03], [S.data, 2, 2.16, 'flex', 0.03], [S.antenna, 1.98, 2.1, 'flex', 0.03], [S.tab, 0.4, 1.2, 'flex', 0.05], [S.tabOrange, 0.4, 1.1, 'flex', 0.05], [S.curl, 1.3, 1.45, 'flex', 0.03],
-    [box(25.1, 47.4, 37.3, 50.7, 0.35), 1.1, 2.3, 'steel'], [box(43.2, 47.4, 55.7, 50.7, 0.35), 1.1, 2.3, 'steel'], [box(48.2, 130.5, 57.8, 133.8, 0.3), 1, 2.3, 'steel'], [box(33, 136.9, 39.6, 140, 0.3), 1, 2.3, 'steel'],
-    [S.speaker, 'floor', 2.5, 'cap', 0.3], [S.cone, 2.45, 2.75, 'steel', 0.1],
+    [S.screen, 2, 2.14, 'flex', 0.03, 'cables'], [S.data, 2, 2.16, 'flex', 0.03, 'cables'], [S.antenna, 1.98, 2.1, 'flex', 0.03, 'cables'], [S.tab, 0.4, 1.2, 'flex', 0.05], [S.tabOrange, 0.4, 1.1, 'flex', 0.05], [S.curl, 1.3, 1.45, 'flex', 0.03],
+    [box(25.1, 47.4, 37.3, 50.7, 0.35), 1.1, 2.3, 'steel', undefined, 'cables'], [box(43.2, 47.4, 55.7, 50.7, 0.35), 1.1, 2.3, 'steel', undefined, 'cables'], [box(48.2, 130.5, 57.8, 133.8, 0.3), 1, 2.3, 'steel', undefined, 'cables'], [box(33, 136.9, 39.6, 140, 0.3), 1, 2.3, 'steel', undefined, 'cables'],
+    [S.speaker, 'floor', 2.5, 'cap', 0.3, 'speaker'], [S.cone, 2.45, 2.75, 'steel', 0.1, 'speaker'],
   ],
   chips: [
     [50.4, 27, 54.2, 30.9, 'top', '#1d1e21', 0.75], [50.6, 33.4, 53.9, 35.9, 'top', '#1d1e21', 0.7], [61, 29.8, 63.9, 31.9, 'top', '#26272b', 0.6], [54.6, 35.7, 56.3, 37.8, 'top', '#a9a6a4', 0.7], [49.6, 23.5, 51.8, 25.3, 'top', '#b5a08c', 0.7], [41.5, 25.1, 42.2, 26.7, 'top', '#c2a88b', 0.6], [47.2, 25.7, 48.6, 26.9, 'top', '#5b86a8', 0.6], [57.9, 26.8, 59.4, 27.6, 'top', '#d9d6d0', 0.6], [57.9, 41.7, 59.4, 42.6, 'top', '#d9d6d0', 0.6], [57.6, 43.5, 59.5, 44.8, 'top', '#bba59a', 0.6], [45.3, 23.2, 46.3, 25, 'top', '#cfcfd2', 0.8], [43.2, 23.6, 45, 26.2, 'top', '#141518', 0.55], [47, 23.4, 48.6, 24.9, 'top', '#141518', 0.55], [24.5, 36.2, 25.4, 37.5, 'top', '#141518', 0.55], [23.8, 29.8, 24.7, 30.7, 'top', '#d9b14f', 0.6],
@@ -70,8 +101,16 @@ export const s26 = {
   screws: [
     [16.8, 5.4, 2.45, 1], [42.5, 4.9, 2.45, 1], [63.7, 6.5, 2.45, 1], [31.7, 15.8, 2.45, 1], [40.6, 15, 2.45, 1], [5.7, 19.3, 1.6, 1], [6.4, 39.7, 1.2, 1], [60.9, 20.8, 2.45, 0], [25.5, 25.6, 2.45, 0], [41.2, 17.4, 2.45, 0],
     [66, 38, 0, 0], [66, 39.9, 0, 0], [66.2, 43, 0, 0], [40.4, 50.8, 0.9, 0], [22.5, 49.5, 1.15, 0], [22.6, 40.5, 1.55, 0],
-    [44.7, 135.3, 0.9, 0], [29.9, 138.6, 0.8, 1], [43, 138.6, 0.8, 1], [66, 130.8, 1.05, 0], [65.4, 139.8, 1.05, 0], [28.9, 144.5, 1.15, 0], [8.2, 144, 2.55, 0], [25.6, 130.2, 2.55, 0],
+    [44.7, 135.3, 0.9, 0], [29.9, 138.6, 0.8, 1], [43, 138.6, 0.8, 1], [66, 130.8, 1.05, 0], [65.4, 139.8, 1.05, 0], [28.9, 144.5, 1.15, 0], [8.2, 144, 2.55, 0, 'speaker'], [25.6, 130.2, 2.55, 0, 'speaker'],
   ],
+
+  // Wat eraf kan in de reparatiemodus. Van de gewone S26 zonder batterij is geen foto gevonden: de bak is nagetekend van een S25
+  // (iFixit) en de S26 Ultra (Samsungs handleiding) heeft net zo'n koelplaat. De plek en de maat ervan zijn dus bij benadering.
+  loose: {
+    speaker: { name: 'Luidspreker' },
+    cables: { name: 'Lintkabels', needs: ['speaker'], long: true, under: { pieces: PLUGS.map((q) => [box(...q, 0.12), 0.35, 0.9]), paint: (k) => PLUGS.forEach((q) => k.socket(...q)) } },
+    battery: { name: 'Batterij', needs: ['cables'], face: (k) => k.battery(S.battery, { ...CELL, bare: true }), under: { pieces: [[box(4.9, 55.9, 67.7, 127.7, 1.2), 'floor', 0.05]], paint: well } },
+  },
 
   base(k) {
     const { p, g, T, B, D, O, path } = k;
@@ -96,14 +135,7 @@ export const s26 = {
     k.camera(S.tele, S.teleHole); for (const [x, y] of [[9.1, 42], [9.1, 50]]) { D(x, y, 0.4, '#efeeeb'); D(x, y, 0.24, '#8a8988'); }
     k.steel(S.post, '#d9d8d6');
 
-    k.battery(S.battery, {
-      veil: [shape([[13, 56], [19, 56], [19.6, 67], [24, 71], [55, 71], [58, 67], [58, 56], [64, 56], [64, 74], [58, 78], [58, 108], [62, 114], [62, 127], [56, 127], [55, 118], [18, 118], [16, 127], [10, 127], [11, 114], [16, 108], [16, 78], [13, 74]], 2)],
-      side: [8.6, 89.6, 3.3, 41, UP], name: [12.4, 87.6, 3.7, 20], bars: [[35.6, 69.5, 45.2, 72.6], [14.6, 84, 16.7, 94], [56.4, 84, 58.6, 94], [30, 113.6, 40, 116.4]], code: [27.4, 75, 6.2], pse: [39.5, 88.6],
-      rows: [['2025.11.04', 38, 75.8, 1.9, 12, { weight: 400 }], ['AAeFD/-1K', 38, 78.1, 1.9, 11, { weight: 400 }], ['NotForSale', 38, 80.5, 1.9, 12, { weight: 400 }], ['ASSEMBLED IN VIETNAM', 12, 78.8, 1.2, 12], ['ASSEMBLÉ AU VIETNAM', 12, 80.7, 1.2, 12], ['c', 13.4, 84, 1.6, 2],
-        ['Factory: Samsung SDI VIETNAM Co., Ltd.', 12.3, 90, 1.25, 22.6], ['Secondary Li-ion Battery', 12.3, 92.1, 1.25, 25.4], ['Rated Energy: 16.33 Wh, 1ICP5/64/74', 12.3, 94.4, 1.25, 20], ['Typical Capacity: 4300 mAh', 12.3, 96.3, 1.25, 18], ['Model: EB-BS942ABY', 12.3, 98.2, 1.5, 21.8, { weight: 600 }], ['Nominal Voltage / Charging limit voltage', 12.3, 100.3, 1.2, 22.4], ['Rated Capacity / GB 31241-2022', 12.3, 102.3, 1.2, 20.6], ['EPR 452288302959765127', 18, 104.6, 1.3, 14.4],
-        ['Warning: Do not disassemble, crush, puncture,', 12.3, 106.5, 1.15, 19.8], ['heat, burn or reuse.', 12.3, 108.2, 1.15, 17.8], ['Authorized Service Provider Only.', 12.3, 110.3, 1.15, 18], ['S', 59.4, 92.8, 3.2, 2, { weight: 400 }], ['Li-ion', 56.8, 100.4, 2, 5], ['IS 16046 (Part 2)/', 49, 102.8, 1.6, 11], ['IEC 62133-2', 51, 104.9, 1.6, 8], ['R-41152579', 47.6, 112.4, 1.8, 9.8, { weight: 600 }], ['www.bis.gov.in', 47.4, 114.5, 1.7, 11.4]],
-      loop: [57.4, 89.4, 4], ce: [43, 100.4], bin: [44, 110.6, 0.8], arrows: [[18.8, 67.8, -0.75], [16, 78.7, 2.4], [57.4, 106.4, -0.75], [57.8, 68, -2.4], [18.4, 121.6, 0.8]],
-    });
+    k.battery(S.battery, CELL);
 
     p.fill(S.panel, '#131315'); p.line(S.panel, 'rgba(255,255,255,.22)', 0.16); T('AMB62', 23, 130, 0.9, '#d9d9d6'); p.fill(S.film, p.grad(22, 131, 27, 137, [[0, '#2c4f8e'], [1, '#101f45']])); p.line(S.film, 'rgba(180,205,255,.35)', 0.14); for (let i = 0; i < 12; i++) B(9.6 + i * 1.08, 135.8, 10.2 + i * 1.08, 137.2, i % 3 ? '#cfc3ab' : '#8a6a4c'); B(9.8, 138, 14, 139.2, '#8d8a84', 0.1);
     k.motor(27.8, 128.9, 42.6, 136.7, [[28.4, 129.5, 30.6, 136.1], [39.7, 129.5, 42, 136.1]]);
