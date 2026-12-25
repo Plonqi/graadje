@@ -67,7 +67,8 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, sight = [],
   const get = el('button', { className: 'main', onclick: () => source.installUpdate() });
   const browser = el('button', { className: 'soft', textContent: 'Via de browser', onclick: () => source.openUpdate() });
   const tip = el('div', { className: 'notice' }, el('p', { textContent: 'Tip: zet Automatische blokkering even uit, anders houdt je telefoon de update tegen. Dat doe je bij Instellingen > Beveiliging en privacy. Zet hem daarna weer aan.' }));
-  const look = el('button', { className: 'soft', textContent: 'Nu kijken', onclick: () => { const no = source.checkUpdate(); if (no) { found.textContent = no; return; } S = { ...S, update: { ...S.update, state: 'bezig' } }; refresh(); } });
+  const look = el('button', { className: 'soft', textContent: 'Nu kijken', onclick: () => { const no = source.checkUpdate(); if (no) { found.textContent = no; return; } asked = true; S = { ...S, update: { ...S.update, state: 'bezig' } }; refresh(); } });
+  let asked = false; // zelf op Nu kijken gedrukt: dan brengen we je naar de update toe
   function updates() {
     const u = S.update ?? { auto: true }, day = u.at && new Date(u.at), today = day && day.toDateString() === new Date().toDateString();
     const when = day ? ` Laatst gekeken: ${today ? 'vandaag' : day.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })} om ${day.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.` : '';
@@ -86,6 +87,11 @@ export function settingsMenu({ root, source, now, onTrack, onUpdate, sight = [],
       : u.ready ? `Je hebt nu versie ${u.current}. Je instellingen en metingen blijven bewaard.`
         : u.state === 'goed' ? `Je hebt de nieuwste versie: ${u.current}.${when}` : u.current ? `Je hebt versie ${u.current}.${when}` : '';
     found.hidden = !found.textContent; auto.closest('.card').classList.toggle('first', !!u.ready); onUpdate?.(!!u.ready);
+    if (asked && u.state !== 'bezig') {
+      asked = false;
+      // Het blok staat nu bovenaan; op de telefoon in beeld schuift #menu, anders het hele venster
+      if (u.ready) for (const box of [root, root.closest('dialog')]) box?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
   const about = el('p');
 
