@@ -156,6 +156,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
 | `src/mat.js` | legt de achtergrond en het gereedschap achter de telefoon |
+| `src/tools.js` | het pincet en de spudger oppakken en terugleggen |
 | `tools/mat.py` | rekent de foto's van de blauwe mat en het gereedschap door met Blender |
 | `tools/tafel.py` | rekent eikenhout, marmer, snijmat, leisteen en leer door met Blender |
 | `tools/blender_kit.py`, `tools/mat-web.py` | gedeeld gereedschap voor Blender, en het verkleinen van de foto's voor de app |
