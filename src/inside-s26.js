@@ -4,6 +4,7 @@
  * zodat de laadprint eronder zichtbaar blijft.
  */
 import { shape, box, flex, fork, eightSided, LIGHT } from './inside-s26-kit.js';
+import { looseS26 } from './loose-s26.js';
 
 const TEAL = ['#2c5f6c', 'rgba(120,176,186,.36)', 'rgba(8,42,52,.5)'], BLUE = ['#295473', 'rgba(116,164,196,.36)', 'rgba(8,32,54,.5)'];
 const TAN = ['#cdb9a0', '#a98d6c'], PALE = ['#dfddd6', '#c9c6bf'], MIX = ['#cdb797', '#2a2c30', '#dcd9d2', '#8a6a4c'], ICE = ['#b9cde0', '#e2e0da'];
@@ -53,25 +54,11 @@ const CELL = {
   loop: [57.4, 89.4, 4], ce: [43, 100.4], bin: [44, 110.6, 0.8], arrows: [[18.8, 67.8, -0.75], [16, 78.7, 2.4], [57.4, 106.4, -0.75], [57.8, 68, -2.4], [18.4, 121.6, 0.8]],
 };
 
-/** Stekkers op de moederprint, onder de twee bovenste doppen van de kabels. */
-const PLUGS = [[26.2, 48.1, 36.2, 50.1], [44.4, 48.1, 54.6, 50.1]];
-
-/** De bak waar de batterij in lag: donker metaal met de koelplaat van de processor erin, die van boven tot over de helft doorloopt. */
-function well({ p, g, path }) {
-  const all = box(4.9, 55.9, 67.7, 127.7, 1.2);
-  p.fill(all, p.grad(5, 56, 68, 128, [[0, '#2b2d34'], [0.5, '#24262c'], [1, '#2a2c33']]));
-  p.clip(all, () => {
-    for (let x = 9, i = 0; x < 65; x += 2.9, i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.09)'; g.fillRect(x, 62, 1.5, 61); } // sporen van de lijm
-    const edge = shape([[7, 59.4], [8.6, 57.6], [64, 57.6], [65.6, 59.4], [65.6, 124.2], [64, 126], [8.6, 126], [7, 124.2]], 0.9); p.line(edge, 'rgba(0,0,0,.6)', 0.5); p.line(edge.map(([x, y]) => [x + 0.2, y + 0.2]), 'rgba(255,255,255,.12)', 0.16);
-    // Koelplaat: dof metaal met kleine putjes en een glanzende groef langs de rand
-    const plate = shape([[21.6, 55], [54.8, 55], [56, 61], [56, 104], [56.8, 106.4], [18, 106.4], [18.6, 104], [18.6, 66], [21.6, 60.6]], 1.2);
-    p.line(plate, 'rgba(0,0,0,.5)', 0.9); p.fill(plate, p.grad(18, 56, 56, 106, [[0, '#4d4a44'], [0.45, '#5c5850'], [1, '#48453f']])); p.brush(plate, 18, 57, 0.05, 12); p.line(plate, 'rgba(214,206,190,.3)', 0.16);
-    p.clip(plate, () => { for (let y = 57.4, r = 0; y < 103.6; y += 1.1, r++) for (let x = 22 + (r % 2) * 0.65; x < 52.6; x += 1.3) { g.fillStyle = 'rgba(0,0,0,.13)'; g.beginPath(); g.arc(x, y, 0.32, 0, 7); g.fill(); g.fillStyle = 'rgba(255,246,226,.07)'; g.beginPath(); g.arc(x + 0.12, y + 0.16, 0.24, 0, 7); g.fill(); } });
-    const rim = shape([[23, 50], [23, 60.6], [20.4, 65.6], [20.4, 104.4], [53.8, 104.4], [53.8, 61], [54, 50]], 1.4); p.line(rim, 'rgba(0,0,0,.4)', 0.8); p.line(rim, '#b9b1a0', 0.3); p.line(rim, 'rgba(255,252,240,.55)', 0.1);
-    for (let x = 21; x < 54; x += 0.9) path([[x, 105.1], [x, 105.7]], 'rgba(230,222,204,.35)', 0.1);
-    const shade = (x0, y0, x1, y1, X, Y, w, h) => { g.fillStyle = p.grad(x0, y0, x1, y1, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(X, Y, w, h); }; // de wanden werpen schaduw in de bak
-    shade(0, 55.9, 0, 59.4, 4, 55.9, 65, 3.5); shade(4.9, 0, 7.4, 0, 4.9, 55, 2.5, 74); shade(67.7, 0, 66.2, 0, 66.2, 55, 1.5, 74); shade(0, 127.7, 0, 126.4, 4, 126.4, 65, 1.3);
-  });
+/** Het frame om de onderdelen heen. */
+function rim({ p, g, B, O }) {
+  g.fillStyle = '#25252c'; g.fillRect(0, 0, 80, 170);
+  p.fill(shape([[4, 20], [7, 7], [14, 3], [64, 2.6], [68.4, 8], [68.4, 54], [4.4, 54]], 1.6), '#1b1b20'); B(4, 53.4, 68.4, 128.6, '#141417', 1); p.fill(shape([[4, 129], [68, 128.6], [67.6, 141], [62, 146.6], [12, 147], [6, 144.6], [4, 138]], 1.4), '#1a1a1f');
+  for (const q of [[3.1, 26.4, 4.2, 33.2], [3.1, 33.6, 4.2, 36.9], [3, 40.1, 4.2, 45.6], [4.2, 42.1, 5.4, 45.4], [3.1, 53.6, 4.2, 57.2], [3.1, 58.3, 4.2, 62], [3.1, 62.6, 4.2, 65.2]]) { B(...q, '#a9a8a6', 0.25); B(q[0] + 0.12, q[1] + 0.2, q[0] + 0.4, q[3] - 0.2, '#e4e3e0'); }
 }
 
 export const s26 = {
@@ -79,11 +66,11 @@ export const s26 = {
   sockets: [[56.2, 28.5, 58.2, 34.1], [59, 37.6, 61, 40.8], [61.2, 46.5, 66.3, 48.9], [33.2, 137.3, 39.9, 139.4, 0.1], [48.6, 131.1, 57.9, 133.1, 0.1], [59.6, 131, 61.7, 135.5, 0.1]],
   tubes: [[0, 4.4, 1.7, 1.75, 3.7], [1, 5, 2.6, 1.15, 4.4], [2, 3.35, 2.2, 1.1, 2.9]],
   pieces: [
-    [S.board, 'floor', 0.35, 'print'], [S.canA, 0.35, 1.45, 'metal', 0.3], [S.canB, 0.35, 1.45, 'metal', 0.3],
-    [S.battery, 'floor', 1.9, 'cell', 0.6, 'battery'], [S.panel, 'floor', -0.2, 'print'], [S.film, 'floor', 0, 'cell', 0.03], [S.motor, 'floor', 1.3, 'metal', 0.3], [S.sub, 'floor', 0.1, 'print'], [S.usb, 'floor', 1.5, 'metal', 0.5], [S.usbSide, 'floor', 1.1, 'metal'], [S.earTop, 'floor', 1, 'metal'], [S.earLow, 'floor', 1, 'metal'],
-    [S.wide, 'floor', 1.9, 'metal'], [S.bridge, 'floor', 1.5, 'metal'], [S.main, 'floor', 2.7, 'metal', 0.35], [S.holder, 'floor', 1.1, 'print', 0.2], [S.tele, 'floor', 2.3, 'metal', 0.3], [S.post, 'floor', 1.5, 'metal', 0.2],
-    [S.plastic, 'floor', 2.45, 'cap'], [S.plate, 2.4, 2.75, 'steel', 0.1], [S.flash, 1, 2.85, 'white', 0.12],
-    [S.screen, 2, 2.14, 'flex', 0.03, 'cables'], [S.data, 2, 2.16, 'flex', 0.03, 'cables'], [S.antenna, 1.98, 2.1, 'flex', 0.03, 'cables'], [S.tab, 0.4, 1.2, 'flex', 0.05], [S.tabOrange, 0.4, 1.1, 'flex', 0.05], [S.curl, 1.3, 1.45, 'flex', 0.03],
+    [S.board, 'floor', 0.35, 'print', undefined, 'board'], [S.canA, 0.35, 1.45, 'metal', 0.3, 'board'], [S.canB, 0.35, 1.45, 'metal', 0.3, 'board'],
+    [S.battery, 'floor', 1.9, 'cell', 0.6, 'battery'], [S.panel, 'floor', -0.2, 'print'], [S.film, 'floor', 0, 'cell', 0.03], [S.motor, 'floor', 1.3, 'metal', 0.3, 'motor'], [S.sub, 'floor', 0.1, 'print', undefined, 'sub'], [S.usb, 'floor', 1.5, 'metal', 0.5, 'sub'], [S.usbSide, 'floor', 1.1, 'metal', undefined, 'sub'], [S.earTop, 'floor', 1, 'metal', undefined, 'sub'], [S.earLow, 'floor', 1, 'metal', undefined, 'sub'],
+    [S.wide, 'floor', 1.9, 'metal', undefined, 'cameras'], [S.bridge, 'floor', 1.5, 'metal', undefined, 'cameras'], [S.main, 'floor', 2.7, 'metal', 0.35, 'cameras'], [S.holder, 'floor', 1.1, 'print', 0.2, 'cameras'], [S.tele, 'floor', 2.3, 'metal', 0.3, 'cameras'], [S.post, 'floor', 1.5, 'metal', 0.2, 'cameras'],
+    [S.plastic, 'floor', 2.45, 'cap', undefined, 'cap'], [S.plate, 2.4, 2.75, 'steel', 0.1, 'cap'], [S.flash, 1, 2.85, 'white', 0.12, 'cap'],
+    [S.screen, 2, 2.14, 'flex', 0.03, 'cables'], [S.data, 2, 2.16, 'flex', 0.03, 'cables'], [S.antenna, 1.98, 2.1, 'flex', 0.03, 'cables'], [S.tab, 0.4, 1.2, 'flex', 0.05, 'board'], [S.tabOrange, 0.4, 1.1, 'flex', 0.05, 'board'], [S.curl, 1.3, 1.45, 'flex', 0.03, 'plug'],
     [box(25.1, 47.4, 37.3, 50.7, 0.35), 1.1, 2.3, 'steel', undefined, 'cables'], [box(43.2, 47.4, 55.7, 50.7, 0.35), 1.1, 2.3, 'steel', undefined, 'cables'], [box(48.2, 130.5, 57.8, 133.8, 0.3), 1, 2.3, 'steel', undefined, 'cables'], [box(33, 136.9, 39.6, 140, 0.3), 1, 2.3, 'steel', undefined, 'cables'],
     [S.speaker, 'floor', 2.5, 'cap', 0.3, 'speaker'], [S.cone, 2.45, 2.75, 'steel', 0.1, 'speaker'],
   ],
@@ -104,19 +91,11 @@ export const s26 = {
     [44.7, 135.3, 0.9, 0], [29.9, 138.6, 0.8, 1], [43, 138.6, 0.8, 1], [66, 130.8, 1.05, 0], [65.4, 139.8, 1.05, 0], [28.9, 144.5, 1.15, 0], [8.2, 144, 2.55, 0, 'speaker'], [25.6, 130.2, 2.55, 0, 'speaker'],
   ],
 
-  // Wat eraf kan in de reparatiemodus. Van de gewone S26 zonder batterij is geen foto gevonden: de bak is nagetekend van een S25
-  // (iFixit) en de S26 Ultra (Samsungs handleiding) heeft net zo'n koelplaat. De plek en de maat ervan zijn dus bij benadering.
-  loose: {
-    speaker: { name: 'Luidspreker' },
-    cables: { name: 'Lintkabels', needs: ['speaker'], long: true, under: { pieces: PLUGS.map((q) => [box(...q, 0.12), 0.35, 0.9]), paint: (k) => PLUGS.forEach((q) => k.socket(...q)) } },
-    battery: { name: 'Batterij', needs: ['cables'], face: (k) => k.battery(S.battery, { ...CELL, bare: true }), under: { pieces: [[box(4.9, 55.9, 67.7, 127.7, 1.2), 'floor', 0.05]], paint: well } },
-  },
+  loose: looseS26(S, CELL, rim), // wat eraf kan in de reparatiemodus
 
   base(k) {
     const { p, g, T, B, D, O, path } = k;
-    g.fillStyle = '#25252c'; g.fillRect(0, 0, 80, 170);
-    p.fill(shape([[4, 20], [7, 7], [14, 3], [64, 2.6], [68.4, 8], [68.4, 54], [4.4, 54]], 1.6), '#1b1b20'); B(4, 53.4, 68.4, 128.6, '#141417', 1); p.fill(shape([[4, 129], [68, 128.6], [67.6, 141], [62, 146.6], [12, 147], [6, 144.6], [4, 138]], 1.4), '#1a1a1f');
-    for (const q of [[3.1, 26.4, 4.2, 33.2], [3.1, 33.6, 4.2, 36.9], [3, 40.1, 4.2, 45.6], [4.2, 42.1, 5.4, 45.4], [3.1, 53.6, 4.2, 57.2], [3.1, 58.3, 4.2, 62], [3.1, 62.6, 4.2, 65.2]]) { B(...q, '#a9a8a6', 0.25); B(q[0] + 0.12, q[1] + 0.2, q[0] + 0.4, q[3] - 0.2, '#e4e3e0'); }
+    rim(k);
     B(4.1, 46.7, 6.1, 49.1, '#c9782c', 0.2); B(4.9, 46.7, 5.2, 49.1, '#f1b878'); O(3.6, 66, 0.55, '#9c9b99', 0.22);
     k.groove([[66.4, 16.4], [66.4, 44]]); k.groove([[63.6, 3.2], [63.8, 5]]); B(65.4, 16.4, 68.4, 44, 'rgba(8,8,10,.55)', 0.3); T('K', 46.6, 4.5, 1.7, '#d8d7d3', { weight: 700 });
 

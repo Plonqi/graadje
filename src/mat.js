@@ -11,8 +11,11 @@ import staand from './mat/staand.webp';
 import liggend from './mat/liggend.webp';
 import pincet from './mat/pincet.webp';
 import nylon from './mat/nylon.webp';
+import schroevendraaier from './mat/schroevendraaier.webp';
+import zuignap from './mat/zuignap.webp';
+import BENCH from './bench.json';
 
-const PHOTOS = { staand, liggend, pincet, nylon }, loaded = {};
+const PHOTOS = { staand, liggend, pincet, nylon, schroevendraaier, zuignap }, loaded = {};
 window.graadjeFoto = (name, url) => { loaded[name] = url; }; // zo meldt mat/<naam>.js zich
 const script = (name) => new Promise((ok, no) => { const s = document.createElement('script'); s.onload = () => { s.remove(); ok(loaded[name]); delete loaded[name]; }; s.onerror = no; s.src = `mat/${name}.js`; document.head.append(s); });
 const file = async (name) => { const url = PHOTOS[name] ?? await script(name); return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); };
@@ -24,7 +27,15 @@ const TALL = { w: 390, shelf: 176, foot: 936, step: 15, seam: 416, most: 18, fad
 const LONG = 1086;
 // Liggend is alles even groot, en hier ligt de telefoon
 const WIDE = { w: 1440, h: 900, x: 475, y: 491, phone: 610 };
-const TOOL = { pincet: { w: 90, h: 440, len: 380 }, nylon: { w: 90, h: 390, len: 330 } };
+const TOOL = { pincet: { w: 90, h: 440, len: 380 }, nylon: { w: 90, h: 390, len: 330 }, schroevendraaier: { w: 90, h: 440, len: 380 }, zuignap: { w: 200, h: 200, len: 142, wide: true } };
+
+/** De foto van de grote werkbank voor de reparatiemodus: 'bank-staand' of 'bank-liggend'. Het podium legt hem neer (layTable). */
+export const benchPhoto = (name) => file(name);
+/** Het gereedschap op die werkbank, in de vorm die tools.js verwacht. `mm` is de plek vanaf het midden van de telefoon. */
+export async function benchTools(form) {
+  const { gereedschap, phone: [px, py] } = BENCH[form], list = Object.entries(gereedschap), ids = list.map(([name]) => (name === 'spudger' ? 'nylon' : name)), imgs = await Promise.all(ids.map(photo));
+  return { spots: list.map(([, [x, y, len]], i) => { const t = TOOL[ids[i]]; return { id: ids[i], img: imgs[i], w: t.w, h: t.h, spec: t.len, wide: t.wide, mm: [x - px, py - y, len], x: 0, y: 0, len: 1, turn: 0 }; }), set() {} };
+}
 
 /** Legt een stuk gereedschap neer; de schaduw zit al in de foto. */
 function lay(g, img, spec, x, y, len, turn) {

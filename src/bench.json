@@ -1,0 +1,15 @@
+{
+  "uitleg": "De werkbank van de reparatiemodus, in mm vanaf de hoek linksboven. foto: het stuk dat tools/mat.py doorrekent. vak: midden, breedte en hoogte van een onderdeel; turn: een kwartslag gedraaid. schroef: eerste vakje, steek en aantal per rij. gereedschap: midden en lengte.",
+  "staand": {
+    "size": [206, 326], "foto": [-45, -62, 251, 500], "phone": [88, 76],
+    "vak": { "back": [169, 76, 72, 150], "coil": [32, 214, 63, 112], "battery": [103, 194, 63, 72], "cables": [171, 205.5, 58, 95], "cap": [103, 250, 56, 26], "speaker": [171, 269, 64, 18], "board": [103, 286, 46, 31], "cameras": [31, 287.5, 47, 21, "turn"], "sub": [31, 314.5, 42, 19], "motor": [91, 312.5, 15, 8], "plug": [113, 312.5, 8, 6] },
+    "schroef": [143, 289, 8, 8],
+    "gereedschap": { "pincet": [8, 56, 108], "schroevendraaier": [22, 56, 108], "spudger": [36, 56, 100], "zuignap": [22, 133, 36] }
+  },
+  "liggend": {
+    "size": [352, 222], "foto": [-60, -62, 412, 330], "phone": [88, 76],
+    "vak": { "back": [169, 76, 72, 150], "coil": [246, 57, 63, 112], "battery": [318, 37, 63, 72], "cables": [52, 192, 95, 58, "turn"], "cap": [318, 95, 56, 26], "sub": [246, 136, 42, 19], "speaker": [318, 123, 64, 18], "board": [134, 180, 46, 31], "cameras": [174, 187, 21, 47], "motor": [299, 145, 15, 8], "plug": [320, 145, 8, 6] },
+    "schroef": [200, 170, 8, 8],
+    "gereedschap": { "pincet": [8, 56, 108], "schroevendraaier": [22, 56, 108], "spudger": [36, 56, 100], "zuignap": [22, 133, 36] }
+  }
+}

@@ -23,5 +23,9 @@ test('elke achtergrond is compleet', () => {
       assert.ok(js.startsWith(`graadjeFoto('${g.id}-${form}','data:image/webp;base64,`)); assert.ok(js.includes(readFileSync(at(`src/mat/${g.id}-${form}.webp`), 'base64')), 'draai npm run build');
     }
   }
-  assert.equal(readdirSync(at('web/mat')).length, GROUNDS.length * 3 - 2, 'de blauwe mat is een plaatje, elke andere achtergrond een plaatje en twee scripts; het gereedschap zit alleen op de blauwe mat');
+  for (const form of ['staand', 'liggend']) { // de werkbank van de reparatiemodus
+    const [x0, y0, x1, y1] = JSON.parse(readFileSync(at('src/bench.json'), 'utf8'))[form].foto, [w, h] = size(`src/mat/bank-${form}.webp`); assert.ok(Math.abs(h / w - (y1 - y0) / (x1 - x0)) < 0.002, `werkbank ${form}`);
+    assert.ok(readFileSync(at(`web/mat/bank-${form}.js`), 'utf8').includes(readFileSync(at(`src/mat/bank-${form}.webp`), 'base64')), 'draai npm run build');
+  }
+  assert.equal(readdirSync(at('web/mat')).length, GROUNDS.length * 3, 'de blauwe mat is een plaatje en twee werkbanken, elke andere achtergrond een plaatje en twee scripts; het gereedschap zit alleen op de blauwe mat');
 });

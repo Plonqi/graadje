@@ -150,8 +150,9 @@ export const eightSided = (x0, y0, x1, y1, c, r = 0.5) => shape([[x0 + c, y0], [
 /**
  * Bouwt een toestel uit een lijst onderdelen: [vorm, onder, boven, materiaal, afronding, los onderdeel].
  * Hoogtes gelden voor een toestel van 7,2 mm dik; dikkere toestellen schuiven mee.
+ * Heeft het model `loose`, dan komt er een functie uit die er losse onderdelen van maakt (zie loose.js).
  */
-export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, tone }) {
+export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, tone, lid }) {
   ready();
   const lift = T / 2 - 3.6, floor = model.floor === undefined ? -T / 2 + 1.5 : model.floor + lift, board = 0.35 + lift, sub = 0.1 + lift;
   // Bij de iPhones heeft het frame binnenin dezelfde kleur als buiten
@@ -161,41 +162,60 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
   const b = bench({ W, H, group, inside, ...art, level: (z) => (z === 'top' ? board : sub) }), { M, piece, tube, chips, parts, screws } = b;
   const z = (v) => (v === 'floor' ? floor : v + lift);
   if (model.glass) M.lens.color.set(model.glass);
-  tray(M.tray, floor);
-  const loose = model.loose && new Loose(group, model.loose, { W, H }); // wat eraf kan, zie loose.js
-  for (const [s, z0, z1, mat, bevel = 0.12, name] of model.pieces) { const m = piece(s, z(z0), z(z1), M[mat], bevel); if (loose && name) loose.part(name).art.add(m); }
-  for (const [x0, y0, x1, y1, low = 0.35] of model.sockets) piece(box(x0, y0, x1, y1, 0.12), z(low), z(low + 0.55), M.print, 0.06);
-  for (const [i, r, z0, len, glass, dx = 0, dy = 0] of model.tubes) tube((lenses[i]?.x ?? i[0]) + dx, (lenses[i]?.y ?? i[1]) + dy, r, z(z0), len, glass);
+  const ground = tray(M.tray, floor);
+  const pieces = model.pieces.map(([s, z0, z1, mat, bevel = 0.12]) => piece(s, z(z0), z(z1), M[mat], bevel));
+  const sockets = model.sockets.map(([x0, y0, x1, y1, low = 0.35]) => piece(box(x0, y0, x1, y1, 0.12), z(low), z(low + 0.55), M.print, 0.06));
+  const tubes = model.tubes.flatMap(([i, r, z0, len, glass, dx = 0, dy = 0]) => tube((lenses[i]?.x ?? i[0]) + dx, (lenses[i]?.y ?? i[1]) + dy, r, z(z0), len, glass));
   for (const [s, h] of model.prisms ?? []) piece(s, z(h), z(h) + 0.08, M.glass, 0.02);
-  chips(model.chips); parts([], scatter(model.fields, board, sub)); 
-  if (loose) { M.pit = inside({ color: '#08080a', metalness: 0, roughness: 0.9 }); for (const id in model.loose) dress(loose.part(id), { piece, z, inside, W, H }); }
-  screws(model.screws.map(([x, y, h, solid]) => [x, y, 'any', z(h), solid]), (i) => {
-    const [x, y, h, solid, name] = model.screws[i]; if (!loose || !(solid || name)) return group;
-    return (solid ? loose.find(`screw-${i}`) ?? loose.screw(i, b.X(x), b.Y(y), z(h), M) : loose.part(name)).art;
-  });
-  return { loose: loose?.finish() };
+  const blocks = chips(model.chips), spots = scatter(model.fields, board, sub), specks = parts([], spots);
+  const bolts = screws(model.screws.map(([x, y, h, solid]) => [x, y, 'any', z(h), solid]));
+  if (!model.loose) return null;
+  return () => {
+    ready(); const L = new Loose(group, model.loose, { W, H }), { zones } = model.loose, outer = lid?.parent, add = (name, ...meshes) => name && L.part(name).art.add(...meshes);
+    M.pit = inside({ color: '#08080a', metalness: 0, roughness: 0.9 });
+    pieces.forEach((m, i) => add(model.pieces[i][5], m)); add(zones.tubes, ...tubes);
+    sockets.forEach((m, i) => add(zones[model.sockets[i][1] < H / 2 ? 'top' : 'bot'], m)); blocks.forEach((m, i) => add(zones[model.chips[i][4]], m));
+    for (const m of specks) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } // de weerstandjes per printplaat
+    for (const [name, low] of [['top', board], ['bot', sub]]) add(zones[name], ...parts([], spots.filter((q) => q[5] === low)));
+    if (lid && L.spec.back) { lid.position.z = 0; L.part('back').art.add(lid); } // de rug kan net omhoog staan
+    for (const p of [...L.parts]) dress(p, { piece, z, inside, W, H });
+    for (const p of [...L.parts]) {
+      for (const n of p.holes ?? []) if (!model.screws[n][3]) p.art.add(...bolts[n]);
+      for (const q of p.screws ?? []) {
+        const [n, top] = [q].flat(), [x, y, h, solid] = model.screws[n], host = L.parts.find((o) => o.holes?.includes(n)), at = z(top ?? h);
+        L.screw(n, { x: b.X(x), y: b.Y(y), z: at, needs: p.needs, only: !solid, host: host?.art ?? group, head: solid ? bolts[n] : screws([[x, y, 'any', at, 1]])[0] }, M);
+        p.needs = [...p.needs, `screw-${n}`]; // eerst de schroefjes, dan pas het onderdeel
+      }
+    }
+    if (model.loose.frame) { // de lege telefoon, zonder de onderdelen die op de grote tekening staan
+      const k = 14, map = canvasTexture(Math.round(W * k), Math.round(H * k), (g) => { g.scale(k, k); model.loose.frame(brushes(painter(g, k))); }); L.ground = { mesh: ground, looks: [ground.material, inside({ map, metalness: 0.25, roughness: 0.6 })] };
+    }
+    return L.finish(outer);
+  };
 }
 
 /**
- * Eigen tekeningen van een los onderdeel: wat eronder zit (op de grote tekening staat daar het onderdeel zelf),
- * en met `face` hoe het er los uitziet.
+ * Eigen tekeningen van een los onderdeel. `more`: lagen { pieces: [[vorm, onder, boven]], paint, metal } die je alleen in de
+ * reparatiemodus ziet. `face`: hoe het er los uitziet, zonder de schaduwen van de telefoon.
  */
 function dress(part, { piece, z, inside, W, H }) {
-  const { under: u, face, art, bed } = part, k = 12;
+  const { more = [], face, art } = part, k = 14;
   /** Tekent het stuk rond deze punten en geeft een functie die een vorm daarmee bekleedt. */
-  const sheet = (pts, paint, look) => {
+  const sheet = (pts, paint, metal = 0.08, roughness = 0.36) => {
     const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-    const map = canvasTexture(Math.round(w * k), Math.round(h * k), (g) => { g.scale(k, k); g.translate(-x0, -y0); paint(brushes(painter(g, k))); }), mat = inside({ map, ...look });
+    const map = canvasTexture(Math.round(w * k), Math.round(h * k), (g) => { g.scale(k, k); g.translate(-x0, -y0); paint(brushes(painter(g, k))); }), mat = inside({ map, metalness: metal, roughness });
     return (m) => {
       const p = m.geometry.attributes.position, t = m.geometry.attributes.uv; m.material = mat;
       for (let i = 0; i < p.count; i++) t.setXY(i, (p.getX(i) + W / 2 - x0) / w, 1 - (H / 2 - p.getY(i) - y0) / h);
       return m;
     };
   };
-  if (u) { const skin = sheet(u.pieces.flatMap(([s]) => s), u.paint, { metalness: 0.3, roughness: 0.5 }); for (const [s, a, c] of u.pieces) bed.add(skin(piece(s, z(a), a === 'floor' ? z(a) + c : z(c), null, 0.03))); }
+  part.only = part.more ? more.flatMap(({ pieces, paint, metal, rough }) => {
+    const skin = sheet(pieces.flatMap(([s]) => s), paint, metal, rough); return pieces.map(([s, a, c, bevel = 0.04]) => { const m = skin(piece(s, z(a), z(c), null, bevel)); art.add(m); return m; });
+  }) : [];
   if (face) { // een tweede exemplaar, dat het eerste vervangt zodra het loskomt
     const [m] = art.children, p = m.geometry.attributes.position, pts = Array.from({ length: p.count }, (_, i) => [p.getX(i) + W / 2, H / 2 - p.getY(i)]);
-    const bare = new THREE.Mesh(m.geometry.clone(), m.material); sheet(pts, face, { metalness: 0.08, roughness: 0.36 })(bare); bare.visible = false; art.add(bare); part.swap = [m, bare];
+    const bare = new THREE.Mesh(m.geometry.clone(), m.material); sheet(pts, face)(bare); bare.visible = false; art.add(bare); part.swap = [m, bare];
   }
 }
 

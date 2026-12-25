@@ -138,29 +138,35 @@ test('het binnenscherm buigt mee bij het openklappen en ligt open helemaal vlak'
 
 /** Bouwt de losse onderdelen zonder beeld: alleen de lijst, de plekken en de volgorde. */
 const looseOf = (model, W, H) => {
-  const L = new Loose(new THREE.Group(), model.loose, { W, H }), M = { screw: new THREE.MeshBasicMaterial() }; M.slot = M.pit = M.screw;
-  model.pieces.forEach(([s, , , , , name]) => { if (!name) return; const xs = s.map((q) => q[0]), ys = s.map((q) => q[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1)); m.position.set(Math.min(...xs) + w / 2 - W / 2, H / 2 - Math.min(...ys) - h / 2, 0); L.part(name).art.add(m); });
-  model.screws.forEach(([x, y, h, solid], i) => solid && L.screw(i, x - W / 2, H / 2 - y, h, M));
+  const M = { slot: new THREE.MeshBasicMaterial() }, plate = (pts) => { const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1), M.slot); m.position.set(Math.min(...xs) + w / 2 - W / 2, H / 2 - Math.min(...ys) - h / 2, 0); return m; };
+  M.pit = M.screw = M.slot; const L = new Loose(new THREE.Group(), model.loose, { W, H });
+  for (const [s, , , , , name] of model.pieces) if (name) L.part(name).art.add(plate(s));
+  for (const p of [...L.parts]) {
+    p.only = (p.more ?? []).flatMap((q) => q.pieces.map(([s]) => plate(s))); if (p.only.length) p.art.add(...p.only);
+    for (const q of p.screws ?? []) { const [n, z = 0] = [q].flat(), [x, y, , solid] = model.screws[n]; L.screw(n, { x: x - W / 2, y: H / 2 - y, z, needs: p.needs, only: !solid, host: L.group, head: [] }, M); p.needs = [...p.needs, `screw-${n}`]; }
+  }
   return L.finish();
 };
-const run = (L, away = true, s = 12) => { for (let i = 0; i < s * 60; i++) if (!L.tick(1 / 60, away)) return true; return false; };
+const run = (L, away = true, s = 20) => { for (let i = 0; i < s * 60; i++) if (!L.tick(1 / 60, away)) return true; return false; };
 
 for (const [kind, model] of Object.entries({ ...MODELS, ...IPHONE, ...GALAXYZ, ...GALAXY, ...PIXEL9, ...OTHER }).filter(([, m]) => m.loose)) test(`losse onderdelen van ${kind} gaan eruit en weer terug`, () => {
-  const [W, H] = PHONES.find((p) => p.inside === kind).size, L = looseOf(model, W, H), ids = L.parts.map((p) => p.id);
-  for (const [, , , , , name] of model.pieces) assert.ok(!name || model.loose[name], name);
-  for (const [id, q] of Object.entries(model.loose)) { assert.ok(q.name && L.find(id).art.children.length, id); for (const n of q.needs ?? []) assert.ok(model.loose[n], n); }
+  const [W, H] = PHONES.find((p) => p.inside === kind).size, L = looseOf(model, W, H), ids = L.parts.map((p) => p.id), { parts, zones } = model.loose;
+  for (const [, , , , , name] of model.pieces) assert.ok(!name || parts[name], name);
+  for (const name of Object.values(zones)) assert.ok(parts[name], name);
+  for (const [id, q] of Object.entries(parts)) { assert.ok(q.name && L.find(id).art.children.length, id); for (const n of q.needs ?? []) assert.ok(parts[n], n); }
+  const holes = Object.values(parts).flatMap((q) => q.holes ?? []); assert.equal(new Set(holes).size, holes.length, 'een gaatje zit in twee onderdelen'); for (const n of holes) assert.ok(model.screws[n], `gaatje ${n}`);
   assert.ok(L.home);
-  L.want(['battery']); assert.deepEqual([...L.wanted].sort(), ['battery', 'cables', 'speaker']); // wat erop ligt, gaat mee
-  assert.deepEqual(L.blockers('speaker'), ['cables']); assert.deepEqual(L.blockers('battery'), []);
-  L.want([]); assert.deepEqual(L.blockers('battery'), ['cables']); L.want(['bestaat-niet']); assert.equal(L.wanted.size, 0);
-  L.want(ids); while (L.find('cables').t === 0) { L.tick(1 / 60, true); assert.equal(L.find('battery').t, 0); } // op volgorde
-  assert.ok(run(L)); assert.ok(L.parts.every((p) => p.t === 1));
-  for (const wide of [false, true]) { // op de mat ligt niets op elkaar of op de telefoon
-    L.arrange(wide);
-    const boxes = [['telefoon', 0, 0, W, H], ...L.parts.map((p) => { const t = p.rest.turn === Math.PI / 2; return [p.id, p.rest.x, p.rest.y, t ? p.size.y : p.size.x, t ? p.size.x : p.size.y]; })];
-    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(Math.abs(a[1] - b[1]) >= (a[3] + b[3]) / 2 || Math.abs(a[2] - b[2]) >= (a[4] + b[4]) / 2, `${a[0]} ligt op ${b[0]}`)));
+  L.want(['battery']); for (const id of ['back', 'coil', 'speaker', 'cables', 'battery']) assert.ok(L.wanted.has(id), id); // wat erop ligt, gaat mee
+  assert.ok(L.blockers('speaker').includes('cables')); assert.deepEqual(L.blockers('battery'), []);
+  L.want([]); assert.ok(L.blockers('battery').includes('cables')); L.want(['bestaat-niet']); assert.equal(L.wanted.size, 0);
+  L.want(ids); assert.ok(L.bare); for (let i = 0; i < 1200 && L.tick(1 / 60, true); i++) for (const p of L.parts) if (p.t) for (const n of p.needs) assert.ok(L.find(n).t > 0.3, `${p.id} voor ${n}`); // op volgorde
+  assert.ok(L.parts.every((p) => p.t === 1));
+  for (const wide of [false, true]) { // op de werkbank past elk onderdeel in zijn vak, en ligt niets op elkaar, op de telefoon of op het gereedschap
+    L.arrange(wide); const b = L.bench, turned = (p) => Math.abs(p.rest.turn - Math.PI / 2) < 0.01 && !p.small;
+    const boxes = [['telefoon', 0, 0, W, H], ...Object.entries(b.gereedschap).map(([n, [x, y, l]]) => [n, x - b.phone[0], b.phone[1] - y, n === 'zuignap' ? l : 10, l]), ...L.parts.map((p) => { const [w, h] = turned(p) ? [p.size.y, p.size.x] : [p.size.x, p.size.y]; assert.ok(w <= p.rest.w + 1 && h <= p.rest.h + 1, `${p.id} past niet: ${w} x ${h}`); return [p.id, p.rest.x, p.rest.y, w, h]; })];
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((c) => assert.ok(Math.abs(a[1] - c[1]) >= (a[3] + c[3]) / 2 || Math.abs(a[2] - c[2]) >= (a[4] + c[4]) / 2, `${a[0]} ligt op ${c[0]}`)));
     const e = L.extent(W, H); for (const [id, x, y, w, h] of boxes) assert.ok(x - w / 2 >= e.x0 - 0.01 && x + w / 2 <= e.x1 + 0.01 && y - h / 2 >= e.y0 - 0.01 && y + h / 2 <= e.y1 + 0.01, `${id} in beeld`);
   }
   assert.ok(run(L, false)); assert.ok(L.home); L.place(-5); // deksel dicht: alles weer precies op zijn plek
-  for (const p of L.parts) { assert.deepEqual(p.node.position.toArray(), p.home.toArray(), p.id); assert.equal(p.bed.visible, false); }
+  for (const p of L.parts) { assert.deepEqual(p.node.position.toArray(), p.home.toArray(), p.id); assert.ok(p.bed.every((m) => !m.visible)); }
 });

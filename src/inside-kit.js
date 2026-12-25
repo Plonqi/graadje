@@ -138,16 +138,14 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
   };
   const tube = (x, y, r, z, len, glass, mat = M.barrel) => {
     const g = new THREE.CylinderGeometry(r * 0.93, r, len, 48).rotateX(Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.set(X(x), Y(y), z + len / 2); group.add(m);
-    const d = new THREE.Mesh(disc(glass), M.lens); d.position.set(X(x), Y(y), z + len + 0.02); group.add(d);
+    const d = new THREE.Mesh(disc(glass), M.lens); d.position.set(X(x), Y(y), z + len + 0.02); group.add(d); return [m, d];
   };
 
-  const chips = (list) => {
-  for (const [x0, y0, x1, y1, z, col, h] of list) {
+  const chips = (list) => list.map(([x0, y0, x1, y1, z, col, h]) => {
     const [a, b] = ZONE[z](x0, y0), [c, d] = ZONE[z](x1, y1), shiny = /c9c4bb|d9b14f/.test(col);
     const g = new THREE.BoxGeometry(c - a, d - b, h), m = new THREE.Mesh(g, inside({ color: col, metalness: shiny ? 0.8 : 0.1, roughness: shiny ? 0.35 : 0.45 }));
-    m.position.set(X((a + c) / 2), Y((b + d) / 2), level(z) + h / 2); group.add(m);
-  }
-  };
+    m.position.set(X((a + c) / 2), Y((b + d) / 2), level(z) + h / 2); group.add(m); return m;
+  });
   /** Weerstandjes en condensatoren in één keer: [x, y, lengte, staand, kleur, z]. */
   const parts = (fields, extra = []) => {
   const spots = [], rnd = rng(77);
@@ -163,16 +161,16 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
     body.setMatrixAt(i, mt.makeScale(up ? w : len * 0.62, up ? len * 0.62 : w, h).setPosition(X(x), Y(y), z + h / 2)); body.setColorAt(i, tint.set(col));
     for (const s of [-1, 1]) caps.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), mt.makeScale(up ? w : len * 0.2, up ? len * 0.2 : w, h * 1.02).setPosition(X(x) + (up ? 0 : s * len * 0.4), Y(y) + (up ? s * len * 0.4 : 0), z + h / 2));
   });
-  group.add(body, caps);
+  group.add(body, caps); return [body, caps];
   };
-  /** Schroeven met kruiskop, en lege draadbussen: [x, y, zone, hoogte, schroef of bus]. `into` zegt per schroef in welke groep hij komt. */
-  const screws = (list, into = () => group) => {
+  /** Schroeven met kruiskop, en lege draadbussen: [x, y, zone, hoogte, schroef of bus]. Geeft per schroef zijn stukjes terug. */
+  const screws = (list) => {
   const cross = new THREE.BoxGeometry(1.05, 0.2, 0.04), cross2 = new THREE.BoxGeometry(0.2, 1.05, 0.04);
-  for (const [i, [x, y, z, h, solid]] of list.entries()) {
-    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; into(i).add(m); };
-    if (solid) { put(new THREE.CylinderGeometry(1.02, 1.1, 0.24, 28).rotateX(Math.PI / 2), M.screw, 0.1); put(cross.clone(), M.slot, 0.22); put(cross2.clone(), M.slot, 0.22); }
-    else { put(new THREE.RingGeometry(0.48, 0.95, 28), M.screw, 0.02); put(disc(0.5), M.slot, 0.01); }
-  }
+  return list.map(([x, y, z, h, solid]) => {
+    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; group.add(m); return m; };
+    if (solid) return [put(new THREE.CylinderGeometry(1.02, 1.1, 0.24, 28).rotateX(Math.PI / 2), M.screw, 0.1), put(cross.clone(), M.slot, 0.22), put(cross2.clone(), M.slot, 0.22)];
+    return [put(new THREE.RingGeometry(0.48, 0.95, 28), M.screw, 0.02), put(disc(0.5), M.slot, 0.01)];
+  });
   };
   return { M, piece, tube, chips, parts, screws, X, Y };
 }

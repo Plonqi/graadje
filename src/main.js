@@ -5,7 +5,7 @@ import { PARTS, partById, readParts, hottest, rampCss, fmt, loadOf, STATES } fro
 import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
-import { paintMat } from './mat.js';
+import { paintMat, benchPhoto, benchTools } from './mat.js';
 import { Tools } from './tools.js';
 import { GROUNDS, groundById } from './grounds.js';
 import { settingsMenu, toggle } from './settings.js';
@@ -45,9 +45,10 @@ function current() {
 
 /* ---------- Achtergrond ---------- */
 let stage = null;
+const repairing = () => document.body.classList.contains('repairing'); // dan ligt altijd de grote blauwe werkbank eronder
 /** Alles wat met de achtergrond meekleurt; de foto zelf legt frame() neer. */
 function dress() {
-  const g = groundById(prefs.ground), css = document.documentElement.style; if (css.getPropertyValue('--ground') === g.color) return;
+  const g = groundById(repairing() ? 'blauw' : prefs.ground), css = document.documentElement.style; if (css.getPropertyValue('--ground') === g.color) return;
   css.setProperty('--ground', g.color); css.setProperty('--shade', g.shade.join(' '));
   document.querySelector('meta[name=theme-color]').content = g.color; stage?.setGround(g); source.ground(g);
 }
@@ -56,18 +57,23 @@ dress();
 /* ---------- Podium ---------- */
 // De reparatiemodus neemt het scherm over; daarna staat alles weer zoals het was
 const repair = repairScreen({
-  onLoose: (ids) => stage.loosen?.(ids), onWrong: (ids) => stage.nudge?.(ids),
+  onLoose: (ids, step) => {
+    if (step?.tool) { const at = stage.partSpot(step.parts.find((id) => id.startsWith('screw-')) ?? step.parts[0]); if (at) tools.reach(toolId(step.tool), at.x, at.y); }
+    stage.loosen(ids);
+  },
+  onWrong: (step) => { stage.nudge(step.parts); if (step.tool) tools.hint(toolId(step.tool)); },
   onToggle: (on) => {
     if (on) { pick(null); if (!stage.facingParts()) stage.face('parts'); }
-    stage.setRepair?.(on); stage.zoomOut(); document.body.classList.toggle('repairing', on); if (!on && relaid) laid = ''; relaid = false; frame(); flipLabel(); stage.wake(760);
+    document.body.classList.toggle('repairing', on); dress(); stage.zoomOut(); frame(); stage.setRepair(on); if (on) stage.layTable(); flipLabel(); stage.wake(760);
     if (!on) $('open-repair').focus({ preventScroll: true });
   },
 });
-let relaid = false; // is de mat tijdens de reparatie opnieuw gelegd?
+const toolId = (name) => (name === 'spudger' ? 'nylon' : name);
 let parts = null, selected = null, inst = null; // inst = de instellingen op het scherm van de telefoon
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
   stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => repair.open || pick(id === selected || !prefs.labels ? null : id) });
+  stage.photo = benchPhoto; stage.onTable = layBenchTools;
   stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
@@ -75,6 +81,13 @@ try {
 }
 
 const tools = stage && new Tools(stage, $('mat'), $('tools')); // het pincet en de spudger op de blauwe mat
+let matTools = null; // wat er op de gewone mat ligt
+/** De werkbank verschijnt of is weer weg: leg het gereedschap daar neer, of terug op de mat. */
+function layBenchTools(on) {
+  const set = (laid) => { if (laid && on === !!stage.repair) tools.place(laid); };
+  if (on) benchTools(stage.phone.loose.wide ? 'liggend' : 'staand').then(set).catch(() => {}); else set(matTools ?? { spots: [], set() {} });
+}
+if (tools) tools.onUse = (id, spots) => { if (!repair.open) return false; const part = spots.map(([x, y]) => stage.partAt(x, y)).find(Boolean); return !!part && repair.use(id === 'nylon' ? 'spudger' : id, part); };
 
 /* Glazen druppels met de temperatuur, op het onderdeel zelf */
 const drops = {};
@@ -109,7 +122,7 @@ function placeDrops() {
   if (!built || !stage?.phone) return;
   const W = box.clientWidth, H = box.clientHeight, m = { ...stage.margin }, zoomed = stage.zoom > 1;
   if (zoomed) { if (low.matches) m.right = W - $('dock').offsetLeft; else m.bottom = H - $('dock').offsetTop + 10; } // blijf van de knoppen af
-  const back = stage.partness > 0.12, front = stage.partness < -0.12 && stage.side > 0, on = prefs.view !== 'outside';
+  const back = stage.partness > 0.12, front = stage.partness < -0.12 && stage.side > 0, on = prefs.view !== 'outside' && stage.now.shut < 0.3; // na de reparatiemodus pas als alles terug is
   const k = stage.scale() / 520, list = [];
   for (const p of PARTS) {
     const D = drops[p.id], show = on && (prefs.labels || p.id === selected) && (p.id === 'display' ? back || front : back);
@@ -151,7 +164,7 @@ function placeDrops() {
   }
 }
 
-const repairable = () => !!stage && prefs.view === 'inside' && stepsFor(current().phone, stage.loose).length > 0;
+const repairable = () => !!stage && prefs.view === 'inside' && stepsFor(current().phone).length > 0;
 /** Houd de telefoon vrij van de balken en het paneel. */
 function frame() {
   const top = $('top').getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
@@ -162,15 +175,16 @@ function frame() {
   if (repair.open && !wide.matches) { const card = $('repair-card').getBoundingClientRect(); if (small) margin.right = innerWidth - card.left; else margin.bottom = innerHeight - card.top + 14; }
   const safe = $('safe').getBoundingClientRect(), edge = wide.matches ? 16 : 6; // hier mag de telefoon staan als de instellingen erop openen
   if (stage) { stage.margin = margin; stage.nearMargin = { top: safe.top + edge, bottom: innerHeight - safe.bottom + edge, left: edge, right: edge, edge }; stage.resize(); }
+  if (repair.open) return; // de werkbank ligt over de mat
   // De mat ligt vast; alleen een ander schermformaat of een andere keuze vraagt om een nieuwe
   const w = box.clientWidth, h = box.clientHeight, { left, right } = margin, nav = $('dock').querySelector('nav').getBoundingClientRect();
   const from = small ? 26 : top.bottom + 4, foot = small ? h - 20 : nav.top - 8, key = [w, h, Math.round(from), Math.round(foot), right, prefs.ground].join();
   if (key === laid || !w || !h) return;
-  laid = key; relaid = repair.open; cancelAnimationFrame(laying);
+  laid = key; cancelAnimationFrame(laying);
   laying = requestAnimationFrame(() => {
     const size = stage?.scale() ?? h - 220, ph = stage?.phone?.size ?? { W: 72, H: 150 };
     paintMat($('mat'), w, h, { ground: groundById(prefs.ground), top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key)
-      .then((laid) => { if (!laid) return; dress(); tools?.place(laid); stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft staan wat er lag
+      .then((laid) => { if (!laid) return; dress(); matTools = laid; if (!stage?.repair && !stage?.table) tools?.place(laid); stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft staan wat er lag
   });
 }
 let laid = '', laying = 0;
@@ -360,7 +374,7 @@ function setLabels(on) {
   if (!on && selected) pick(null); else { placeDrops(); stage?.wake(400); }
 }
 $('labels').onclick = () => setLabels(!prefs.labels);
-$('open-repair').onclick = () => { const { phone, name } = current(); repair.start(name, stepsFor(phone, stage.loose)); };
+$('open-repair').onclick = () => { const { phone, name } = current(); repair.start(name, stepsFor(phone)); };
 if (stage) stage.onLoose = (part) => repair.tap(part);
 $('unzoom').onclick = () => stage.zoomOut();
 $('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };

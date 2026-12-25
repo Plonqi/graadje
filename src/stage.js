@@ -41,7 +41,7 @@ export class Stage {
     };
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
-    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint
+    this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, shut: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint; shut = de achterkant weer erop en de werkbank erbij, voor de reparatiemodus
     this.speed = 0;
     this.to = { ...this.now };
     this.levels = {}; this.shown = {};
@@ -102,9 +102,8 @@ export class Stage {
 
   setPhone(ph, color, { keepPose = true } = {}) {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.loose?.dispose(); this.phone.dispose(); this.markers = []; }
-    const was = this.spec === ph ? this.phone?.loose : null; // een andere kleur: wat los was, blijft los
     this.phone = buildPhone(ph, color, this.shared); this.spec = ph;
-    const { loose } = this.phone; if (loose) { if (this.ground) this.scene.add(loose.shades(this.ground.drop)); if (was) { loose.want([...was.wanted]); for (const p of loose.parts) p.t = was.find(p.id).t; } } this.slow = 0; this.settled = performance.now() + 3500;
+    this.repair = false; this.now.shut = this.to.shut = 0; if (this.table) this.leaveTable(); this.slow = 0; this.settled = performance.now() + 3500;
     this.pivot.add(this.phone.root);
     const { W, H } = this.phone.size, { fold } = this.phone;
     this.shared.uSize.value.set(W, H); if (!fold || (this.borrowed && !fold.tall)) { this.now.fold = this.to.fold = 0; this.borrowed = false; }
@@ -167,26 +166,70 @@ export class Stage {
 
   /* Reparatiemodus: onderdelen losmaken en terugzetten (zie loose.js) */
 
-  /** Alle losse onderdelen van dit toestel: { id, name, needs, out }. Leeg als het toestel er geen heeft. */
+  /** Alle losse onderdelen: { id, name, needs, out }. Leeg zolang de reparatiemodus nog niet open is geweest. */
   get loose() { return this.phone?.loose?.list ?? []; }
-  /** Aan: een tik op een onderdeel maakt het los of zet het terug. Uit: alles gaat terug. */
-  setRepair(on) { this.repair = on; if (on) this.select(null); else this.loosen([]); }
-  /** De hele lijst met wat er los is; [] zet alles terug. De onderdelen liggen op de mat zolang je binnenin kijkt. */
+  /** Aan: de achterkant gaat erop, de werkbank komt erbij, en dan kan alles los. Uit: alles gaat terug, en daarna is het weer zoals het was. */
+  setRepair(on) {
+    const p = this.phone; if (on && p && !p.loose && p.dismantle) { p.loose = p.dismantle(); if (this.ground) this.scene.add(p.loose.shades(this.ground.drop)); }
+    this.repair = !!on && !!p?.loose; this.to.shut = this.repair ? 1 : 0;
+    if (this.repair) { this.select(null); this.aim(); this.onTable?.(true); }
+    if (p?.loose) { this.face('parts'); if (on) this.to.yaw -= HOME.yaw; if (on) this.to.pitch = 0; if (this.calm) Object.assign(this.now, { yaw: this.to.yaw, pitch: this.to.pitch }); } // hij ligt plat op de werkbank
+    this.loosen([]);
+  }
+  /** De hele lijst met wat er los is; [] zet alles terug. De onderdelen liggen op de werkbank zolang je binnenin kijkt. */
   loosen(ids) { const q = this.phone?.loose; if (!q) return; q.want(ids); this.settle(); this.kick(); }
   /** Laat onderdelen even opwippen, om te laten zien wat er eerst moet. */
   nudge(ids) { if (this.calm) return; this.phone?.loose?.nudge(ids); this.kick(); }
-  get away() { return this.view === 'inside' && !this.to.near; }
+  get away() { return this.repair && this.now.shut > 0.97 && this.view === 'inside' && !this.to.near; }
   /** Zonder beweging: zet alles meteen waar het hoort. */
-  settle() { if (this.calm && this.phone?.loose) { this.phone.loose.tick(0, this.away, true); this.aim(); } }
-  /** Tik in de reparatiemodus. Is onLoose gezet, dan beslist het scherm wat er gebeurt. Zegt of er iets geraakt is. */
-  tapLoose(ray, x, y) {
-    const q = this.phone.loose, box = this.canvas.parentElement; if (!q || this.view !== 'inside') return false;
+  settle() {
+    const q = this.phone?.loose; if (!this.calm || !q) return;
+    if (this.repair) this.now.shut = 1;
+    q.show(this.repair); q.tick(0, this.away, true);
+    if (!this.repair && this.now.shut) { this.now.shut = 0; this.leaveTable(); }
+    this.aim();
+  }
+
+  /** Een foto van de werkbank uit bench.json, plat onder de telefoon. main.js zet `photo`: naam -> plaatje. Buiten de foto herhaalt hij zich gespiegeld. */
+  layTable() {
+    const q = this.phone?.loose, form = q?.wide ? 'liggend' : 'staand'; if (!q || !this.photo || this.table?.form === form) return;
+    const table = { form }, old = this.table; this.table = table; if (old?.mesh) table.old = old;
+    this.photo(`bank-${form}`).then((img) => {
+      if (this.table !== table) return;
+      const [x0, y0, x1, y1] = q.bench.foto, [px, py] = q.bench.phone, map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping; map.anisotropy = 4; map.needsUpdate = true;
+      const g = new THREE.PlaneGeometry(5 * (x1 - x0), 5 * (y1 - y0)), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5 - 2, uv.getY(i) * 5 - 2);
+      table.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false })); table.mesh.position.set((x0 + x1) / 2 - px, py - (y0 + y1) / 2, 0); table.mesh.renderOrder = -3;
+      this.scene.add(table.mesh); this.dropTable(table.old); table.old = null; this.kick();
+    }).catch(() => {}); // zonder foto blijft de gewone mat liggen
+  }
+  dropTable(t) { if (!t) return; this.dropTable(t.old); if (t.mesh) { t.mesh.removeFromParent(); t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); } }
+  clearTable() { this.dropTable(this.table); this.table = null; }
+  leaveTable() { this.clearTable(); this.onTable?.(false); }
+  /** Hoe zichtbaar de werkbank is, 0 tot 1. */
+  get bench() { return clamp(this.now.shut * 1.4 - 0.2); }
+  /** Plek op de werkbank, in mm vanaf het midden van de telefoon, in px op het scherm; k = px per mm. */
+  spot(x, y) {
+    const box = this.canvas.parentElement, z = -this.above(), v = new THREE.Vector3(), at = (a) => { v.set(a, y, z).project(this.camera); return [(v.x * 0.5 + 0.5) * box.clientWidth, (0.5 - v.y * 0.5) * box.clientHeight]; };
+    const [sx, sy] = at(x); return { x: sx, y: sy, k: at(x + 1)[0] - sx };
+  }
+  /** Waar een los onderdeel nu op het scherm staat, in px. */
+  partSpot(id) {
+    const p = this.phone?.loose?.find(id), box = this.canvas.parentElement; if (!p) return null;
+    const v = p.node.getWorldPosition(new THREE.Vector3()).project(this.camera); return { x: (v.x * 0.5 + 0.5) * box.clientWidth, y: (0.5 - v.y * 0.5) * box.clientHeight };
+  }
+  /** Welk onderdeel zit hier? x en y in px op het podium. */
+  partAt(x, y) {
+    const q = this.phone?.loose, box = this.canvas.parentElement; if (!q || this.view !== 'inside') return null;
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((x / box.clientWidth) * 2 - 1, 1 - (y / box.clientHeight) * 2), this.camera);
     const can = q.parts.filter((p) => p.t > 0 || Math.cos(this.now.yaw) * this.side > 0), hit = ray.intersectObjects(can.filter((p) => !p.small).map((p) => p.node), true)[0];
-    // Een schroefje is klein: ernaast tikken mag ook
+    // Een schroefje is klein: ernaast tikken mag ook. Zit er nog iets op, dan zie je het niet
     const v = new THREE.Vector3(); let near = hit ? 12 : 24, id = null;
-    for (const p of can) if (p.small) { p.node.getWorldPosition(v).project(this.camera); const d = Math.hypot((v.x * 0.5 + 0.5) * box.clientWidth - x, (0.5 - v.y * 0.5) * box.clientHeight - y); if (d < near) { near = d; id = p.id; } }
-    if (!id && hit) id = can.find((p) => { let o = hit.object; while (o && o !== p.node) o = o.parent; return o; }).id;
-    if (!id) return false;
+    for (const p of can) if (p.small && (p.t > 0 || !q.blockers(p.id).length)) { p.node.getWorldPosition(v).project(this.camera); const d = Math.hypot((v.x * 0.5 + 0.5) * box.clientWidth - x, (0.5 - v.y * 0.5) * box.clientHeight - y); if (d < near) { near = d; id = p.id; } }
+    return id ?? (hit ? can.find((p) => { let o = hit.object; while (o && o !== p.node) o = o.parent; return o; }).id : null);
+  }
+  /** Tik in de reparatiemodus. Is onLoose gezet, dan beslist het scherm wat er gebeurt. Zegt of er iets geraakt is. */
+  tapLoose(x, y) {
+    const q = this.phone.loose, id = this.partAt(x, y); if (!id) return false;
     if (this.onLoose) { this.onLoose(id); return true; }
     const wait = q.blockers(id); if (wait.length) this.nudge(wait); else this.loosen(q.wanted.has(id) ? [...q.wanted].filter((p) => p !== id) : [...q.wanted, id]);
     return true;
@@ -372,7 +415,7 @@ export class Stage {
     const r = this.canvas.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
-    if (this.repair && this.phone.loose) return this.tapLoose(ray, e.clientX - r.left, e.clientY - r.top);
+    if (this.repair) return this.tapLoose(e.clientX - r.left, e.clientY - r.top);
     const parts = Math.cos(this.now.yaw) * this.side > 0;
     const open = this.unfolded, seen = (t) => (t.userData.part === 'display' ? (t.userData.inner ? open && !parts : open ? parts && this.view !== 'inside' : !parts) : parts);
     // Opengeklapt zitten de poort en de tweede batterij in de draaiende helft
@@ -387,7 +430,7 @@ export class Stage {
     if (!w || !h) return;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.sharp));
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h; this.aim();
+    this.camera.aspect = w / h; this.aim(); if (this.repair) this.layTable();
     this.kick(true);
   }
   /** Zet de camera zo ver weg dat de telefoon net in het vrije vlak past. */
@@ -401,14 +444,17 @@ export class Stage {
     const s = this.phone ? this.lifted : 0;
     const high = Math.max(0.2, (h - m.top - m.bottom) / h), broad = Math.max(0.2, (w - m.left - m.right) / w);
     // Liggen er onderdelen naast, dan moeten die ook in beeld
-    const loose = this.phone?.loose; loose?.arrange(broad * w > high * h * 1.05); const b = loose?.extent(W, H), out = b?.out ?? 0, bw = b ? b.x1 - b.x0 : W, bh = b ? b.y1 - b.y0 : H;
-    this.dist = Math.max((bh * (this.shades ? 1.06 : 1.045)) / 2 / half / high, (bw * (this.shades ? 1.34 - 0.2 * t - 0.24 * out : 1.16 - 0.08 * out)) / 2 / half / this.camera.aspect / broad) + 8;
+    const loose = this.phone?.loose; loose?.arrange(broad * w > high * h * 1.05); const b = loose?.extent(W, H, this.now.shut), out = b?.out ?? 0, bw = b ? b.x1 - b.x0 : W, bh = b ? b.y1 - b.y0 : H;
+    this.dist = Math.max((bh * (this.shades ? 1.06 - 0.03 * out : 1.045)) / 2 / half / high, (bw * (this.shades ? 1.34 - 0.2 * t - 0.31 * out : 1.16 - 0.08 * out)) / 2 / half / this.camera.aspect / broad) + 8;
+    // Op een klein scherm blijft de telefoon groot genoeg om iets te zien; ligt alles eruit, dan zie je de hele werkbank
+    let near = 0; if (b && !loose.bare) { const most = (h * W) / (2 * half * Math.min(w * broad * 0.62, 104)); near = this.dist > most ? 1 - most / this.dist : 0; this.dist = Math.min(this.dist, most); }
     let dx = (m.right - m.left) / 2, dy = (m.bottom - m.top) / 2; this.far = this.dist;
     if (s) { // opgepakt: het schermvlak op ware grootte, midden in de ruimte die er is
       const c = this.closeup(), near = h / (2 * half * c.k) + this.size.T / 2 + 0.15;
       this.dist = this.dist ** (1 - s) * near ** s; dx += ((c.m.right - c.m.left) / 2 - dx) * s; dy += ((c.m.bottom - c.m.top - c.over) / 2 - dy) * s;
     }
-    this.camera.position.set(b ? ((b.x0 + b.x1) / 2) * (1 - s) : 0, b ? ((b.y0 + b.y1) / 2) * (1 - s) : 0, this.dist); this.camera.near = this.phone?.fold ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
+const mid = (lo, hi, half_) => { const c = (lo + hi) / 2; return near ? Math.max(Math.min(c, half_), -half_) : c; }, spare = (part, size) => Math.max(0, part * half * this.dist - size / 2 - 4); // dichterbij: schuif, maar houd de telefoon in beeld
+    this.camera.position.set(b ? mid(b.x0, b.x1, spare(broad * this.camera.aspect, W)) * (1 - s) : 0, b ? mid(b.y0, b.y1, spare(high, H)) * (1 - s) : 0, this.dist); this.camera.far = Math.max(2000, this.dist + 400); this.camera.near = this.phone?.fold || out ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
     // Ingezoomd zie je een uitsnede; voor de instellingen gaat die vanzelf weer open
     const span = this.now.span + (1 - this.now.span) * s; this.now.zx = Math.min(this.now.zx, w * (1 - this.now.span)); this.now.zy = Math.min(this.now.zy, h * (1 - this.now.span));
     this.camera.setViewOffset(w, h, dx + this.now.zx * (1 - s), dy + this.now.zy * (1 - s), w * span, h * span);
@@ -444,7 +490,9 @@ export class Stage {
       if (Math.abs(d) < 0.0006) { this.now[k] = this.to[k]; return; }
       this.now[k] += d * (1 - Math.exp(-dt * speed)); busy = true;
     };
-    if (this.phone?.loose?.tick(dt, this.away)) { busy = true; this.aim(); }
+    const { shut } = this.now, q = this.phone?.loose; if (this.repair || (q?.home ?? true)) ease('shut', 5); // de achterkant gaat pas weer open als alles terug is
+    if (shut !== this.now.shut) { q?.show(this.now.shut > 0.97); this.aim(); if (!this.now.shut) this.leaveTable(); }
+    if (q?.tick(dt, this.away)) { busy = true; this.aim(); }
     ease('yaw', 9); ease('pitch', 9); if (this.to.open || (this.phone?.loose?.home ?? true)) ease('open', 4.2); ease('heat', 5); // het deksel wacht tot alles terug is
     if (this.borrowed && !this.to.near && this.now.near < 0.04) this.to.fold = 0;
     const fold = this.now.fold; ease('fold', this.borrowed ? 9 : 2.6);
@@ -474,7 +522,7 @@ export class Stage {
   }
   drawPhone() {
     const p = this.phone;
-    let { yaw, pitch, open, heat } = this.now, roll = 0; const { near } = this.now;
+    let { yaw, pitch, open, heat } = this.now, roll = 0; open *= 1 - this.now.shut; const { near } = this.now;
     if (near) { // opgepakt: eerst gaat het deksel dicht, dan draait het scherm naar voren
       const s = this.lifted, shut = clamp(1 - near * 4.5), swing = Math.sin(Math.PI * s), front = Math.PI * (2 * Math.round((yaw / Math.PI - 1) / 2) + 1);
       yaw += (front - yaw) * s; pitch += -pitch * s + 0.16 * swing; roll = -(Math.PI / 2) * s * this.closeup().roll - 0.05 * swing; open *= shut; heat *= shut;
@@ -483,7 +531,7 @@ export class Stage {
     // Het achterglas komt los, tilt op en verdwijnt
     p.lid.position.z = open * open * 46 * p.side;
     this.lift(p.lid, this.fadeMats, open);
-    p.internals.visible = open > 0.002;
+    p.internals.visible = open > 0.002 || !(p.loose?.home ?? true);
     if (p.fold) {
       const both = open * clamp(this.now.fold * 1.6 - 0.5); // dicht blijft het buitenscherm zitten
       p.fold.set(this.now.fold); p.fold.lid.position.z = both * both * -46; this.lift(p.fold.lid, this.fadeMats2, both); p.fold.internals.visible = both > 0.002;
@@ -491,6 +539,7 @@ export class Stage {
     this.shared.uInside.value = clamp(open * 1.6 - 0.6);
     this.shared.uOutside.value = Math.max(heat, 0);
     for (const m of this.markers) { m.visible = Math.max(open, heat) > 0.6 && !p.loose?.find(this.selected)?.t && Math.cos(yaw) * this.side > 0.15; m.position.z = m.userData.z * (m.userData.half ? -1 : this.side); }
+    if (this.table?.mesh) { const t = this.table.mesh; t.position.z = -this.above() - 0.02; t.material.opacity = this.bench; t.visible = this.bench > 0; }
     if (this.shades) this.castShade();
     if (p.loose) { const mat = -this.above(); this.pivot.updateMatrixWorld(true); p.loose.place(mat); if (p.loose.shadows) { this.pivot.updateMatrixWorld(true); p.loose.castShade(mat, this.ground.deep ?? 1); } }
     this.scene.updateMatrixWorld(true);

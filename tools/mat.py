@@ -8,13 +8,16 @@
    python tools/mat.py pincet  /tmp/mat/pincet.png  3   64
    python tools/mat.py nylon   /tmp/mat/nylon.png   3   64
    python tools/mat.py grijs-staal /tmp/mat/grijs-staal.png 3 64   (ook grijs-nylon: voor de andere achtergronden, zonder blauwe weerschijn)
+   python tools/mat.py schroevendraaier /tmp/mat/schroevendraaier.png 3 64   (en zuignap, en allebei ook met grijs-)
+   python tools/mat.py bank-staand  /tmp/mat/bank-staand.png  1.25 24   (de grote werkbank van de reparatiemodus, uit src/bench.json)
+   python tools/mat.py bank-liggend /tmp/mat/bank-liggend.png 1.15 24
    python tools/mat-web.py /tmp/mat      (maakt er de foto's in src/mat/ van)
 
    staal is de metalen spatel die er tot versie 2.7 lag; de foto staat nog in src/mat/, maar de app gebruikt hem niet.
    De laatste twee getallen zijn de schaal en het aantal lichtstralen per pixel.
    Maten in px op een scherm van 390 breed; 10 px = 1 eenheid in Blender.
    src/mat.js rekent op de ankers en de steek van de staande mat."""
-import sys, math, os
+import sys, math, os, json, pathlib
 import numpy as np, bpy
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from blender_kit import U, sc, mesh, quads, pos, node_mat, screw_mesh, shoot
@@ -119,6 +122,39 @@ def landscape():
     loose = [((78 + 11 * k % 60, 32 + 23 * k % 62, -23), 47 * k) for k in range(7)] + [((900 + 29 * k % 78, 176 + 37 * k % 90, -21), 61 * k) for k in range(8)]
     return f, screws, loose
 
+MM = 3.9  # px per mm, zo groot als op de gewone mat
+def workbench(form):
+    """De werkbank van de reparatiemodus: een vlak vak voor elk onderdeel, een raster voor de schroefjes en sleuven voor het gereedschap."""
+    b = json.loads((pathlib.Path(__file__).parent.parent / 'src' / 'bench.json').read_text())[form]; X0, Y0, X1, Y1 = b['foto']; W, H = round((X1 - X0) * MM), round((Y1 - Y0) * MM); f = Field(W, H, 1.5 if scale > .8 else .8)
+    x_, y_ = lambda x: (x - X0) * MM, lambda y: (y - Y0) * MM; bw, bh = b['size']
+    def tray(cx, cy, w, h, r=9, depth=7., pad=2.4): f.cut(x_(cx - w / 2 - pad), y_(cy - h / 2 - pad), x_(cx + w / 2 + pad), y_(cy + h / 2 + pad), r, depth, 2.)
+    f.cut(x_(-7), y_(-6), x_(bw + 7), y_(bh + 6), 16, 9, 2.8)  # het werkvlak
+    tray(*b['phone'], 72, 150, 26, 7)
+    for name, (cx, cy, w, h, *_) in b['vak'].items(): tray(cx, cy, w, h, 26 if name == 'back' else 8)
+    sx, sy, step, n = b['schroef']
+    for i in range(n):
+        for j in range(3): f.cut(x_(sx + i * step - 3.3), y_(sy + j * step - 3.3), x_(sx + i * step + 3.3), y_(sy + j * step + 3.3), 5, 6, 1.5)
+    for name, (cx, cy, l) in b['gereedschap'].items():
+        if name == 'zuignap': f.cut(x_(cx - l / 2 - 1.5), y_(cy - l / 2 - 1.5), x_(cx + l / 2 + 1.5), y_(cy + l / 2 + 1.5), 400, 8, 2.4)
+        else: f.cut(x_(cx - 5.8), y_(cy - l / 2 - 2), x_(cx + 5.8), y_(cy + l / 2 + 2), 14, 7, 2.2)
+    # Bakjes erboven, ribbels ernaast, en lades eronder tot de rand van de foto
+    x, k, wide = X0 - 20, 0, (62, 40, 40, 78, 52)
+    while x < X1: w = wide[k % 5]; f.cut(x_(x), y_(Y0 - 10), x_(x + w), y_(-13), 11, 22); x += w + 3; k += 1
+    P = 4.4
+    for j in range(int((bh + 6) / P)):
+        for a, c in ((X0 - 4, -12), (bw + 12, X1 + 4)):
+            q = a
+            while q < c - 4: e = min(q + 15, c); f.cut(x_(q), y_(-4 + j * P), x_(e), y_(-4 + j * P + 2.9), 5, 4.6, 1.5); q = e + 2.2
+    y = bh + 13
+    for hh in (52, 52, 70):
+        x, k = X0 - 30, 0
+        while x < X1: w = (96, 70, 110)[k % 3]; f.cut(x_(x), y_(y), x_(x + w), y_(min(y + hh, Y1 + 20)), 11, 20); x += w + 3; k += 1
+        y += hh + 3
+        if y > Y1: break
+    f.say('GRAADJE  WERKBANK', x_(sx + 3.5 * step), y_(sy + 3 * step + 1.4), 17)
+    screws = []; loose = [((x_(X0 + 18 + 7 * k % 33), y_(-50 + 11 * k % 29), -21), 47 * k) for k in range(8)]
+    return f, screws, loose
+
 def loft(stations, n=64):
     """stations: (y, halve breedte, halve dikte, macht, z-midden) -> doorsneden langs y"""
     a = np.linspace(0, 2 * np.pi, n, endpoint=False); v = []
@@ -165,13 +201,34 @@ def tweezers():
         arms.append(np.array(v))
     return arms
 
+def driver():
+    """Schroevendraaier: kruispunt boven, dunne steel, geribbeld handvat en een draaiende dop. Los handvat, steel en ring, elk met een eigen materiaal."""
+    h = 190; z = 13; ring = lambda keys: loft(lerp_stations([(y, a, a, 2, z) for y, a in keys], .4), 128)
+    tip = ring([(-h, .5), (-h + 3, 1.5), (-h + 10, 2.2), (-h + 40, 2.3), (-h + 46, 4.2), (-h + 128, 4.2), (-h + 131, 4.2)])
+    grip = ring([(-h + 128, 6), (-h + 132, 9.5), (-h + 150, 11), (-h + 178, 9.2), (-h + 210, 12), (-h + 330, 12.4), (-h + 346, 10), (-h + 351, 9.6)])
+    a = np.linspace(0, 2 * np.pi, 128, endpoint=False); y = grip[:, 0, 1]
+    for k, q in enumerate(y):
+        if -h + 206 < q < -h + 334: f = 1 - .1 * np.maximum(np.cos(12 * a), 0) ** 3 * min(1, (q + h - 206) / 8, (-h + 334 - q) / 8); grip[k][:, 0] *= f; grip[k][:, 2] = z + (grip[k][:, 2] - z) * f
+    cap = ring([(-h + 353, 9), (-h + 355, 12.4), (-h + 374, 12.4), (h - 1, 10.5), (h, 4)])
+    return [tip, grip, cap]
+def suction():
+    """Zuignap van boven: rubberen schijf met een beugel om aan te trekken."""
+    a = np.linspace(0, 2 * np.pi, 160, endpoint=False); keys = [(0.01, 11), (24, 11), (30, 10), (36, 7), (62, 5.2), (66, 6.4), (70, 5), (71, .4)]
+    r = np.concatenate([np.linspace(p[0], q[0], 14) for p, q in zip(keys, keys[1:])]); z = np.interp(r, [k[0] for k in keys], [k[1] for k in keys]); ker = np.hanning(7); ker /= ker.sum(); z = np.convolve(np.pad(z, 3, 'edge'), ker, 'valid')
+    disk = np.stack([np.stack([q * np.cos(a), q * np.sin(a), np.full(160, t)], -1) for q, t in zip(r, z)])
+    u = np.linspace(0, 2 * np.pi, 140); b = np.linspace(0, 2 * np.pi, 40, endpoint=False); ringv = np.stack([np.stack([(27 + 4.4 * np.cos(b)) * np.cos(q), (27 + 4.4 * np.cos(b)) * np.sin(q) * .62, 24 + 4 * np.sin(b)], -1) for q in u])
+    knob = np.stack([np.stack([q * np.cos(a), q * np.sin(a), np.full(160, t)], -1) for q, t in [(12, 10), (11.4, 20), (10, 24), (7, 26), (.01, 26.4)]])
+    return [disk[::-1], ringv, knob[::-1]]
+
 BLUE = (.0095, .318, .735)
 blue = node_mat('siliconen', BLUE, .46, sss=.22, noise=(.55, .40, .56), bump=(9., .10), spec=.42)
 black = node_mat('zwart', (.018, .019, .021), .34, metal=.55, bump=(6, .05)); silver = node_mat('zilver', (.66, .67, .69), .24, metal=1.)
 nyl = node_mat('nylon', (.017, .018, .020), .42, noise=(1.4, .34, .52), bump=(3., .12, (1, .12, 1)), spec=.5); chrome = node_mat('rvs', (.74, .75, .77), .17, metal=1., noise=(1.2, .12, .27, (6, .4, 6)))
 
-if kind in ('staand', 'liggend'):
-    f, screws, loose = portrait() if kind == 'staand' else landscape(); f.finish(); W, H = f.W, f.H
+red = node_mat('rood', (.55, .035, .03), .38, spec=.5, bump=(4, .06)); rubber = node_mat('rubber', (.03, .032, .036), .5, noise=(1.2, .42, .6), spec=.45)
+
+if kind in ('staand', 'liggend') or kind.startswith('bank-'):
+    f, screws, loose = portrait() if kind == 'staand' else landscape() if kind == 'liggend' else workbench(kind[5:]); f.finish(); W, H = f.W, f.H
     X, Y = np.meshgrid(f.x, f.y); mesh('mat', np.stack([X * U, (H - Y) * U, f.h * U], -1).reshape(-1, 3), quads(f.ny, f.nx)[:, ::1], blue)
     import mathutils
     v, q = screw_mesh(black, True); sb = bpy.data.meshes
@@ -186,8 +243,8 @@ if kind in ('staand', 'liggend'):
     for _ in range(int(W * H / 5200)):
         x, y = rng.random() * W, rng.random() * H; z = f.h[int(y * f.res), int(x * f.res)]; o = bpy.data.objects.new('d', p.data); sc.collection.objects.link(o); s = .035 * rng.lognormal(0, .42) / 1.3; o.location = (*pos(x, y, H), z * U); o.scale = (s * (1 + rng.random()), s, s * .5); o.rotation_euler = (0, 0, rng.random() * 6)
 else:
-    parts, metal, H = {'staal': lambda: ([steel()], chrome, 440), 'nylon': lambda: ([nylon()], nyl, 390), 'pincet': lambda: (tweezers(), chrome, 440)}[kind](); W = 90
-    for v in parts: mesh(kind, v.reshape(-1, 3) * U * np.array([1, -1, 1]) + np.array([W / 2 * U, H / 2 * U, 0]), quads(v.shape[0], v.shape[1], True)[:, ::-1], metal)
+    parts, metal, H = {'staal': lambda: ([steel()], chrome, 440), 'nylon': lambda: ([nylon()], nyl, 390), 'pincet': lambda: (tweezers(), chrome, 440), 'schroevendraaier': lambda: (driver(), (chrome, red, nyl), 440), 'zuignap': lambda: (suction(), (rubber, chrome, red), 200)}[kind](); W = 200 if kind == 'zuignap' else 90
+    for n, v in enumerate(parts): mesh(kind, v.reshape(-1, 3) * U * np.array([1, -1, 1]) + np.array([W / 2 * U, H / 2 * U, 0]), quads(v.shape[0], v.shape[1], True)[:, ::-1], metal[n] if isinstance(metal, tuple) else metal)
     s = 200; floor = mesh('vloer', np.array([[-s, -s, 0], [s, -s, 0], [s, s, 0], [-s, s, 0]], float), np.array([[0, 1, 2, 3]]), node_mat('grijs', (.36, .35, .33), .5) if grey else blue, False); floor.is_shadow_catcher = True; sc.render.film_transparent = True
 
-shoot(W, H, out, scale, samples, clear=kind in ('staal', 'nylon', 'pincet'))
+shoot(W, H, out, scale, samples, clear=kind in ('staal', 'nylon', 'pincet', 'schroevendraaier', 'zuignap'))
