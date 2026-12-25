@@ -71,4 +71,4 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 - Draai niet meer dan ongeveer 14 toestellen per render en 4 renders tegelijk; anders loopt het vast.
 - `gh api repos/...` werkt alleen met de naam waaronder de repository aan de sessie hangt; hij is hernoemd en GitHub stuurt oude links door.
 - Foto's voor de README staan in `docs/`.
-- Er is een besloten voorbeeld in de browser: artifact `e46cf49e-3f86-4d17-ab8b-d9340b3f8c02`. Werk het na elke versie bij met de gewijzigde bestanden uit `web/` (zonder `widget.html` en `widget.js`). Alleen de gebruiker kan het openen.
+- Het besloten voorbeeld in de browser (artifact `e46cf49e-3f86-4d17-ab8b-d9340b3f8c02`) was op 25 december 2026 niet meer te vinden. Maak alleen een nieuw als de gebruiker erom vraagt.
