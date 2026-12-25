@@ -15,6 +15,7 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
+- **Reparatiemodus** (Galaxy S26): haal de telefoon in elf stappen uit elkaar op een grote werkbank, met een eigen vak voor elk onderdeel en elk schroefje, en zet hem weer in elkaar. Tik op een onderdeel, sleep het goede gereedschap erheen, of druk op Losmaken.
 - **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer. Het gereedschap ligt alleen op de blauwe mat.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
@@ -26,7 +27,7 @@ De app herkent je toestel vanzelf. Er zitten 61 modellen in van Samsung, Google,
 
 | Toestel | Buitenkant | Binnenwerk |
 |---|---|---|
-| Galaxy S26, S26+, S26 Ultra en S26 FE | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de draadloze oplader en met een deel van de luidsprekerkap |
+| Galaxy S26, S26+, S26 Ultra en S26 FE | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de draadloze oplader en met een deel van de luidsprekerkap. In de reparatiemodus van de S26 zie je die wel: samen met de binnenkant van de achterkant en de lege telefoon nagetekend van een S25 (iFixit) en de S26 Ultra (Samsung), dus bij benadering |
 | Galaxy Z Fold8 Ultra, Z Fold8, Z Flip8, Z Fold7, Z Flip7 en Z Flip7 FE | nagemeten op Samsungs productfoto's, dicht, open en met het binnenscherm | nagetekend van foto's uit Samsungs reparatiehandleidingen, beide helften met elk een eigen batterij, zonder de draadloze oplader en de afdekplaten |
 | Pixel 10, 10 Pro, 10 Pro XL, 10 Pro Fold en 10a | nagemeten op productfoto's | nagetekend van foto's uit Googles reparatiehandleidingen (de 10 Pro ook die van iFixit), zonder de draadloze oplader. De Fold is dichtgeklapt, met de helft waar de camera's zitten |
 | iPhone 14, 15 en 16 (ook Plus, Pro en Pro Max), 16e, 17, 17e, Air, 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max en Duo | nagemeten op Apples productfoto's | nagetekend van foto's uit Apples reparatiehandleidingen, zonder de draadloze oplader. De 14, 15, 17 en 18 Pro (ook Max) gaan van voren open, dus die zie je vanaf de schermkant. De Duo kan open en dicht: open zie je het binnenscherm, en binnenin beide helften met elk een eigen batterij |
@@ -123,7 +124,9 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-s25-ultra.js` | het binnenwerk van de Galaxy S25 Ultra |
 | `src/wall-s25-ultra.js` | de schermachtergrond van de Galaxy S25 Ultra |
 | `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie en de S25 Ultra |
-| `src/loose.js` | onderdelen die eraf kunnen en op de mat komen te liggen, voor de reparatiemodus |
+| `src/loose.js` | onderdelen die eraf kunnen en op de werkbank komen te liggen, voor de reparatiemodus |
+| `src/loose-s26.js` | wat er van de Galaxy S26 loskomt, met de tekeningen van de achterkant, de oplader, de luidsprekerkap en de lege telefoon |
+| `src/bench.json` | de grote werkbank van de reparatiemodus: waar elk onderdeel en elk gereedschap ligt, in mm |
 | `src/wall-s26.js` | de schermachtergrond van de S26-serie |
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
 | `src/inside-pixel-kit.js` | tekengereedschap voor de Pixels, OnePlus, Xiaomi, Nothing en Fairphone, boven op dat van de S26 |
@@ -158,7 +161,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
 | `src/mat.js` | legt de achtergrond en het gereedschap achter de telefoon |
-| `src/tools.js` | het pincet en de spudger oppakken en terugleggen |
+| `src/tools.js` | gereedschap oppakken, gebruiken in de reparatiemodus en terugleggen |
 | `tools/mat.py` | rekent de foto's van de blauwe mat en het gereedschap door met Blender |
 | `tools/tafel.py` | rekent eikenhout, marmer, snijmat, leisteen en leer door met Blender |
 | `tools/blender_kit.py`, `tools/mat-web.py` | gedeeld gereedschap voor Blender, en het verkleinen van de foto's voor de app |
