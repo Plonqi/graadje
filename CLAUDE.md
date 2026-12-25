@@ -4,8 +4,9 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (24 december 2026: 2.6, code 23). Er staat niets half af.
-- 61 modellen. Precies nagemaakt, buiten en binnen: Galaxy S26-serie, S25, S25+, S25 Ultra, A57, Galaxy Z (Fold8 Ultra, Fold8, Flip8, Fold7, Flip7, Flip7 FE), Pixel 10-serie, iPhone 14 tot en met 18. De rest is bij benadering; zie de tabel in `README.md`.
+- Online: de versie in `uitgave/versie.json` (25 december 2026: 2.7, code 24). Er staat niets half af.
+- 61 modellen, sinds 2.7 allemaal precies nagemaakt, buiten en binnen; waarvan staat in de tabel in `README.md` en in `src/how.js`. Alleen `standaard` (een toestel dat de app niet kent) is bij benadering.
+- Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
 - Bewust niet gemaakt: Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
 - Alles is getest op de computer, nooit op een echte telefoon. Zeg dat er eerlijk bij.
@@ -35,7 +36,7 @@ De APK moet ondertekend zijn met de sleutel met SHA-256 `feb9ed7b9dddf4560f6da11
 
 - De repository is openbaar. Geen namen, e-mailadressen of andere persoonlijke gegevens in de app, links, commits of README.
 - Zet er geen foto's van fabrikanten, handleidingen, losse APK's of sleutels in. Productfoto's en handleidingen zijn alleen om van te meten; alles in de app is zelf getekend. Geen merknamen op de reparatiemat en geen foto's van mensen op de schermen.
-- Geblokkeerde sites niet omzeilen. De cloudomgeving "Knorrie en Graadje" laat al door: dl.google.com, Samsung, Apple, iFixit, GSMArena en Wikimedia.
+- Geblokkeerde sites niet omzeilen. De cloudomgeving "Knorrie en Graadje" laat al door: dl.google.com, Samsung, Apple, iFixit, GSMArena, Wikimedia, 163.com, news.qq.com, nothing.wiki, spare-parts.mi.com en service.oneplus.com. ManualsLib en reverse-costing.com vragen om een controle of je een mens bent: niet omheen werken.
 - Smaak van de gebruiker: wit met vloeibaar glas, de blauwe reparatiemat als achtergrond die er echt uitziet, telefoons precies als in het echt, temperaturen op de plek van het onderdeel, geen vaste melding in de meldingenbalk, instellingen openen op het scherm van de telefoon in beeld.
 
 ## Hoe het in elkaar zit
@@ -48,15 +49,22 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 
 **Binnenwerk.** `inside: 'naam'` op het toestel verwijst naar een model dat in `INSIDES` in `src/phone3d.js` staat. Een model is een lijst onderdelen: `[soort, vorm, opties]`. Vorm is `[x0, y0, x1, y1, ronding]` of een lijst punten `[x, y, ronding]`; `z` is de hoogte. Het gereedschap: `inside-s26-kit.js`, daarop `inside-apple-kit.js`, daarop `inside-z-kit.js`. `places` zegt waar de warmte en de labels zitten als `[midden x, midden y, breedte, hoogte]`. De draadloze oplader en afdekplaten laten we weg, anders zie je niets.
 
+- Lagen: `print`, `metal` en `cell` tonen wat `base(k)` tekent; `cap`, `steel`, `flex` en `white` wat `top(k)` tekent. Wat in `top` staat, zie je dus alleen waar zo'n onderdeel ligt. Teken eerst wat onder ligt.
+- Alles blijft minstens 2 mm van de rand van het toestel, en er zijn evenveel lenzen (`tubes` met een nummer, plus `prisms`) als camera's. `test/inside.test.js` let daarop.
+- `tone: true` geeft de tekening de kleur van de rand mee (`k.tone`). Een toestel dat van voren opengaat krijgt `front: true` en `width`; bekijk het met `"yaw":3.14159`.
+- `fit()` in `inside-s26-kit.js` past een binnenwerk aan een andere maat aan (S24+). De Pixel 9 en 9 Pro delen hun onderkant (`UNDER9` in `inside-pixel9-pro.js`).
+
+**Buitenkant van de andere merken.** `src/phones-other.js` legt bovenin uit wat `deck`, `art`, `view` en `wrap` doen; de camera's staan in `src/decks.js`, ruggen met een tekening in `src/backs.js`. `high` op een lens is de hoogte van de ring (Samsung); `tall` hoort bij de Galaxy Z, niet door elkaar halen.
+
 **Uitklappen** (`src/fold3d.js`, `fold` op het toestel). `tall: true` is een Flip (scharnier onder), anders een Fold. `fold.open.inside` is het binnenwerk van de tweede helft (`slot: 1`). Bij een Fold is die getekend van voren met het scharnier links (`front: true`), bij een Flip met het scharnier boven. `holds` zijn onderdelen die in de tweede helft zitten: bij een Flip de laadpoort. Een dichte Flip klapt eerst open als je de instellingen opent (`borrowed` in `src/stage.js`).
 
 ## Een toestel precies namaken
 
-1. Zoek de productfoto's van de fabrikant en de officiële reparatiehandleiding (Samsung en Apple hebben die als pdf, Google en iFixit ook).
-2. Leg een millimeterraster over elke foto met `tools/controle/mm.py` en lees de maten af.
+1. Zoek de productfoto's van de fabrikant en de officiële reparatiehandleiding (Samsung, Apple, Google, Xiaomi, OnePlus en Nothing hebben die, iFixit vaak ook). Die van OnePlus staan achter de keuzelijst op service.oneplus.com/fr/user-manual.
+2. Leg een millimeterraster over elke foto met `tools/controle/mm.py` en lees de maten af. Een schuine foto trek je eerst recht met `recht.py` (vier punten aanwijzen) of `leg.py` (legt hem vanzelf op een rechte foto).
 3. Teken de buitenkant, de schermachtergrond (`wall-*.js`) en het binnenwerk. Neem een vergelijkbaar bestand als voorbeeld, zoals `src/inside-z-flip7.js`.
 4. Render met `node tools/thumbs.mjs map id '{"view":"inside","yaw":0,"pitch":0,"fold":1}' 1700x1750` en leg het met `tools/controle/naast.py` naast de foto. Opties: `color, yaw, pitch, view (outside, inside, heat), fold (0 tot 1), open, sample`.
-5. Breid `test/inside.test.js` uit, en pas de uitleg aan in `showHow()` in `src/main.js`.
+5. Breid `test/inside.test.js` uit, en zet in `src/how.js` waarvan het is nagetekend.
 
 ## Handig om te weten
 

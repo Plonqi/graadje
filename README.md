@@ -34,8 +34,15 @@ De app herkent je toestel vanzelf. Er zitten 61 modellen in van Samsung, Google,
 | Galaxy S25+ | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte S25+ |
 | Galaxy A57 | nagemeten op productfoto's | nagetekend van foto's van een opengemaakte A57, zonder de luidspreker |
 | Galaxy S25 Ultra | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleiding en van iFixit |
-| Galaxy S24, S24 Ultra | nagemeten op productfoto's | bij benadering |
-| Alle andere | officiële maten, details bij benadering | bij benadering |
+| Galaxy S24, S24+, S24 Ultra, S23 en S23 Ultra | nagemeten op productfoto's | nagetekend van foto's van opengemaakte toestellen, zonder de draadloze oplader en met een deel van de luidsprekerkap |
+| Galaxy A56, A55 en A16 | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de zwarte kappen |
+| Pixel 9 Pro XL, 9 Pro, 9, 9a, 8 Pro en 8 | nagemeten op productfoto's | nagetekend van foto's uit Googles reparatiehandleiding (9 Pro XL) en van iFixit (de rest), zonder de draadloze oplader en de afdekplaten. De 8 en 8 Pro gaan van voren open, dus die zie je vanaf de schermkant |
+| OnePlus 13 en 12 | nagemeten op productfoto's | nagetekend van foto's uit OnePlus' reparatiehandleiding (13) en van iFixit (12), zonder de draadloze oplader en de afdekplaten |
+| Xiaomi 15 en 14 | nagemeten op productfoto's | nagetekend van foto's uit Xiaomi's reparatiehandleiding (15) en van een opengemaakt toestel (14), zonder de afdekplaat met de draadloze oplader. Bij de 14 zijn ook de kapjes van de printplaat eraf, dus daar zie je de chips |
+| Nothing Phone (3a) | nagemeten op productfoto's | nagetekend van foto's uit Nothings reparatiehandleiding, zonder de platen met de lichtstrips |
+| Fairphone (Gen. 6) en 5 | nagemeten op productfoto's | nagetekend van reparatiefoto's op iFixit |
+
+Codes, serienummers en datums op onderdelen zijn verzonnen. Waar de chips precies onder een afschermkap zitten, is meestal een inschatting; de app zegt dat er per toestel bij. De schermachtergronden zijn zelf getekend. Bij de Pixel 8 en 9, OnePlus en Xiaomi was er niet van elke kleur een rechte schermfoto; die kleuren zijn afgeleid van de andere (zie `src/wall-pixel9.js` en `src/wall-other.js`).
 
 ## Wat is gemeten en wat is geschat?
 
@@ -118,7 +125,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie en de S25 Ultra |
 | `src/wall-s26.js` | de schermachtergrond van de S26-serie |
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
-| `src/inside-pixel-kit.js` | tekengereedschap voor de Pixel 10-serie, boven op dat van de S26 |
+| `src/inside-pixel-kit.js` | tekengereedschap voor de Pixels, OnePlus, Xiaomi, Nothing en Fairphone, boven op dat van de S26 |
 | `src/wall-pixel10.js` | de schermachtergronden van de Pixel 10-serie |
 | `src/phones-z.js` | de Galaxy Z-toestellen: maten, kleuren, camera's en scharnier |
 | `src/inside-z-fold8-ultra.js`, `-fold8`, `-fold7`, `-flip8`, `-flip7`, `-flip7-fe` | het binnenwerk van de Galaxy Z-toestellen, elk met twee helften |
@@ -134,6 +141,18 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/wall-duo.js` | de achtergrond van het binnenscherm van de iPhone Duo |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |
 | `src/inside-a57.js` | het binnenwerk van de Galaxy A57 |
+| `src/inside-s24.js`, `-s24-ultra`, `-s23`, `-s23-ultra` | het binnenwerk van de Galaxy S24-serie (de S24+ zit in `-s24`) en S23-serie |
+| `src/inside-a56.js`, `-a55`, `-a16` | het binnenwerk van de Galaxy A56, A55 en A16 |
+| `src/wall-samsung.js` | de schermachtergronden van de Galaxy S24, S23, A56, A55 en A16 |
+| `src/inside-pixel9.js`, `-pro`, `-proxl`, `src/inside-pixel9a.js`, `src/inside-pixel8.js`, `-pro` | het binnenwerk van de Pixel 9- en 8-serie |
+| `src/wall-pixel9.js` | de schermachtergronden van de Pixel 9- en 8-serie |
+| `src/phones-other.js` | OnePlus, Xiaomi, Nothing en Fairphone: maten, kleuren en camera's |
+| `src/decks.js` | de camera's en platen op de achterkant van die toestellen |
+| `src/backs.js` | ruggen met een eigen tekening, zoals marmer, leer en hout |
+| `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
+| `src/wall-other.js` | hun schermachtergronden |
+| `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
+| `src/how.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
 | `src/mat.js` | legt de achtergrond en het gereedschap achter de telefoon |
@@ -154,7 +173,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `android/.../Updates.java` | kijkt of er een nieuwe versie is |
 | `uitgave/` | de versie die nu online staat |
 | `tools/bouw/` | haalt de Android-SDK op en bouwt de app met alle Android-tests |
-| `tools/controle/` | klikt de app door in een browser, en vergelijkt toestellen met een oudere versie |
+| `tools/controle/` | klikt de app door in een browser, vergelijkt toestellen met een oudere versie, en zet foto's recht om maten op af te lezen |
 | `tools/uitgave.sh` | controleert een nieuwe versie en zet hem in `uitgave/` |
 | `android/.../LogJob.java` | het meten als de app dicht is |
 
