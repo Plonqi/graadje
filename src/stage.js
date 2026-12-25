@@ -200,6 +200,8 @@ export class Stage {
     this.to.open = view === 'inside' ? 1 : 0;
     this.to.heat = view === 'heat' ? 1 : 0;
     if ((view === 'inside' || from < 0) && !this.facingParts()) this.face('parts');
+    // Dicht gaat in één keer: een terugzakkende achterkant bleef een seconde doorzichtig, vooral onderin
+    if (!this.to.open) this.now.open = 0;
     if (instant || this.calm) Object.assign(this.now, { open: this.to.open, heat: this.to.heat });
     this.kick();
   }
