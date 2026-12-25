@@ -919,7 +919,7 @@ export function buildPhone(ph, color, shared) {
   for (const l of ph.lenses.filter((q) => q.ring === 'rim')) {
     // Galaxy S26: een dunne, donkere metalen ring op het eiland, met een vlak stuk zwart glas erin.
     // Oudere toestellen: een bredere ring (wide) met een schuine binnenrand (cone), in de kleur van het toestel
-    const x = X(l.x), y = Y(l.y), z = B + 0.12 + l.up, tall = l.tall ?? (l.up ? 1.25 : 0.95), gap = 0.14, wide = l.r * (l.wide ?? 0.066), cone = l.r * (l.cone ?? 0), sink = cone ? 0.4 : 0, o = outline(l.r * 2, l.r * 2, l.r, 2, 24);
+    const x = X(l.x), y = Y(l.y), z = B + 0.12 + l.up, tall = l.high ?? (l.up ? 1.25 : 0.95), gap = 0.14, wide = l.r * (l.wide ?? 0.066), cone = l.r * (l.cone ?? 0), sink = cone ? 0.4 : 0, o = outline(l.r * 2, l.r * 2, l.r, 2, 24);
     const metal = l.black ? M.lensBlack : l.tint ? M.rimTint : color.ring ? M.ring : M.rim, at = (geo, mat) => add(exterior, geo, mat, x, y, z);
     at(new THREE.CylinderGeometry(l.r - 0.35, l.r - 0.35, gap + 0.1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, gap / 2), M.lensGap);
     at(sweep(o, [[[0.8, gap], [0.08, gap]], arc(0.08, gap, 0, gap + 0.08, 2), [[0, gap + 0.08], [0, tall - 0.14]], arc(0, tall - 0.14, 0.14, tall, 4), [[0.14, tall], [wide, tall - 0.03]], ...(cone && !l.inlay ? [[[wide, tall - 0.03], [wide + cone, tall - 0.03 - sink]]] : []), [[wide + cone, tall - 0.03 - sink], [wide + cone, tall - 0.3 - sink]]]), metal);

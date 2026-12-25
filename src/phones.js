@@ -80,7 +80,7 @@ const s26fe = {
   ports: { bottom: [['slot', 17.6, 28.2], ['usb', 38.45], ['hole', 45.4], ['sim', 48.2, 62.7]], top: [23.7, 26.6] },
 };
 // S24- en S23-serie: nagemeten op Samsungs eigen productfoto's (bijna 7 beeldpunten per mm) en demontagefoto's; zie README
-const rings = (x, r, eyes, ys, more) => ys.map((y, i) => ({ ...lens(x, y, r, 0, 'rim'), eye: eyes[i], tall: 1.5, wide: 0.055, cone: 0.075, ...more }));
+const rings = (x, r, eyes, ys, more) => ys.map((y, i) => ({ ...lens(x, y, r, 0, 'rim'), eye: eyes[i], high: 1.5, wide: 0.055, cone: 0.075, ...more }));
 const EYES = ['wide26', 'main26', 'tele26'], EYESU = ['wide25u', 'main25u', 'peri25u'];
 const s24 = {
   ...s25, size: [70.6, 147, 7.6], r: 9.6, edge: 0.9, edgeB: 1.2, seam: 0.12, wall: 's24', inside: 's24', logo: { icon: 'samsung', w: 23.8, y: 0.7915 },
@@ -105,14 +105,14 @@ const s25u = {
 const s24u = {
   ...s25u, size: [79, 162.3, 8.6], r: 2.2, edge: 1.3, edgeB: 1.4, seam: 0.2, bezel: 3.2, wall: 's24u', inside: 's24ultra', marks: true,
   logo: { icon: 'samsung', w: 23.8, y: 0.809 }, hole: { kind: 'punch', r: 1.7, y: 6.2 },
-  lenses: [...rings(14.75, 7.75, EYESU, [13.9, 32, 50.15]), ...rings(31.45, 4.7, ['laser', 'tele25u'], [13.86, 32.05], { cone: 0, wide: 0.08, tall: 1.1 })],
+  lenses: [...rings(14.75, 7.75, EYESU, [13.9, 32, 50.15]), ...rings(31.45, 4.7, ['laser', 'tele25u'], [13.86, 32.05], { cone: 0, wide: 0.08, high: 1.1 })],
   dots: [dot(31.45, 22.9, 1.95)],
   buttons: keys(0.255, 20.3, 0.413, 10.8), antennas: { left: [13.9, 148.5], right: [13.9, 148.5], top: [48], bottom: [13.8, 62] },
   ports: { bottom: [['simL', 15.2, 29.7], ['hole', 32.2], ['usb', 39.5], ['slot', 51.6, 62.2], ['pen', 70, 76]], top: [22.9, 25.7] },
 };
 const s23u = {
   ...s24u, size: [78.1, 163.4, 8.9], r: 2.4, edge: 2.4, edgeB: 2.2, polish: true, bezel: 3, wall: 's23', inside: 's23ultra', logo: { icon: 'samsung', w: 23.9, y: 0.803 },
-  lenses: [...rings(14.45, 7.65, EYESU, [13, 31.05, 49]), ...rings(31.2, 4.75, ['laser', 'tele25u'], [12.86, 31.14], { cone: 0, wide: 0.08, tall: 1.1, black: true })], dots: [dot(31.2, 22, 1.75)],
+  lenses: [...rings(14.45, 7.65, EYESU, [13, 31.05, 49]), ...rings(31.2, 4.75, ['laser', 'tele25u'], [12.86, 31.14], { cone: 0, wide: 0.08, high: 1.1, black: true })], dots: [dot(31.2, 22, 1.75)],
 };
 const a5 = {
   ...base, brand: 'Samsung', logo: samsungLogo, wireless: false, bezel: 2.2, r: 10, finish: 'gloss',
@@ -136,19 +136,19 @@ const a57 = {
 const EYES5 = ['wide26', 'main26', 'macro'];
 const a56 = {
   ...a57, size: [77.5, 162.2, 7.4], r: 10.2, bezel: 3, chin: 1.25, wall: 'a56', inside: 'a56', logo: { icon: 'samsung', w: 23.9, y: 0.809 }, hole: { kind: 'punch', r: 2, y: 7 },
-  islands: [{ x: 14.65, y: 29, w: 17.4, h: 45.8, r: 8.7, up: 1.3, mat: 'black', soft: 0.5 }], lenses: rings(14.55, 6.75, EYES5, [14.75, 28.95, 43.2], { up: 1.3, tall: 0.75, wide: 0.03, cone: 0.185, black: true }), dots: [dot(29.8, 21.85, 2)],
+  islands: [{ x: 14.65, y: 29, w: 17.4, h: 45.8, r: 8.7, up: 1.3, mat: 'black', soft: 0.5 }], lenses: rings(14.55, 6.75, EYES5, [14.75, 28.95, 43.2], { up: 1.3, high: 0.75, wide: 0.03, cone: 0.185, black: true }), dots: [dot(29.8, 21.85, 2)],
   keyIsland: { y: 48.2, len: 52.6, w: 5.6, up: 0.4 }, buttons: [{ side: 'right', y: 0.234, len: 20.9, w: 2.9 }, { side: 'right', y: 0.391, len: 11, w: 2.9 }],
   antennas: { left: [13], right: [13, 149], top: [50], bottom: [12.8, 63.7] }, ports: { bottom: [['slot', 13.8, 25], ['usb', 38.75], ['hole', 46.4], ['sim', 48.6, 63.2]], top: [17.6, 21.4] },
 };
 const a55 = {
   ...a56, size: [77.4, 161.1, 8.2], r: 10.9, edge: 0.7, edgeB: 0.9, bezel: 3.2, wall: 'a55', inside: 'a55', logo: { icon: 'samsung', w: 24.2, y: 0.8 }, hole: { kind: 'punch', r: 2, y: 7.3 },
-  islands: [], lenses: rings(13, 7.05, EYES5, [13.15, 29.85, 46.55], { tall: 1.3, wide: 0.08, cone: 0.07, black: true, inlay: true }), dots: [dot(26, 21.5, 2)],
+  islands: [], lenses: rings(13, 7.05, EYES5, [13.15, 29.85, 46.55], { high: 1.3, wide: 0.08, cone: 0.07, black: true, inlay: true }), dots: [dot(26, 21.5, 2)],
   keyIsland: { y: 47.7, len: 52, w: 6.2, up: 0.4 }, buttons: [{ side: 'right', y: 0.2368, len: 19.9, w: 3 }, { side: 'right', y: 0.3864, len: 10, w: 3 }],
   antennas: { left: [13.1], right: [13.1, 148], top: [48.6], bottom: [12.8, 63.7] }, ports: { bottom: [['slot', 13.8, 25], ['usb', 38.7], ['hole', 46.4], ['sim', 48.6, 63.2]], top: [17.6, 21.4] },
 };
 const a16 = {
   ...a55, size: [77.9, 164.4, 7.9], r: 11, edge: 1.1, edgeB: 1.3, seam: 0.1, bezel: 3.4, chin: 3.5, wall: 'a16', inside: 'a16', logo: { icon: 'samsung', w: 23.7, y: 0.803 }, hole: { kind: 'drop', r: 3.35, y: 6.25, flare: 2 },
-  lenses: rings(13.2, 6.85, EYES5, [13.25, 29.2, 45.15], { tall: 1.3, wide: 0.075, cone: 0.14, black: true }), dots: [dot(26.1, 21.25, 2.05)],
+  lenses: rings(13.2, 6.85, EYES5, [13.25, 29.2, 45.15], { high: 1.3, wide: 0.075, cone: 0.14, black: true }), dots: [dot(26.1, 21.25, 2.05)],
   keyIsland: { y: 48.4, len: 55, w: 5.8, up: 0.4 }, buttons: [{ side: 'right', y: 0.2266, len: 20.7, w: 2.9 }, { side: 'right', y: 0.3832, len: 14.3, w: 2.9, flush: true }],
   antennas: { left: [], right: [], top: [], bottom: [] }, ports: { bottom: [['slot', 14, 25], ['usb', 38.95], ['hole', 46.6]], top: [54] },
 };
