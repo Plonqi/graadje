@@ -5,10 +5,12 @@
    python tools/mat.py staand  /tmp/mat/staand.png  3   56
    python tools/mat.py liggend /tmp/mat/liggend.png 1.6 56
    python tools/mat.py staal   /tmp/mat/staal.png   3   64
+   python tools/mat.py pincet  /tmp/mat/pincet.png  3   64
    python tools/mat.py nylon   /tmp/mat/nylon.png   3   64
    python tools/mat.py grijs-staal /tmp/mat/grijs-staal.png 3 64   (ook grijs-nylon: voor de andere achtergronden, zonder blauwe weerschijn)
    python tools/mat-web.py /tmp/mat      (maakt er de foto's in src/mat/ van)
 
+   staal is de metalen spatel die er tot versie 2.7 lag; de foto staat nog in src/mat/, maar de app gebruikt hem niet.
    De laatste twee getallen zijn de schaal en het aantal lichtstralen per pixel.
    Maten in px op een scherm van 390 breed; 10 px = 1 eenheid in Blender.
    src/mat.js rekent op de ankers en de steek van de staande mat."""
@@ -148,6 +150,21 @@ def nylon():
         g = math.exp(-((y + h - 44) / 3.2) ** 2); v[k][:, 0] = np.where(v[k][:, 0] > 0, v[k][:, 0] * (1 - .42 * g), v[k][:, 0])
     return v
 
+def tweezers():
+    """Pincet op zijn kant, met de punten boven: twee armen die onderaan aan elkaar zitten. Eén lijst doorsneden per arm."""
+    h = 190; arms = []  # y, afstand tot het midden, halve dikte, halve breedte van het blad (dat staat rechtop)
+    keys = np.array([(-h, 2.6, .7, 1.2), (-h + 26, 4.6, 1.5, 2.6), (-h + 80, 10.2, 2.3, 7.), (-h + 140, 14.2, 2.7, 10.5), (-h + 200, 14.6, 2.7, 11.), (-h + 270, 11., 2.6, 10.), (-h + 330, 5.4, 2.5, 8.5), (h - 26, 2.7, 2.6, 8.), (h - 6, 2.3, 2.5, 7.6), (h, 2., 1.6, 6.6)])
+    st = lerp_stations(keys, .4); ker = np.hanning(101); ker /= ker.sum(); st[:, 1:4] = np.stack([np.convolve(np.pad(q, 50, 'reflect', reflect_type='odd'), ker, 'valid') for q in st[:, 1:4].T], -1)  # verend staal knikt niet
+    a = np.linspace(0, 2 * np.pi, 96, endpoint=False); c, s = np.cos(a), np.sin(a); e = 2 / 6
+    for side in (-1, 1):
+        v = []
+        for y, off, t, b in st[:, :4]:
+            x = t * np.sign(c) * np.abs(c) ** e
+            if -h + 128 < y < -h + 212: x = np.where(c * side > 0, x * (1 - .34 * max(0, math.sin((y + h - 128) * 2 * math.pi / 6)) ** 2), x)  # ribbels waar je knijpt
+            v.append(np.stack([side * off + x, np.full(96, y), 11.4 + b * np.sign(s) * np.abs(s) ** e], -1))
+        arms.append(np.array(v))
+    return arms
+
 BLUE = (.0095, .318, .735)
 blue = node_mat('siliconen', BLUE, .46, sss=.22, noise=(.55, .40, .56), bump=(9., .10), spec=.42)
 black = node_mat('zwart', (.018, .019, .021), .34, metal=.55, bump=(6, .05)); silver = node_mat('zilver', (.66, .67, .69), .24, metal=1.)
@@ -169,8 +186,8 @@ if kind in ('staand', 'liggend'):
     for _ in range(int(W * H / 5200)):
         x, y = rng.random() * W, rng.random() * H; z = f.h[int(y * f.res), int(x * f.res)]; o = bpy.data.objects.new('d', p.data); sc.collection.objects.link(o); s = .035 * rng.lognormal(0, .42) / 1.3; o.location = (*pos(x, y, H), z * U); o.scale = (s * (1 + rng.random()), s, s * .5); o.rotation_euler = (0, 0, rng.random() * 6)
 else:
-    v = steel() if kind == 'staal' else nylon(); W, H = 90, (440 if kind == 'staal' else 390)
-    o = mesh(kind, v.reshape(-1, 3) * U * np.array([1, -1, 1]) + np.array([W / 2 * U, H / 2 * U, 0]), quads(v.shape[0], v.shape[1], True)[:, ::-1], chrome if kind == 'staal' else nyl)
+    parts, metal, H = {'staal': lambda: ([steel()], chrome, 440), 'nylon': lambda: ([nylon()], nyl, 390), 'pincet': lambda: (tweezers(), chrome, 440)}[kind](); W = 90
+    for v in parts: mesh(kind, v.reshape(-1, 3) * U * np.array([1, -1, 1]) + np.array([W / 2 * U, H / 2 * U, 0]), quads(v.shape[0], v.shape[1], True)[:, ::-1], metal)
     s = 200; floor = mesh('vloer', np.array([[-s, -s, 0], [s, -s, 0], [s, s, 0], [-s, s, 0]], float), np.array([[0, 1, 2, 3]]), node_mat('grijs', (.36, .35, .33), .5) if grey else blue, False); floor.is_shadow_catcher = True; sc.render.film_transparent = True
 
-shoot(W, H, out, scale, samples, clear=kind in ('staal', 'nylon'))
+shoot(W, H, out, scale, samples, clear=kind in ('staal', 'nylon', 'pincet'))

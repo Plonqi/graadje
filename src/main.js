@@ -6,6 +6,7 @@ import { nativeSource, demoSource, SCENES } from './source.js';
 import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
+import { Tools } from './tools.js';
 import { GROUNDS, groundById } from './grounds.js';
 import { settingsMenu, toggle } from './settings.js';
 import { phoneScreen } from './onphone.js';
@@ -72,6 +73,8 @@ try {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
   $('phone').replaceWith(el('img', { id: 'photo', alt: '' }));
 }
+
+const tools = stage && new Tools(stage, $('mat'), $('tools')); // het pincet en de spudger op de blauwe mat
 
 /* Glazen druppels met de temperatuur, op het onderdeel zelf */
 const drops = {};
@@ -167,7 +170,7 @@ function frame() {
   laying = requestAnimationFrame(() => {
     const size = stage?.scale() ?? h - 220, ph = stage?.phone?.size ?? { W: 72, H: 150 };
     paintMat($('mat'), w, h, { ground: groundById(prefs.ground), top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key)
-      .then((done) => { if (!done) return; dress(); stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft staan wat er lag
+      .then((laid) => { if (!laid) return; dress(); tools?.place(laid); stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft staan wat er lag
   });
 }
 let laid = '', laying = 0;
@@ -337,7 +340,7 @@ const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (repair.open) { repair.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
+window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (tools?.held) { tools.back(); return true; } if (repair.open) { repair.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
@@ -378,7 +381,7 @@ $('phone')?.addEventListener('pointerdown', () => sheetOpen() && openSheet(false
   const end = (e) => { if (from === null) return; const far = e.clientY - from > 70; from = null; sheet.transition = sheet.transform = ''; if (far) openSheet(false); };
   grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
 }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { if (repair.open) repair.close(); else if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { if (tools?.held) tools.back(); else if (repair.open) repair.close(); else if (sheetOpen()) openSheet(false); else if (selected) pick(null); } });
 function tab(name) {
   for (const b of $('tabs').children) { const on = b.id === `tab-${name}`; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; }
   document.querySelector('.pages').scrollTop = 0;

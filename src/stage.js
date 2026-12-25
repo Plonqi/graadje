@@ -438,7 +438,7 @@ export class Stage {
   }
 
   tick(dt) {
-    let busy = false;
+    let busy = !!this.tools?.tick(dt); // het gereedschap van de mat (zie tools.js)
     const ease = (k, speed) => {
       const d = this.to[k] - this.now[k];
       if (Math.abs(d) < 0.0006) { this.now[k] = this.to[k]; return; }
@@ -469,7 +469,7 @@ export class Stage {
 
   draw() {
     const box = this.canvas.parentElement, still = this.glass && !this.fresh && this.glass.restore();
-    if (!still) { this.fresh = false; if (this.phone) this.drawPhone(); else this.renderer.clear(); this.glass?.capture(); this.onFrame?.(); }
+    if (!still) { this.fresh = false; if (this.phone) this.drawPhone(); else this.renderer.clear(); this.tools?.draw(this.renderer); this.glass?.capture(); this.onFrame?.(); }
     return this.glass?.draw(box.clientWidth, box.clientHeight);
   }
   drawPhone() {
