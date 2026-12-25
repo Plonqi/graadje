@@ -90,8 +90,53 @@ const fern = (g) => {
   fan([356, 500, 390, 660, 470, 960, 780, 1240], [356, 500, 120, 560, 60, 900, 400, 1300], 330, (t) => 14 + 24 * wave(t, 21) + 12 * wave(t, 57) + t * 6); fan([120, 740, 150, 960, 260, 1140, 400, 1300], [120, 1160, 160, 1200, 180, 1230, 200, 1260], 140, (t) => 50 + 12 * wave(t, 24)); shape(g, 'M500 30 C552 190 640 296 720 380 L720 362 C650 290 566 184 520 30 Z', '#141d12', { alpha: 0.85, blur: 1.5 }); shape(g, 'M450 800 C520 950 620 1080 720 1160 V1186 C600 1100 506 960 450 800 Z', '#0d1a0c', { alpha: 0.8, blur: 2 }); shape(g, 'M356 500 C420 620 440 760 520 900 C430 800 380 640 356 500 Z', '#0b160a', { alpha: 0.6, blur: 7 });
 };
 
-const LIGHT = 'rgba(255,255,255,.95)', DARK = 'rgba(22,28,38,.84)', op13 = [117, 127, 683, 1363], op12 = [25, 95, 850, 1912], x14 = [70, 10, 395, 732], x15 = [443, 19, 992, 1243];
+/* ---------- Oppo Find X: vloeiende vlakken (X10) en glazen bollen (X9) ---------- */
+/** Kleuren: boven, onder, licht, diep, rand. */
+const fluid = ([top, bottom, light, deep, edge]) => (g) => {
+  g.fillStyle = lin(g, 0, 0, 30, 220, `${top} ${bottom}`); g.fillRect(-5, -5, 110, 230);
+  const upper = 'M-5 100 C18 66 52 62 78 80 C92 90 100 94 110 92 V118 C86 132 56 126 34 112 C18 102 6 96 -5 100 Z', lower = 'M-5 160 C10 130 34 112 56 112 C76 112 94 128 110 120 V156 C90 188 58 196 30 184 C14 176 2 166 -5 160 Z';
+  for (const [d, y0, y1] of [[upper, 62, 130], [lower, 112, 196]]) { shape(g, d, lin(g, 0, y0, 14, y1, `${light} ${deep}`), { blur: 2, alpha: 0.8 }); shape(g, d, null, { line: `#${edge}`, w: 0.9, blur: 0.6, alpha: 0.85 }); }
+  shape(g, 'M-5 196 C30 170 70 150 110 92', null, { line: `#${edge}`, w: 0.7, blur: 1, alpha: 0.6 });
+};
+/** Kleuren: boven, onder, het licht in de bollen, hun schaduw, de rand. */
+const orbs = ([top, bottom, light, deep, edge]) => (g) => {
+  g.fillStyle = lin(g, 0, 0, 40, 220, `${top} ${bottom}`); g.fillRect(-5, -5, 110, 230);
+  for (const [x, y, r, lx, ly] of [[84, 44, 52, 92, 52], [22, 178, 86, 52, 152]]) {
+    g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 14; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = `#${deep}`; g.fill(); g.restore();
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = rad(g, lx, ly, r * 1.15, `${light} ${light}cc ${deep}99 ${deep}00`); g.fill();
+    g.save(); g.filter = 'blur(1px)'; g.beginPath(); g.arc(x, y, r - 0.6, Math.PI * 0.8, Math.PI * 1.75); g.strokeStyle = `#${edge}`; g.lineWidth = 0.8; g.stroke(); g.restore();
+  }
+};
+/* ---------- OnePlus 15 en 15R: maansikkels ---------- */
+const moons = ([top, bottom, light, deep, edge]) => (g) => {
+  g.fillStyle = lin(g, 0, 0, 20, 220, `${bottom} ${top}`); g.fillRect(-5, -5, 110, 230);
+  for (const [x, y, r, a] of [[86, 116, 82, 1], [96, 140, 68, 0.95]]) {
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18; g.shadowOffsetX = -4; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = lin(g, x - r, y - r, x, y + r, `${deep} ${bottom}`); g.fill(); g.restore();
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.globalAlpha = a; g.fillStyle = rad(g, x - r * 0.3, y + r * 0.25, r * 0.95, `${light}ee ${light}88 ${deep}00`); g.fill(); g.globalAlpha = 1;
+    g.save(); g.filter = 'blur(0.8px)'; g.beginPath(); g.arc(x, y, r - 0.5, Math.PI * 0.62, Math.PI * 1.5); g.strokeStyle = `#${edge}`; g.lineWidth = 1.1; g.stroke(); g.restore();
+  }
+};
+/* ---------- OnePlus Nord: een liggende glazen capsule ---------- */
+const bar = ([top, bottom, light, deep, edge]) => (g) => {
+  g.fillStyle = lin(g, 0, 0, 0, 220, `${top}@0 ${top}@0.25 ${bottom}@1`); g.fillRect(-5, -5, 110, 230);
+  const box = (y0, y1) => { g.beginPath(); g.roundRect(1, y0, 98, y1 - y0, 24); };
+  for (const [y0, y1] of [[88, 106], [108, 170]]) {
+    box(y0, y1); g.fillStyle = lin(g, 0, y0, 0, y1, `${light}@0 ${deep}@0.4 ${bottom}@0.82 ${deep}@1`); g.fill();
+    g.save(); g.filter = 'blur(0.7px)'; box(y0, y1); g.strokeStyle = lin(g, 0, y0, 0, y1, `${edge}ff ${edge}00 ${edge}00 ${edge}aa`); g.lineWidth = 1.2; g.stroke(); g.restore();
+  }
+};
+
+const LIGHT = 'rgba(255,255,255,.95)', DARK = 'rgba(22,28,38,.84)', op13 = [117, 127, 683, 1363], op12 = [25, 95, 850, 1912], x14 = [70, 10, 395, 732], x15 = [443, 19, 992, 1243], tall = [0, 0, 100, 220];
+const FIND = {
+  x10blue: [fluid(['dce9ec', '7f9ea8', 'f6fbfc', '8fb2bd', 'ffffff']), DARK], x10coral: [fluid(['f8cdbd', 'c9826a', 'ffe6dc', 'e59a80', 'fff2ec']), LIGHT, 'rgba(120,60,40,.6)'], x10grey: [fluid(['c9c5c6', '6f696c', 'e8e5e6', '8d868a', 'ffffff']), LIGHT, 'rgba(40,34,38,.6)'],
+  x10white: [fluid(['eef0f2', 'a9b0b8', 'ffffff', 'c3c9d0', 'ffffff']), DARK],
+  x9red: [orbs(['7c1c30', '3a0a16', 'f4a6b0', '8e2238', 'ffd2d8']), LIGHT, 'rgba(50,6,16,.7)'], x9brown: [orbs(['5a3426', '1c0e0a', 'e8cbb8', '6e3c28', 'ffe2cc']), LIGHT, 'rgba(30,14,8,.7)'], x9white: [orbs(['d9d6d2', '9d9894', 'ffffff', 'b9b4ae', 'ffffff']), DARK], x9dark: [orbs(['23252b', '08090c', '9aa0ae', '30333c', 'dfe4f0']), LIGHT, 'rgba(0,0,0,.7)'],
+  x9orange: [orbs(['a8521c', '2e1206', 'ffd2a6', 'a4501a', 'ffe6c8']), LIGHT, 'rgba(60,24,6,.7)'],
+  op15violet: [moons(['7b4a6c', '2a0f24', 'f1dce8', '7d3766', 'ffd9f0']), LIGHT, 'rgba(36,6,28,.7)'], op15black: [moons(['45567c', '080d1c', 'dfe6f8', '2c3f74', 'd6e2ff']), LIGHT, 'rgba(4,8,22,.7)'], op15sand: [moons(['9a8672', '2e241a', 'f6eee2', '8a7258', 'fff1dc']), LIGHT, 'rgba(36,26,16,.7)'], op15green: [moons(['5f8a4c', '12280f', 'e6f2dc', '3c6a2e', 'e2ffd2']), LIGHT, 'rgba(10,30,8,.7)'],
+  nordgrey: [bar(['1d1a2c', '0d0a14', 'd9d2ee', '5d5478', 'e9ddff']), LIGHT], nordblue: [bar(['18222e', '05080c', 'd4e6f4', '41607a', 'd6efff']), LIGHT], nordsand: [bar(['2a2418', '0d0a06', 'eee2c4', '6e6040', 'ffefc4']), LIGHT],
+};
 const WALLS = {
+  ...Object.fromEntries(Object.entries(FIND).map(([n, [draw, ink, shadow]]) => [n, [tall, draw, ink, shadow]])),
   op13blue: [op13, crystal(CRYSTAL.blue), LIGHT, 'rgba(24,52,78,.75)'], op13dune: [op13, crystal(CRYSTAL.dune), LIGHT, 'rgba(84,44,24,.75)'], op13ash: [op13, crystal(CRYSTAL.ash), LIGHT, 'rgba(20,20,26,.75)'], op12light: [op12, glass(false), LIGHT], op12dark: [op12, glass(true), LIGHT],
   x14green: [x14, loops(LOOP.green), DARK], x14black: [x14, loops(LOOP.black), DARK], x14white: [x14, loops(LOOP.white), DARK], x14pink: [x14, loops(LOOP.pink), DARK], x15: [x15, sunset, LIGHT], x15silver: [[14, 12, 272, 770], liquid, DARK],
   nothing: [[948, 42, 1802, 1932], nothing, LIGHT], fair5: [[714, 133, 1135, 1056], drop, LIGHT], fair6: [[135, 37, 676, 1218], fern, LIGHT],

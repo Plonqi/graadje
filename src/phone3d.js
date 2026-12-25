@@ -28,6 +28,16 @@ import { nothing3a } from './inside-nothing3a.js';
 import { xiaomi14 } from './inside-xiaomi14.js';
 import { oneplus12 } from './inside-oneplus12.js';
 import { oneplus13 } from './inside-oneplus13.js';
+import { findx10promax } from './inside-find-x10-pro-max.js';
+import { findx10 } from './inside-find-x10.js';
+import { findx9 } from './inside-find-x9.js';
+import { findx9pro } from './inside-find-x9-pro.js';
+import { findx9ultra } from './inside-find-x9-ultra.js';
+import { oneplus15 } from './inside-oneplus15.js';
+import { oneplus13r } from './inside-oneplus13r.js';
+import { oneplusnord5 } from './inside-oneplus-nord5.js';
+import { oneplusnordce5 } from './inside-oneplus-nord-ce5.js';
+import { oneplus15r } from './inside-oneplus15r.js';
 import { pixel8pro } from './inside-pixel8-pro.js';
 import { pixel8 } from './inside-pixel8.js';
 import { pixel10a } from './inside-pixel10a.js';
@@ -74,7 +84,7 @@ import { buildDeck } from './decks.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, oneplus13, xiaomi15, xiaomi14, nothing3a, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, oneplus13, findx10promax, findx10, findx9, findx9pro, findx9ultra, oneplus15, oneplus13r, oneplusnord5, oneplusnordce5, oneplus15r, xiaomi15, xiaomi14, nothing3a, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -481,6 +491,14 @@ function thickG() {
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.96 + 0.5, p.getY(i) * 0.96 + 0.5);
   return (iconCache.G = g);
 }
+/** Het woordmerk van Oppo, 1000 bij 272 punten: vier gelijke ronde letters, de twee p's met een staart. */
+function drawOppo(g) {
+  g.strokeStyle = '#fff'; g.lineWidth = 34; g.lineCap = 'butt';
+  for (let i = 0; i < 4; i++) {
+    const x = i * 260 + 17; g.beginPath(); g.roundRect(x, 17, 186, 162, i === 1 || i === 2 ? [30, 78, 78, 78] : 80); g.stroke();
+    if (i === 1 || i === 2) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, 270); g.stroke(); }
+  }
+}
 function logoMesh(logo, mat, color) {
   if (logo.own) {
     if (Array.isArray(color.logo)) { // gepolijst metaal: licht linksboven, donker rechtsonder
@@ -489,10 +507,11 @@ function logoMesh(logo, mat, color) {
     }
     const m = new THREE.Mesh(thickG(), mat); m.scale.set(logo.w, logo.w, 1); m.userData.keepGeo = true; return m;
   }
-  if (logo.text) {
-    const tex = canvasTexture(512, 96, (g, w, h) => { g.fillStyle = '#fff'; g.font = '600 74px "Geist Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(logo.text, w / 2, h / 2, w - 10); });
+  if (logo.text || logo.word) { // een woord in de letter van de app, of 'oppo' in zijn eigen ronde letters
+    const [cw, ch] = logo.word ? [1000, 272] : [512, 96];
+    const tex = canvasTexture(cw, ch, (g, w, h) => { if (logo.word) return drawOppo(g); g.fillStyle = '#fff'; g.font = '600 74px "Geist Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(logo.text, w / 2, h / 2, w - 10); });
     const m = mat.clone(); m.alphaMap = null; m.map = tex; m.transparent = true; m.userData = { ...mat.userData, seeThrough: true }; m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey;
-    return new THREE.Mesh(new THREE.PlaneGeometry(logo.w, (logo.w * 96) / 512), m);
+    return new THREE.Mesh(new THREE.PlaneGeometry(logo.w, (logo.w * ch) / cw), m);
   }
   if (!iconCache[logo.icon]) {
     const { path } = ICONS[logo.icon];

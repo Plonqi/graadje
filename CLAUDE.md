@@ -4,11 +4,11 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (25 december 2026: 2.8, code 25). Er staat niets half af.
-- 61 modellen, sinds 2.7 allemaal precies nagemaakt, buiten en binnen; waarvan staat in de tabel in `README.md` en in `src/how.js`. Alleen `standaard` (een toestel dat de app niet kent) is bij benadering.
+- Online: de versie in `uitgave/versie.json` (25 december 2026: 2.9, code 26). Er staat niets half af.
+- 71 modellen, sinds 2.7 allemaal precies nagemaakt, buiten en binnen; waarvan staat in de tabel in `README.md` en in `src/how.js`. Alleen `standaard` (een toestel dat de app niet kent) is bij benadering.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
-- Bewust niet gemaakt: Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
+- Bewust niet gemaakt: OnePlus 16 (alleen in China, geen handleiding), Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
 - Alles is getest op de computer, nooit op een echte telefoon. Zeg dat er eerlijk bij.
 
 ## Zo werkt een update
@@ -55,6 +55,8 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 - Alles blijft minstens 2 mm van de rand van het toestel, en er zijn evenveel lenzen (`tubes` met een nummer, plus `prisms`) als camera's. `test/inside.test.js` let daarop.
 - `tone: true` geeft de tekening de kleur van de rand mee (`k.tone`). Een toestel dat van voren opengaat krijgt `front: true` en `width`; bekijk het met `"yaw":3.14159`.
 - `fit()` in `inside-s26-kit.js` past een binnenwerk aan een andere maat aan (S24+). De Pixel 9 en 9 Pro delen hun onderkant (`UNDER9` in `inside-pixel9-pro.js`).
+
+**Oppo en de nieuwere OnePlussen** (2.9) hebben eigen gereedschap: `inside-oppo-kit.js`. Alles is daar een lijst `parts`, en wat in `over` staat zie je alleen waar een onderdeel bovenop ligt (net als `top`). De 15R is van één teardown-foto op GSMArena; de rest van de officiële handleidingen. Die van OnePlus én Oppo staan in dezelfde lijst: `https://sow-cms-fr.oneplus.com/oppo-api/officialWebsiteEquipmentUserManual/v1` (`/list` en daarna `/detail`, met `region: 'fr'`).
 
 **Buitenkant van de andere merken.** `src/phones-other.js` legt bovenin uit wat `deck`, `art`, `view` en `wrap` doen; de camera's staan in `src/decks.js`, ruggen met een tekening in `src/backs.js`. `high` op een lens is de hoogte van de ring (Samsung); `tall` hoort bij de Galaxy Z, niet door elkaar halen.
 

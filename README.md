@@ -20,7 +20,7 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
-De app herkent je toestel vanzelf. Er zitten 61 modellen in van Samsung, Google, Apple, OnePlus, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 71 modellen in van Samsung, Google, Apple, OnePlus, Oppo, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
@@ -38,6 +38,9 @@ De app herkent je toestel vanzelf. Er zitten 61 modellen in van Samsung, Google,
 | Galaxy A56, A55 en A16 | nagemeten op productfoto's | nagetekend van foto's uit Samsungs reparatiehandleidingen, zonder de zwarte kappen |
 | Pixel 9 Pro XL, 9 Pro, 9, 9a, 8 Pro en 8 | nagemeten op productfoto's | nagetekend van foto's uit Googles reparatiehandleiding (9 Pro XL) en van iFixit (de rest), zonder de draadloze oplader en de afdekplaten. De 8 en 8 Pro gaan van voren open, dus die zie je vanaf de schermkant |
 | OnePlus 13 en 12 | nagemeten op productfoto's | nagetekend van foto's uit OnePlus' reparatiehandleiding (13) en van iFixit (12), zonder de draadloze oplader en de afdekplaten |
+| OnePlus 15, 13R, Nord 5 en Nord CE5 | nagemeten op productfoto's | nagetekend van foto's uit OnePlus' reparatiehandleidingen, zonder de afdekplaten, en zonder de draadloze oplader of de folie over de batterij |
+| OnePlus 15R | nagemeten op productfoto's | nagetekend van een foto van een opengemaakt toestel op GSMArena (OnePlus heeft er geen handleiding van), zonder de afdekplaten |
+| Oppo Find X10, X10 Pro Max, X9, X9 Pro en X9 Ultra | nagemeten op productfoto's | nagetekend van foto's uit Oppo's reparatiehandleidingen, zonder de draadloze oplader en de afdekplaten |
 | Xiaomi 15 en 14 | nagemeten op productfoto's | nagetekend van foto's uit Xiaomi's reparatiehandleiding (15) en van een opengemaakt toestel (14), zonder de afdekplaat met de draadloze oplader. Bij de 14 zijn ook de kapjes van de printplaat eraf, dus daar zie je de chips |
 | Nothing Phone (3a) | nagemeten op productfoto's | nagetekend van foto's uit Nothings reparatiehandleiding, zonder de platen met de lichtstrips |
 | Fairphone (Gen. 6) en 5 | nagemeten op productfoto's | nagetekend van reparatiefoto's op iFixit |
@@ -127,7 +130,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-s26-kit.js` | tekengereedschap voor de S26-serie en de S25 Ultra |
 | `src/wall-s26.js` | de schermachtergrond van de S26-serie |
 | `src/inside-pixel10.js`, `-pro`, `-proxl`, `-fold`, `src/inside-pixel10a.js` | het binnenwerk van de Pixel 10-serie |
-| `src/inside-pixel-kit.js` | tekengereedschap voor de Pixels, OnePlus, Xiaomi, Nothing en Fairphone, boven op dat van de S26 |
+| `src/inside-pixel-kit.js` | tekengereedschap voor de Pixels, de OnePlus 13 en 12, Xiaomi, Nothing en Fairphone, boven op dat van de S26 |
 | `src/wall-pixel10.js` | de schermachtergronden van de Pixel 10-serie |
 | `src/phones-z.js` | de Galaxy Z-toestellen: maten, kleuren, camera's en scharnier |
 | `src/inside-z-fold8-ultra.js`, `-fold8`, `-fold7`, `-flip8`, `-flip7`, `-flip7-fe` | het binnenwerk van de Galaxy Z-toestellen, elk met twee helften |
@@ -148,11 +151,14 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/wall-samsung.js` | de schermachtergronden van de Galaxy S24, S23, A56, A55 en A16 |
 | `src/inside-pixel9.js`, `-pro`, `-proxl`, `src/inside-pixel9a.js`, `src/inside-pixel8.js`, `-pro` | het binnenwerk van de Pixel 9- en 8-serie |
 | `src/wall-pixel9.js` | de schermachtergronden van de Pixel 9- en 8-serie |
-| `src/phones-other.js` | OnePlus, Xiaomi, Nothing en Fairphone: maten, kleuren en camera's |
+| `src/phones-other.js` | OnePlus, Oppo, Xiaomi, Nothing en Fairphone: maten, kleuren en camera's |
 | `src/decks.js` | de camera's en platen op de achterkant van die toestellen |
 | `src/backs.js` | ruggen met een eigen tekening, zoals marmer, leer en hout |
 | `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
 | `src/wall-other.js` | hun schermachtergronden |
+| `src/inside-oppo-kit.js` | tekengereedschap voor de Oppo's en de nieuwere OnePlussen |
+| `src/inside-find-x10.js`, `-x10-pro-max`, `-x9`, `-x9-pro`, `-x9-ultra` | het binnenwerk van de Oppo Find X-toestellen |
+| `src/inside-oneplus15.js`, `-oneplus15r`, `-oneplus13r`, `-oneplus-nord5`, `-oneplus-nord-ce5` | het binnenwerk van die OnePlussen |
 | `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
 | `src/how.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |

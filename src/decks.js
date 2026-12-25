@@ -81,7 +81,106 @@ const brushed = (dark, lines = true) => canvasTexture(1024, 1024, (g, s) => {
   if (lines) for (let i = 0; i < 240; i++) { const a = (i / 240) * TAU; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.3, c + Math.sin(a) * c * 0.3); g.lineTo(c + Math.cos(a) * c, c + Math.sin(a) * c); g.lineWidth = 1.6; g.strokeStyle = i % 2 ? (dark ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.5)') : (dark ? 'rgba(0,0,0,.4)' : 'rgba(90,92,98,.17)'); g.stroke(); }
 });
 
+/* ---------- Oppo en de nieuwere OnePlussen ---------- */
+
+/** Verhoogd vlak tussen (x0, y0) en (x1, y1) met ronding r; `face` is een tekening erop. */
+function raise(k, [x0, y0, x1, y1], r, up, mat, face, from = 0) {
+  const w = x1 - x0, h = y1 - y0, o = outline(w, h, Math.min(r, w / 2 - 0.01, h / 2 - 0.01), r * 2 >= Math.min(w, h) - 0.2 ? 2 : 2.5, 28), e = Math.min(0.55, (up - from) * 0.5);
+  k.turn(o, (x0 + x1) / 2, (y0 + y1) / 2, [[[0, from - 0.06], [0, up - e], [0.12, up - e * 0.35], [e, up]]], mat, { cap: [e, up], w, h, face });
+}
+/** Losse lensring die uitsteekt, met het glas erin. */
+function eye(k, x, y, r, z, high, o, mat, rim = 1) {
+  k.turn(circ(r, 56), x, y, [[[0, z - 0.05], [0, z + high - 0.2], [0.14, z + high], [rim * 0.7, z + high + 0.02], [rim, z + high - 0.15]]], mat);
+  k.glass(x, y, r - rim + 0.05, z + high - 0.2, o, { rim: 0, rise: 0.04 });
+}
+/** Vlakke tekening in mm, precies zo groot als het vlak waar hij op komt. */
+const sheet = ([x0, y0, x1, y1], fill, draw) => canvasTexture(Math.round((x1 - x0) * 22), Math.round((y1 - y0) * 22), (g) => { g.scale(22, 22); g.fillStyle = fill; g.fillRect(0, 0, x1 - x0, y1 - y0); g.translate(-x0, -y0); draw?.(g); });
+const hoop = (g, x, y, r, col = 'rgba(255,255,255,.13)', w = 0.16) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+const capsule = (g, [x0, y0, x1, y1], fill, line) => { g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, Math.min(x1 - x0, y1 - y0) / 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = 0.16; g.stroke(); } };
+const MAIN = { well: 0.66, iris: 0.36, coat: 'blue', sheen: 0.06, wall: '#202126' }, WIDE = { well: 0.6, iris: 0.3, coat: 'teal', sheen: 0.06, wall: '#202126' }, PERI = { box: [0.58, 0.62], iris: 0.4, coat: 'blue' }, DIM = { well: 0.55, iris: 0.26, coat: 'grey', sheen: 0.04 };
+
 const DECKS = {
+  findx10(k, color) {
+    const body = k.gloss(color.isle), black = k.gloss('#0b0b0d'), steel = k.metal(color.ring ?? '#8b8e94', 0.22);
+    raise(k, [1.9, 2.2, 70.4, 51.4], 12, 0.42, k.ink(color.isle, 0.15));
+    raise(k, [5.5, 4.8, 45.5, 48.8], 11, 2.3, steel); raise(k, [6.2, 5.5, 44.8, 48.1], 10.4, 2.36, body, null, 2.2);
+    eye(k, 16, 16, 8.6, 2.36, 1.1, MAIN, black, 1.5); eye(k, 16, 37.5, 8.6, 2.36, 0.8, PERI, black, 1.2);
+    raise(k, [29.6, 9.3, 42, 28.8], 6.2, 3, black, null, 2.3); k.glass(35.8, 21.8, 3.6, 3.02, WIDE, { rim: 0.2, rise: 0.04, mat: steel }); for (const x of [33.3, 37.9]) k.dot(x, 13.3, 1.2, 3.04, '#17181c');
+    k.mark(markH(), 35.9, 38.6, 5.6, k.ink(color.hmark, 0.4)).position.z += 2.36;
+    raise(k, [51.7, 10.6, 63.5, 43], 5.9, 1.2, k.ink(color.isle, 0.2)); eye(k, 57.6, 16.6, 4.6, 1.2, 0.5, DIM, steel, 0.6); k.lamp(57.6, 37.1, 3.3, 1.28, '#dcdad4');
+  },
+  findx10pm(k, color) {
+    const steel = k.metal(color.ring ?? '#8b8e94', 0.2);
+    raise(k, [1.9, 2.2, 72.6, 53.6], 12.5, 0.42, k.ink(color.isle, 0.15));
+    raise(k, [5.3, 5.1, 49.5, 52], 10, 2.3, steel);
+    const box = [6.2, 6, 48.6, 51.1], face = sheet(box, '#08080a', (g) => { hoop(g, 17.3, 17.1, 9); hoop(g, 17.5, 39.4, 9); capsule(g, [31.6, 8.8, 46, 29.6], null, 'rgba(255,255,255,.13)'); });
+    raise(k, box, 9.2, 2.4, k.gloss('#0b0b0d'), k.panel(face), 2.2);
+    k.glass(17.3, 17.1, 4.2, 2.42, MAIN, { rim: 0.2, rise: 0.04, mat: k.M.black }); k.glass(38.6, 19, 3.6, 2.42, WIDE, { rim: 0.2, rise: 0.04, mat: k.M.black }); k.glass(17.5, 39.4, 5, 2.42, PERI, { rim: 0, rise: 0.04 });
+    k.mark(markH(), 38.6, 40, 6.2, k.ink('#c9ccd2', 0.4)).position.z += 2.4;
+    raise(k, [54.4, 9.8, 68.8, 48.6], 7.2, 1.2, k.ink(color.isle, 0.2)); eye(k, 61.6, 16.8, 4.4, 1.2, 0.4, DIM, k.M.black, 0.5); k.lamp(61.6, 41, 3.2, 1.28, '#dcdad4');
+  },
+  findx9(k, color) {
+    const body = k.gloss(color.isle), steel = k.metal(color.ring ?? '#8b8e94', 0.22), black = k.gloss('#0b0b0d');
+    raise(k, [5, 5, 46, 49], 11, 2.1, steel); raise(k, [5.8, 5.8, 45.2, 48.2], 10.3, 2.16, body, null, 2);
+    eye(k, 16.8, 17.1, 8.7, 2.16, 1.1, MAIN, black, 1.6); eye(k, 16.8, 37.3, 8.7, 2.16, 0.9, PERI, black, 1.4);
+    raise(k, [30.6, 10.6, 41.2, 31.2], 5.3, 2.9, black, null, 2.1); k.glass(35.9, 17, 3.6, 2.92, WIDE, { rim: 0.2, rise: 0.04, mat: steel }); for (const [x, y, r] of [[33.4, 25.9, 1.1], [38.1, 24.9, 0.7], [38.1, 26.9, 0.7]]) k.dot(x, y, r, 2.94, '#1b1d22');
+    eye(k, 35.8, 39.4, 5.3, 2.16, 0.4, { well: 0.01, iris: 0.001, sheen: 0 }, steel, 0.6); k.disc(35.8, 39.4, 4.7, 2.5, body); k.mark(markH(), 35.8, 39.4, 4, k.ink(color.hmark, 0.4)).position.z += 2.52;
+  },
+  findx9pro(k, color) {
+    const body = k.gloss(color.isle), steel = k.metal(color.ring ?? '#8b8e94', 0.22), black = k.gloss('#0b0b0d');
+    raise(k, [5, 5, 48, 52], 12.5, 2.2, steel); raise(k, [5.8, 5.8, 47.2, 51.2], 11.8, 2.26, body, null, 2.1);
+    eye(k, 17.4, 17.4, 9.1, 2.26, 1.2, MAIN, black, 1.6); eye(k, 17.4, 40.1, 9.1, 2.26, 0.9, PERI, black, 1.3);
+    raise(k, [31.5, 10, 43, 31.4], 5.75, 3, black, null, 2.2); k.glass(37.2, 17.1, 3.9, 3.02, WIDE, { rim: 0.2, rise: 0.04, mat: steel }); for (const [x, y, r] of [[34.8, 25.6, 1.1], [39.7, 24.4, 0.7], [39.7, 26.5, 0.7]]) k.dot(x, y, r, 3.04, '#1b1d22');
+    eye(k, 37, 41, 5.6, 2.26, 0.4, { well: 0.01, iris: 0.001, sheen: 0 }, steel, 0.6); k.disc(37, 41, 5, 2.6, body); k.mark(markH(), 37, 41, 4.3, k.ink(color.hmark, 0.4)).position.z += 2.62;
+    raise(k, [53.5, 15.5, 57.8, 25], 2.15, 0.35, k.metal('#d9d8d4', 0.3)); for (const y of [18.2, 22.3]) k.lamp(55.65, y, 1.3, 0.38, '#e2e0da');
+  },
+  findx9u(k, color) {
+    const ring = k.metal(color.ring, 0.18), [x, y] = [39, 39];
+    k.shade(x, y, 31); k.turn(circ(31, 96), x, y, [[[0, -0.1], [0.1, 1.2], [0.5, 2.2], [1.1, 2.6]], [[1.1, 2.6], [1.7, 2.66], [2, 2.45]]], ring);
+    const box = [9.9, 9.9, 68.1, 68.1], face = sheet(box, '#0a0a0c', (g) => { hoop(g, 39, 39, 28.2, 'rgba(255,255,255,.1)', 0.2); for (const [a, b] of [[25.2, 25], [53, 25], [53.3, 53]]) { g.beginPath(); g.arc(a, b, a === 25.2 ? 0.9 : 0.7, 0, TAU); g.fillStyle = '#2b2e36'; g.fill(); } });
+    k.turn(circ(29.1, 96), x, y, [], null, { cap: [0, 2.5], w: 58.2, h: 58.2, face: k.panel(face) });
+    const black = k.gloss('#101013');
+    eye(k, 39, 19.6, 7.6, 2.5, 0.5, { well: 0.62, iris: 0.34, coat: 'teal', sheen: 0.1 }, black, 0.9);
+    for (const [cx, o] of [[20, PERI], [58.2, MAIN]]) { raise(k, [cx - 6.6, 30.4, cx + 6.6, 47.2], 5.6, 3.05, black, null, 2.5); k.glass(cx, 38.8, 5.4, 3.08, o, { rim: 0, rise: 0.04 }); }
+    eye(k, 39, 58.5, 7.6, 2.5, 0.35, WIDE, black, 0.9);
+    k.mark(markH(), 39.2, 39, 6.6, k.ink('#c9ccd2', 0.4)).position.z += 2.55;
+    k.shade(10, 9.6, 4.6); eye(k, 10, 9.6, 4.3, 0, 0.6, { draw: 'plain' }, ring, 0.6); k.lamp(10, 9.6, 3, 0.62, '#dcdad4');
+  },
+  op15(k, color) {
+    const body = k.ink(color.isle, 0.3), black = k.gloss('#09090b'), steel = k.metal(color.ring, 0.22);
+    k.shade(27.5, 27.5, 21, 1); raise(k, [6, 5.2, 49, 49.8], 12.6, 1.9, body);
+    raise(k, [10, 8.8, 27.6, 46.2], 8.8, 2.9, steel, null, 1.8); raise(k, [10.7, 9.5, 26.9, 45.5], 8.1, 2.96, black, null, 2.8);
+    for (const [y, o] of [[17.6, MAIN], [37.3, WIDE]]) k.glass(18.8, y, 5.2, 2.98, o, { rim: 0.25, rise: 0.06, mat: k.M.black });
+    raise(k, [16.2, 26.3, 21.4, 28.8], 1.25, 3.02, k.gloss('#24262c'), null, 2.9);
+    eye(k, 37.8, 16.8, 7.4, 1.9, 1.1, MAIN, black, 1.3); eye(k, 37.8, 38.2, 7.4, 1.9, 0.6, { well: 0.01, iris: 0.001, sheen: 0.12 }, black, 1.3); k.lamp(37.8, 38.2, 3.6, 2.45, '#dcdad4');
+  },
+  op15r(k, color) {
+    const body = k.ink(color.isle, 0.3), black = k.gloss('#09090b');
+    k.shade(20.8, 26.4, 19, 1); raise(k, [5.3, 5.2, 36.4, 47.6], 12, 1.7, body);
+    raise(k, [8.1, 7.7, 24.4, 44.5], 8.15, 2.6, black, null, 1.6);
+    for (const [y, o] of [[15.9, MAIN], [36.4, WIDE]]) k.glass(16.25, y, 4.6, 2.62, o, { rim: 0.25, rise: 0.05, mat: k.M.black });
+    k.dot(16.25, 26.1, 1.1, 2.63, '#16181d'); k.lamp(30.3, 16.2, 2.3, 1.75, '#e2e0da');
+  },
+  op13r(k, color) {
+    const [x, y] = [29.6, 31.6], dark = !!color.darkDisc, metal = k.metal(color.disc, 0.2), o = { draw: 'flash13' };
+    k.shade(x, y, 24.6); k.turn(circ(24.3, 80), x, y, [[[0, -0.1], [0.1, 0.5], [0.45, 1.2], [1, 1.75]], [[1, 1.75], [1.4, 1.9], [1.7, 1.75]]], metal);
+    k.turn(circ(22.7, 80), x, y, [], null, { cap: [0, 1.75], w: 45.4, h: 45.4, face: k.plate(brushed(dark), 0.24, 0.4) });
+    for (const [ex, ey, q] of [[21, 22.9, MAIN], [38.1, 22.9, WIDE], [21, 40, { well: 0.46, iris: 0.22, coat: 'teal' }], [38.1, 40, o]]) eye(k, ex, ey, 7.3, 1.75, 0.35, q, k.metal(dark ? '#3a3b40' : '#d8d9dc', 0.2), 1);
+  },
+  nord5(k, color) {
+    const body = k.ink(color.isle, 0.25), black = k.gloss('#0a0a0c');
+    k.shade(15.7, 30, 16, 1); raise(k, [5.2, 4, 26.2, 56], 10.5, 1.5, body);
+    raise(k, [7.6, 6.4, 23.8, 53.6], 8.1, 2.4, black, null, 1.4);
+    for (const [y, o] of [[15, WIDE], [30.1, MAIN]]) eye(k, 15.7, y, 7.4, 2.4, 0.25, o, black, 3);
+    eye(k, 15.7, 45.4, 7.4, 2.4, 0.25, { well: 0.01, iris: 0.001, sheen: 0.2 }, black, 1); k.lamp(15.7, 45.4, 3.5, 2.65, '#dcdad4');
+  },
+  nordce5(k, color) {
+    const body = k.ink(color.isle, 0.25), black = k.gloss('#0a0a0c');
+    k.shade(16.3, 26.5, 14, 1); raise(k, [6.2, 6, 26.5, 47], 10.1, 1.5, body);
+    raise(k, [8.6, 8.4, 24.1, 44.6], 7.75, 2.2, k.ink(color.isle, 0.4), null, 1.4);
+    for (const [y, o] of [[16.1, MAIN], [36.9, WIDE]]) eye(k, 16.3, y, 7.3, 2.2, 0.5, o, black, 3);
+    k.dot(16.3, 26.5, 1.1, 2.24, '#17181c'); k.lamp(31.6, 16.2, 2.1, 0.1);
+  },
   op13(k, color) {
     const [x, y] = [30.1, 34.4], dark = !!color.darkDisc, metal = k.metal(color.disc, 0.2), line = k.outside({ color: color.disc, metalness: 0.4, roughness: 0.3 }, 0.8);
     k.shade(x, y, 26.4); k.turn(circ(26.3, 60), x, y, [[[0, -0.1], [0.12, 0.25], [0.4, 0.7], [0.8, 1.2], [1.1, 1.55]], [[1.1, 1.55], [1.25, 1.7], [1.5, 1.72]], [[1.5, 1.72], [1.62, 1.6]]], metal);
@@ -187,7 +286,7 @@ export function buildDeck(ph, color, { add, X, Y, base, M, outside, tex, group, 
     lamp(x, y, r, z, c = '#d9d6d0', mat = M.lamp) { put(ring(r + 0.24, r - 0.05, 0.1, 0.04), outside({ color: c, metalness: 0.7, roughness: 0.25 }, 0.5), X(x), Y(y), z - 0.02); put(lensDisc(r), mat, X(x), Y(y), z + 0.05); },
     lozenge(x, y, w, h) { put(slab(w + 0.3, h + 0.3, w / 2 + 0.15, 0.04), M.seam, X(x), Y(y), 0); put(slab(w, h, w / 2, 0.08), outside({ map: canvasTexture(96, 368, (g) => { g.scale(40, 40); const q = g.createLinearGradient(0, 0, 0, 9.2); q.addColorStop(0, '#e9e8e4'); q.addColorStop(0.5, '#cfcdc8'); q.addColorStop(1, '#e4e2dd'); g.fillStyle = q; g.fillRect(0, 0, 3, 10); g.fillStyle = '#d2a63f'; for (const a of [1.7, 6.1]) { g.beginPath(); g.roundRect(0.55, a, 1.3, 1.5, 0.2); g.fill(); } g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0.4, 4.1, 1.6, 0.9); g.strokeStyle = 'rgba(90,88,82,.4)'; g.lineWidth = 0.1; g.strokeRect(0.35, 0.8, 1.7, 7.6); }), roughness: 0.25, metalness: 0.1 }, 0.6), X(x), Y(y), 0); },
     arcStrip(x, y, r, half, a, b, mat) { const [p, q] = [-b, -a].map((d) => (d * Math.PI) / 180), s = new THREE.Shape(), at = (R, t) => [Math.cos(t) * R, Math.sin(t) * R]; s.absarc(0, 0, r + half, p, q, false); s.absarc(...at(r, q), half, q, q + Math.PI, false); s.absarc(0, 0, r - half, q, p, true); s.absarc(...at(r, p), half, p + Math.PI, p + TAU, false); put(new THREE.ShapeGeometry(s, 40), mat, X(x), Y(y), 0.05); },
-    mark(geo, x, y, h, mat) { put(geo, mat, X(x), Y(y), 0.03).scale.set(h, h, 1); },
+    mark(geo, x, y, h, mat) { const m = put(geo, mat, X(x), Y(y), 0.03); m.scale.set(h, h, 1); return m; },
     /** Zachte schaduw rond een verhoogd deel. */
     shade(x, y, r, square) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.55, r * 2.55), new THREE.MeshBasicMaterial({ map: tex.soft, transparent: true, depthWrite: false, opacity: square ? 0.7 : 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); m.material.userData.seeThrough = true; m.position.set(X(x) + r * 0.03, Y(y) - r * 0.05, base + 0.02); m.renderOrder = 1; group.add(m); },
     word(text, x, y, w, c, weight) { const t = canvasTexture(1024, 256, (g) => { g.fillStyle = '#fff'; g.font = `${weight} 190px ${FONT}`; g.font = `${weight} ${(190 * 1000) / g.measureText(text).width}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 118); }), m = outside({ color: c, map: t, transparent: true, metalness: 0.2, roughness: 0.4 }, 0.8); m.userData.seeThrough = true; put(new THREE.PlaneGeometry(w, w / 4), m, X(x), Y(y), 0.03); },

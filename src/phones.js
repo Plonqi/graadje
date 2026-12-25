@@ -413,7 +413,7 @@ export const PHONES = [
 export const DEFAULT_ID = 'standaard';
 export const phoneById = (id) => PHONES.find((x) => x.id === id) || PHONES.find((x) => x.id === DEFAULT_ID);
 
-const clean = (s) => String(s || '').toLowerCase().replace(/^(samsung|google|apple|xiaomi|oneplus|nothing|fairphone)\s+/, '').replace(/\s+5g$/, '').trim();
+const clean = (s) => String(s || '').toLowerCase().replace(/^(samsung|google|apple|xiaomi|oneplus|oppo|nothing|fairphone)\s+/, '').replace(/\s+5g$/, '').trim();
 
 /**
  * Zoekt het toestel bij wat Android meldt.

@@ -13,6 +13,16 @@ const FROM = {
   fairphone6: [MANUAL.ifixit, 'Het bovenste kunststof deksel, met de draadloze antennes, is weggelaten. Het onderste zit erop: daaronder zitten de luidspreker en de usb-poort.'],
   xiaomi15: ['foto’s uit Xiaomi’s eigen reparatiehandleiding', 'De afdekplaat met de draadloze oplader is weggelaten. De luidsprekerbak zit erop: daaronder zitten de laadprint en de usb-poort.'],
   xiaomi14: ['foto’s van een opengemaakte Xiaomi 14', 'De afdekplaat met de draadloze oplader en de kapjes van de printplaat zijn weggelaten, dus je ziet de chips. De processor en de opslag zitten aan de achterkant van de printplaat; hun plek komt van dezelfde foto’s.'],
+  findx10promax: ['foto’s uit Oppo’s eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten zijn weggelaten.'],
+  findx10: ['foto’s uit Oppo’s eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten zijn weggelaten.'],
+  findx9ultra: ['foto’s uit Oppo’s eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten zijn weggelaten.'],
+  findx9pro: ['foto’s uit Oppo’s eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten zijn weggelaten.'],
+  findx9: ['foto’s uit Oppo’s eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten zijn weggelaten.'],
+  oneplus15: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De draadloze oplader en de afdekplaten zijn weggelaten.'],
+  oneplus15r: ['een foto van een opengemaakte 15R op GSMArena', 'De afdekplaten zijn weggelaten.'],
+  oneplus13r: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten zijn weggelaten.'],
+  oneplusnord5: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten en de folie over de batterij zijn weggelaten.'],
+  oneplusnordce5: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten en de folie over de batterij zijn weggelaten.'],
   nothing3a: ['foto’s uit Nothings eigen reparatiehandleiding', 'De platen met de lichtstrips en de antennes zijn weggelaten.'],
 };
 
@@ -20,7 +30,7 @@ export function how(phone) {
   const { inside, name } = phone;
   if (!inside) return 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.';
   const own = FROM[inside];
-  if (own) return `De ${name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van ${own[0]}. ${own[1] === 'S' ? 'De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het deel met de luidspreker, zodat de laadprint zichtbaar blijft.' : own[1]}${inside === 'xiaomi14' ? '' : ` ${/^(pixel|oneplus|fair|xiaomi|nothing)/.test(inside) ? CHIPS : GUESS}`}`;
+  if (own) return `De ${name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van ${own[0]}. ${own[1] === 'S' ? 'De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het deel met de luidspreker, zodat de laadprint zichtbaar blijft.' : own[1]}${inside === 'xiaomi14' ? '' : ` ${/^(pixel|oneplus|find|fair|xiaomi|nothing)/.test(inside) ? CHIPS : GUESS}`}`;
   if (inside === 'a57') return 'De Galaxy A57 is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s van een opengemaakte A57. Daar was de luidspreker al uit gehaald: het label wijst naar de opening waar hij zit. Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.';
   if (inside.startsWith('s26')) return `De ${name} is nagemeten op productfoto’s, en het binnenwerk is nagetekend van foto’s uit Samsungs eigen reparatiehandleiding. De draadloze oplader is weggelaten. Van de luidsprekerkap zie je alleen het ${inside === 's26ultra' ? 'rechter' : 'linker'}deel met de luidspreker, zodat de laadprint zichtbaar blijft. Waar het geheugen en het modem precies onder de afschermkap zitten, is een inschatting.`;
   if (inside === 's25ultra') return 'De Galaxy S25 Ultra is nagemeten op Samsungs productfoto’s. Het binnenwerk is nagetekend van foto’s uit Samsungs reparatiehandleiding en van iFixit. De draadloze oplader is weggelaten, en van de luidsprekerkap zie je alleen het rechterdeel. Waar de processor, de opslag en het modem onder de afschermkap zitten, komt uit het chipoverzicht van iFixit.';
