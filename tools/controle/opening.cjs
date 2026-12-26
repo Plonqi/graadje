@@ -23,7 +23,8 @@ const klok = () => { // elk beeld precies 1/60 s, ook voor css
   const graden = (p) => p.locator('.drop:not(.off)').count(), keuzes = (p) => p.evaluate(() => { const q = JSON.parse(localStorage.getItem('graadje')); return [q.view, q.labels].join(); });
   const klaar = async (p) => { let n = 0; while (n < 260 && await bezig(p)) { await stap(p, 5); n += 5; } return n / 60; };
   if (deel === 'film') {
-    const p = await open({ view }); for (let i = 0, n = 0; i < 190; i += +om, n++) { await p.screenshot({ path: `${S}/open-${id}-${view}-${W}-${String(n).padStart(3, '0')}.png`, animations: 'allow' }); await stap(p, +om); }
+    const p = await open({ view }); await klaar(p); await p.evaluate(() => weg(6 * 60e3)); // de tweede keer begint hij precies op beeld 0
+    for (let i = 0, n = 0; i < 190; i += +om, n++) { await p.screenshot({ path: `${S}/open-${id}-${view}-${W}-${String(n).padStart(3, '0')}.png`, animations: 'allow' }); await stap(p, +om); }
   } else if (deel === 'a') {
     for (const [view, labels, n] of [['inside', true, 8], ['heat', false, 0], ['outside', true, 0]]) {
       const p = await open({ view, labels }); ok(`${view}: logo staat er, knoppen nog niet`, await p.isVisible('#opening .logo') && !(await p.isVisible('#open-settings')));
