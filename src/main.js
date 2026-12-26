@@ -10,6 +10,7 @@ import { GROUNDS, groundById } from './grounds.js';
 import { settingsMenu, toggle } from './settings.js';
 import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
+import { makeIntro, introSeen } from './intro.js';
 import { el } from './widget.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,8 @@ const source = native ? nativeSource(native) : demoSource();
 const KEY = 'graadje';
 let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true, lights: true, ground: 'blauw' }; // phone null = zelf herkennen, labels = de graden op de telefoon
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* geen opslag */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* geen opslag */ } };
+let intro = null, own = null; // own = de keuzes van de gebruiker, zolang de intro met de weergave speelt
+const save = () => { if (own) return; try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* geen opslag */ } };
 
 /* ---------- Welke telefoon ---------- */
 let device = source.device();
@@ -73,6 +75,7 @@ for (const p of PARTS) {
   const b = el('button', { className: 'drop off', onclick: () => pick(selected === p.id ? null : p.id) }, el('b', {}, el('i'), value), el('span', { textContent: p.name }), state);
   $('drops').append(b);
   glass(b, { bezel: 17, bend: 26, blur: 2.4, milk: 0.46, light: 0.5 });
+  for (const n of [b, g]) n.style.setProperty('--n', PARTS.indexOf(p));
   drops[p.id] = { g, lines: g.querySelectorAll('path'), dot: g.lastChild, b, value, state };
 }
 glass($('views'), { bezel: 27, bend: 46, blur: 1.8 });
@@ -144,19 +147,28 @@ function frame() {
   const folds = !!stage?.phone?.fold;
   const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' || folds ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
   const safe = $('safe').getBoundingClientRect(), edge = wide.matches ? 16 : 6; // hier mag de telefoon staan als de instellingen erop openen
-  if (stage) { stage.margin = margin; stage.nearMargin = { top: safe.top + edge, bottom: innerHeight - safe.bottom + edge, left: edge, right: edge, edge }; stage.resize(); }
+  normal = margin;
+  if (stage) { room(); stage.nearMargin = { top: safe.top + edge, bottom: innerHeight - safe.bottom + edge, left: edge, right: edge, edge }; stage.resize(); }
   // De mat ligt vast; alleen een ander schermformaat of een andere keuze vraagt om een nieuwe
   const w = box.clientWidth, h = box.clientHeight, { left, right } = margin, nav = $('dock').querySelector('nav').getBoundingClientRect();
   const from = small ? 26 : top.bottom + 4, foot = small ? h - 20 : nav.top - 8, key = [w, h, Math.round(from), Math.round(foot), right, prefs.ground].join();
   if (key === laid || !w || !h) return;
   laid = key; cancelAnimationFrame(laying);
   laying = requestAnimationFrame(() => {
-    const size = stage?.scale() ?? h - 220, ph = stage?.phone?.size ?? { W: 72, H: 150 };
+    if (stage) { stage.margin = margin; stage.aim(); } // de mat wordt gelegd voor de app zelf, ook als de intro nog speelt
+    const size = stage?.scale() ?? h - 220; if (stage) { room(); stage.aim(); }
+    const ph = stage?.phone?.size ?? { W: 72, H: 150 };
     paintMat($('mat'), w, h, { ground: groundById(prefs.ground), top: from, foot, phone: { x: (left + w - right) / 2, y: (margin.top + h - margin.bottom) / 2, w: (size * ph.W) / ph.H, h: size } }, () => laid === key)
       .then((done) => { if (!done) return; dress(); stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft staan wat er lag
   });
 }
-let laid = '', laying = 0;
+let laid = '', laying = 0, normal = {}, blend = 0; // blend = hoeveel van de ruimte de intro bepaalt
+function room() {
+  if (!blend) { stage.margin = normal; return; }
+  const c = intro.card.getBoundingClientRect(), y = $('safe').getBoundingClientRect().top;
+  const to = low.matches ? { top: 6, bottom: 12, left: 0, right: innerWidth - c.left + 8 } : { top: y + 66, bottom: innerHeight - c.top + 16, left: 0, right: 0 };
+  stage.margin = { ...normal }; for (const k in to) stage.margin[k] = normal[k] + (to[k] - normal[k]) * blend;
+}
 
 /* ---------- Tonen ---------- */
 function showPhone() {
@@ -324,7 +336,7 @@ const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
+window.graadjeBack = () => { if (intro?.back()) return true; const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') { pick(null); if (prefs.lights) stage?.setLights(true); } showView(); show(); } };
@@ -412,6 +424,7 @@ if (!source.live) {
   const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
   extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
 }
+if (stage) extra.push(el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Intro' }), el('button', { id: 'replay', className: 'soft', textContent: 'Speel af', onclick: () => replay() }))));
 const menu = settingsMenu({ root: $('menu'), source, extra, sight: [backdrop, ...(sight ? [sight] : [])], onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? 'Instellingen, er is een update' : 'Instellingen'); }, now: () => ({ parts, sample: last, peak }) });
 // De instellingen openen op het scherm van de telefoon zelf. Zonder 3D is het een gewoon paneel
 inst = stage && phoneScreen({
@@ -424,6 +437,19 @@ $('open-settings').onclick = () => openSettings($('open-settings'));
 $('open-tracks').onclick = () => { openSettings($('open-tracks'), $('tracks')); };
 $('track').onchange = () => { prefs.track = $('track').value; save(); showHistory(); };
 window.graadjeSettings = () => menu.reload(); // Android roept dit aan na een vraag om toestemming
+
+/* ---------- Intro ---------- */
+intro = stage && makeIntro({
+  stage, calm,
+  show: (view, labels) => { own ??= { view: prefs.view, labels: prefs.labels }; Object.assign(prefs, { view, labels }); pickNone(); showView(); placeDrops(); },
+  place: (k) => { blend = k; room(); stage.aim(); stage.kick(); },
+  done: () => { Object.assign(prefs, own); own = null; showView(); placeDrops(); if (prefs.view === 'outside') stage.setLights(prefs.lights); },
+});
+const pickNone = () => { if (selected) pick(null); };
+function replay() { // eerst gaan de instellingen dicht en ligt de telefoon weer op de mat
+  $('settings').close();
+  const wait = () => (stage.lifted > 0 || stage.borrowed ? requestAnimationFrame(wait) : setTimeout(() => intro.start(), 60)); wait();
+}
 
 if (stage?.glass) {
   // Het glas tekent mee in de 3D-weergave. Valt die weg, dan neemt matglas uit style.css het over.
@@ -455,7 +481,9 @@ const font = Promise.race([Promise.all([document.fonts?.load('500 20px "Geist Va
 font.then(() => {
   showPhone();
   // Begin met de echte buitenkant en til daarna het achterglas eraf
-  if (stage && !calm && prefs.view === 'inside') {
+  if (stage && !introSeen()) {
+    built = true; showView(true); run(); intro.start(true);
+  } else if (stage && !calm && prefs.view === 'inside') {
     showView(true); stage.setView('outside', true); run();
     setTimeout(() => { built = true; stage.setView(prefs.view); }, 900);
   } else { built = true; showView(true); run(); }

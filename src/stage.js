@@ -43,7 +43,7 @@ export class Stage {
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
     this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint
-    this.speed = 0;
+    this.speed = 0; this.rise = 0; // rise = zo veel schermhoogtes ligt hij nog onder beeld, voor de intro
     this.to = { ...this.now };
     this.levels = {}; this.shown = {}; this.lit = true; this.glow = 1; this.beat = PLAY; this.rows = this.charge = null;
     this.selected = null;
@@ -376,12 +376,20 @@ export class Stage {
       const c = this.closeup(), near = h / (2 * half * c.k) + this.size.T / 2 + 0.15;
       this.dist = this.dist ** (1 - s) * near ** s; dx += ((c.m.right - c.m.left) / 2 - dx) * s; dy += ((c.m.bottom - c.m.top - c.over) / 2 - dy) * s;
     }
+    dy -= this.rise * h;
     this.camera.position.set(0, 0, this.dist); this.camera.near = this.phone?.fold ? Math.max(50, this.dist - 240) : 50; // open staat de camera ver weg; zo blijven dunne lagen netjes op volgorde
     // Ingezoomd zie je een uitsnede; voor de instellingen gaat die vanzelf weer open
     const span = this.now.span + (1 - this.now.span) * s; this.now.zx = Math.min(this.now.zx, w * (1 - this.now.span)); this.now.zy = Math.min(this.now.zy, h * (1 - this.now.span));
     this.camera.setViewOffset(w, h, dx + this.now.zx * (1 - s), dy + this.now.zy * (1 - s), w * span, h * span);
     this.camera.updateProjectionMatrix();
   }
+  /** Het midden van de telefoon op het scherm en zijn breedte, in px. */
+  spot() {
+    const box = this.canvas.parentElement, m = { top: 0, bottom: 0, left: 0, right: 0, ...this.margin }, { W, H } = this.size;
+    return { x: (m.left + box.clientWidth - m.right) / 2, y: (m.top + box.clientHeight - m.bottom) / 2, w: (this.scale() * W) / H };
+  }
+  /** Begin koel en kleur dan op naar de echte warmte. */
+  cool() { if (this.calm) return; for (const id in this.shown) this.shown[id] = 0; this.paintHeat(); this.kick(); }
   /** Hoogte van de telefoon op het scherm in px. */
   scale() { const h = this.canvas.parentElement.clientHeight; return ((this.phone?.size.H ?? 150) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * (this.far ?? this.dist))) * h; }
 

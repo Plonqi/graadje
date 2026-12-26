@@ -64,6 +64,8 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 
 **Lichten** (`src/lights.js`). In een deck: `k.beam(lijn, breedte, {zones, at, meter})` voor een strip, `k.led(punten)` voor een lampje, `k.matrix(...)` voor het ronde schermpje. `at` is wanneer hij in het patroon aan de beurt is, `meter: true` laat hem bij het laden de batterij aangeven. `stage.setLights()` en `setReadout()` sturen ze aan, de knop zit in `main.js`, en `tools/controle/lichten.cjs` klikt alles door.
 
+**Intro** (`src/intro.js`). Vier stappen (`STEPS` is de tekst, `ACTS` wat de telefoon doet), één keer bij het openen (`intro-gezien` in de opslag) en daarna via Instellingen. Zolang hij speelt bewaart `main.js` geen keuzes (`own`) en bepaalt `blend` hoeveel ruimte de kaart krijgt. De andere controles slaan hem over (`hulp.cjs`); `intro.cjs` test hem en `intro-film.cjs` maakt er beelden van. Staat nog niet online: er is nog geen nieuwe `uitgave/` mee gemaakt.
+
 **Uitklappen** (`src/fold3d.js`, `fold` op het toestel). `tall: true` is een Flip (scharnier onder), anders een Fold. `fold.open.inside` is het binnenwerk van de tweede helft (`slot: 1`). Bij een Fold is die getekend van voren met het scharnier links (`front: true`), bij een Flip met het scharnier boven. `holds` zijn onderdelen die in de tweede helft zitten: bij een Flip de laadpoort. Een dichte Flip klapt eerst open als je de instellingen opent (`borrowed` in `src/stage.js`).
 
 ## Een toestel precies namaken
