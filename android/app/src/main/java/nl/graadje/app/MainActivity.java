@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -49,9 +50,11 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Prefs.ground(this));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC); // de volumeknoppen regelen de geluiden van de app
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setBlockNetworkLoads(true); // de pagina zelf mag nooit het internet op
+        s.setMediaPlaybackRequiresUserGesture(false); // de eerste tik mag meteen klinken
         s.setDomStorageEnabled(true);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Bridge(), "GraadjeNative");
@@ -297,6 +300,12 @@ public final class MainActivity extends Activity {
             }
             Prefs.of(MainActivity.this).edit().putInt("ground", c).putBoolean("ground.dark", dark).apply();
             runOnUiThread(MainActivity.this::colorBars);
+        }
+
+        /** Op stil of trillen maakt de app geen geluid. */
+        @JavascriptInterface
+        public boolean silent() {
+            return getSystemService(AudioManager.class).getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
         }
 
         @JavascriptInterface

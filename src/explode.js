@@ -157,6 +157,11 @@ export function explode(inner, { W, H, lenses, turn = null }) {
         node.position.set(home.x + side[0] * t, home.y + side[1] * t, home.z + (HEIGHT + 12) * t + wave * 2); node.scale.setScalar(1 + 0.7 * t); node.rotation.set(t * side[1] * 0.035, t * side[0] * 0.03, t * 16);
       });
     },
+    /** Welke onderdelen tussen deze twee standen loskomen of vastklikken: [{ kind, side }], met side van -1 (links) tot 1. */
+    passed(from, to) {
+      const low = Math.min(from, to), high = Math.max(from, to), hit = (at) => at > low && at <= high;
+      return [...groups.filter((g) => hit(g.wait + 0.012)).map((g) => ({ kind: g.kind, side: (g.main.cx / W) * 2 - 1 })), ...loose.filter((s) => hit(s.wait * 0.2 + 0.03)).map((s) => ({ kind: 'screw', side: (s.home.x / W) * 2 }))];
+    },
     /** Hoeveel het onderdeel op deze plek (mm vanaf linksboven) verschoven is, in de maten van de telefoon. */
     offset(x, y, out = new THREE.Vector3()) {
       const p = holder(x, y)?.node.position; return p ? out.set(p.x * flip[0], p.y * flip[1], p.z * flip[2]) : out.set(0, 0, 0);

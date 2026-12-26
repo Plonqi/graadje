@@ -13,6 +13,7 @@ import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { makeIntro, introSeen } from './intro.js';
 import { makeOpening } from './opening.js';
+import { makeSound } from './sound.js';
 import { el } from './widget.js';
 
 translatePage();
@@ -24,7 +25,7 @@ const source = native ? nativeSource(native) : demoSource();
 
 /* ---------- Voorkeuren ---------- */
 const KEY = 'graadje';
-let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true, lights: true, ground: 'blauw' }; // phone null = zelf herkennen, labels = de graden op de telefoon
+let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true, lights: true, sound: true, ground: 'blauw' }; // phone null = zelf herkennen, labels = de graden op de telefoon
 let known = false; // had deze gebruiker al keuzes bewaard?
 try { const kept = localStorage.getItem(KEY); known = !!kept; prefs = { ...prefs, ...JSON.parse(kept) }; } catch { /* geen opslag */ }
 let intro = null, own = null; // own = de keuzes van de gebruiker, zolang de intro met de weergave speelt
@@ -49,6 +50,7 @@ function current() {
 
 /* ---------- Achtergrond ---------- */
 let stage = null;
+const sound = makeSound(() => prefs.sound && !source.silent());
 /** Alles wat met de achtergrond meekleurt; de foto zelf legt frame() neer. */
 function dress() {
   const g = groundById(prefs.ground), css = document.documentElement.style; if (css.getPropertyValue('--ground') === g.color) return;
@@ -63,6 +65,7 @@ const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 5
 try {
   stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected || !prefs.labels ? null : id) });
   stage.onGlow = () => glow(true); stage.setLights(prefs.lights, false);
+  stage.onCue = (name, data) => { if (!hush) sound.play(name, data); }; // bij de opening blijft het stil
   stage.onApart = () => apartLabel();
   stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
 } catch {
@@ -364,6 +367,7 @@ function setLabels(on) {
 $('labels').onclick = () => setLabels(!prefs.labels);
 $('unzoom').onclick = () => stage.zoomOut();
 $('apart').onclick = () => stage.setApart(!stage.isApart);
+for (const id of ['apart', 'fold', 'views', 'open-settings']) $(id).addEventListener('pointerdown', () => sound.wake());
 $('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };
 
 /* De lichten op de rug van een Nothing Phone. Op het ronde schermpje komt om de beurt: graden, batterij, klok. */
@@ -431,6 +435,8 @@ if (!source.live) {
   const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
   extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: t('Voorbeeld', 'Example') }), list, el('i', { className: 'chevron' })), el('p', { textContent: t('In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.', 'In the browser you see example values. Choose what the phone is doing.') })));
 }
+const ear = toggle(t('Geluiden', 'Sounds'), () => { prefs.sound = !prefs.sound; save(); ear.setAttribute('aria-checked', prefs.sound); sound.play('on'); }); ear.id = 'sound'; ear.setAttribute('aria-checked', prefs.sound);
+if (stage) extra.push(el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: t('Geluiden', 'Sounds') }), ear), el('p', { textContent: source.live ? t('Klikken en klappen als er iets beweegt. Staat je telefoon op stil of trillen, dan hoor je niets.', 'Clicks and snaps when something moves. You hear nothing when your phone is on silent or vibrate.') : t('Klikken en klappen als er iets beweegt.', 'Clicks and snaps when something moves.') })));
 if (stage) extra.push(el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Intro' }), el('button', { id: 'replay', className: 'soft', textContent: t('Speel af', 'Play'), onclick: () => replay() }))));
 const tongue = choice(t('Taal', 'Language'), [['nl', 'Nederlands'], ['en', 'English']], setLanguage); tongue.set(LANG);
 const language = el('section', { className: 'card' }, el('h3', { textContent: t('Taal', 'Language') }), tongue.box);

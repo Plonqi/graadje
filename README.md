@@ -18,6 +18,7 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
 - **Uit elkaar**: bij Binnenin zweven met deze knop alle onderdelen los, met de graden erbij. Nog een tik en alles klikt weer in elkaar.
+- **Geluiden**: open- en dichtklappen en vastklikken hoor je ook. Uitzetten kan bij Instellingen; op stil blijft de app stil.
 - **Lichten**: bij de Nothing Phones branden de lichten op de rug. Tik erop, of op de knop **Lichten**, en ze spelen een patroon; aan de lader laten ze zien hoe vol de batterij is. Het ronde schermpje van de (3) en (4a) Pro toont om de beurt de temperatuur, de batterij en de klok.
 - **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer. Het gereedschap ligt alleen op de blauwe mat.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
@@ -151,6 +152,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-apple-kit.js` | tekengereedschap voor de iPhones, boven op dat van de S26 |
 | `src/wall-iphone.js` | de schermachtergronden van de iPhones |
 | `src/explode.js` | de onderdelen uit elkaar laten zweven, voor elk model |
+| `src/sound.js` | de geluiden: scharnier, klikken en de achterkant |
 | `src/fold3d.js` | het openklappen: scharnier, draaiende plaat en meebuigend binnenscherm |
 | `src/wall-duo.js` | de achtergrond van het binnenscherm van de iPhone Duo |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |

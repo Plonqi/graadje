@@ -148,6 +148,7 @@ export class Stage {
     if (!this.phone?.fold) return;
     this.setApart(false);
     this.borrowed = false;
+    if (!instant && (on ? 1 : 0) !== this.to.fold) this.onCue?.(this.calm ? (on ? 'open' : 'shut') : on ? 'unfolding' : 'folding');
     this.to.fold = on ? 1 : 0; if (instant || this.calm) this.now.fold = this.to.fold;
     if (on && this.view === 'outside') this.face('front');
     this.aim(); this.mark(); this.kick();
@@ -163,6 +164,7 @@ export class Stage {
       const { size: { W, H }, inner, side, fold } = this.phone, { lenses } = this.spec;
       this.loose = [explode(inner, { W, H, lenses, turn: side < 0 ? 'y' : null }), fold?.inner ? explode(fold.inner, { W, H, lenses: [], turn: fold.tall ? 'x' : 'y' }) : null];
     }
+    this.onCue?.(on ? 'apart' : this.calm ? 'whole' : 'gather');
     this.to.apart = on ? 1 : 0; this.sway = on ? SWAY : 0;
     if (on) { this.zoomOut(); this.face('parts'); this.to.yaw += APART.yaw - HOME.yaw; this.to.pitch = APART.pitch; } else if (this.view === 'inside') this.face('parts');
     if (this.calm) { this.now.apart = this.to.apart; this.sway = 0; Object.assign(this.now, { yaw: this.to.yaw, pitch: this.to.pitch }); this.aim(); }
@@ -184,7 +186,7 @@ export class Stage {
   present(on) {
     this.to.near = on ? 1 : 0; if (on) this.setApart(false); // eerst klikt alles weer in elkaar
     // Een dichte Flip heeft voorop alleen een klein scherm: die klapt eerst even open, en na afloop weer dicht (zie tick)
-    if (on && this.phone?.fold?.tall && !this.unfolded) { this.borrowed = true; this.to.fold = 1; }
+    if (on && this.phone?.fold?.tall && !this.unfolded) { this.borrowed = true; this.to.fold = 1; if (!this.calm) this.onCue?.('unfolding'); }
     if (this.calm) { this.now.near = this.to.near; this.speed = 0; if (this.borrowed) { this.now.fold = this.to.fold = this.to.near; this.borrowed = on; this.paintHeat(); } }
     this.aim(); this.kick();
   }
@@ -227,6 +229,7 @@ export class Stage {
 
   /** 'outside' | 'inside' | 'heat' */
   setView(view, instant = false) {
+    if (!instant && this.view && view !== this.view) { if (view === 'inside') this.onCue?.('off'); else if (this.view === 'inside') this.onCue?.('on'); }
     const from = this.side; if (view !== 'inside' && (this.isApart || this.now.apart)) { this.together(); this.aim(); } this.view = view;
     this.to.open = view === 'inside' ? 1 : 0;
     this.to.heat = view === 'heat' ? 1 : 0;
@@ -454,13 +457,15 @@ export class Stage {
     };
     const turn = this.now.apart !== this.to.apart ? 4.5 : 9; ease('yaw', turn); ease('pitch', turn); ease('open', 4.2);
     if (this.now.apart !== this.to.apart) { // vlugger als de instellingen erop wachten
-      const step = dt / (this.to.apart ? OUT : this.to.near ? 0.5 : BACK); this.now.apart = this.to.apart ? Math.min(1, this.now.apart + step) : Math.max(0, this.now.apart - step); busy = true;
+      const before = this.now.apart, step = dt / (this.to.apart ? OUT : this.to.near ? 0.5 : BACK); this.now.apart = this.to.apart ? Math.min(1, this.now.apart + step) : Math.max(0, this.now.apart - step); busy = true;
+      if (this.onCue) { for (const l of this.unfolded ? this.loose : [this.loose[0]]) for (const q of l?.passed(before, this.now.apart) ?? []) this.onCue(this.to.apart ? 'loose' : 'land', q); if (!this.now.apart) this.onCue('whole'); }
     }
     if (this.sway > 0 && !this.calm) { this.sway = Math.max(0, this.sway - dt); busy = true; } // even deinen, dan stil: blijven tekenen kost stroom
     if (this.now.apart || turn !== 9) this.aim(); ease('heat', 5);
-    if (this.borrowed && !this.to.near && this.now.near < 0.04) this.to.fold = 0;
+    if (this.borrowed && !this.to.near && this.now.near < 0.04 && this.to.fold) { this.to.fold = 0; this.onCue?.('folding'); }
     const fold = this.now.fold; ease('fold', this.borrowed ? 9 : 2.6);
     if (this.borrowed) { if (this.to.fold && this.now.fold > 0.97) this.now.fold = 1; else if (!this.to.fold && !this.now.fold) this.borrowed = false; }
+    if (this.onCue) { const f = this.now.fold; if (!this.to.fold && fold > 0.07 && f <= 0.07) this.onCue('shut'); else if (this.to.fold && fold < 0.94 && f >= 0.94) this.onCue('open'); } // hier raken de helften elkaar, of staat hij open
     if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
     const { span, zx, zy } = this.now; ease('span', 20); ease('zx', 20); ease('zy', 20); if (span !== this.now.span || zx !== this.now.zx || zy !== this.now.zy) this.aim();
     if (this.now.near !== this.to.near && !this.waiting) { // kritisch gedempte veer: vlot weg, zacht aankomen, nooit doorschieten
