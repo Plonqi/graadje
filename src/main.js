@@ -11,7 +11,8 @@ import { GROUNDS, groundById } from './grounds.js';
 import { settingsMenu, toggle, choice } from './settings.js';
 import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
-import { makeIntro, introSeen } from './intro.js';
+import { makeIntro, introSeen, mover } from './intro.js';
+import { hasStory, tellStory } from './story.js';
 import { makeOpening } from './opening.js';
 import { makeSound } from './sound.js';
 import { el } from './widget.js';
@@ -90,12 +91,12 @@ glass($('views'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0.62, gleam: 1.25 });
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
-for (const id of ['labels', 'flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
+for (const id of ['open-info', 'labels', 'flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
 for (const id of ['colors', 'fold', 'apart', 'lights', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
-for (const id of stage ? ['picker'] : ['picker', 'settings']) glass($(id), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
+for (const id of stage ? ['picker', 'info'] : ['picker', 'info', 'settings']) glass($(id), { bezel: 34, bend: 64, blur: 9, milk: 0.4, light: 0.6 });
 
 // Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
 const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
@@ -117,9 +118,12 @@ function placeDrops() {
     list.push({ D, at, w, h, x: at.x + lx * k + (edge ? w * 0.34 : 0), y: at.y + ly * k, firm: p.id === selected ? 6 : 1 });
   }
   // Duw overlappende druppels uit elkaar; de gekozen druppel blijft het meest op zijn plek
+  const info = $('open-info'), nook = info.offsetTop > 60 ? { x: info.offsetLeft + info.offsetWidth + 5, y: info.offsetTop + info.offsetHeight + 5 } : { x: 0, y: 0 };
   const gap = 5, keep = (q) => {
     q.x = Math.min(W - m.right - 8 - q.w / 2, Math.max(m.left + 8 + q.w / 2, q.x));
     q.y = Math.min(H - m.bottom + 4 - q.h / 2, Math.max(m.top + q.h / 2, q.y));
+    const dx = nook.x - (q.x - q.w / 2), dy = nook.y - (q.y - q.h / 2); // niet onder de infoknop
+    if (dx > 0 && dy > 0) { if (dx < dy) q.x += dx; else q.y += dy; }
   };
   for (let n = 0; n < 40; n++) {
     let calmNow = true;
@@ -170,9 +174,10 @@ function frame() {
       .then((done) => { if (!done) return; dress(); stage?.glass?.setMat($('mat')); stage?.wake(60); }).catch(() => {}); // zonder foto blijft staan wat er lag
   });
 }
-let laid = '', laying = 0, normal = {}, blend = 0; // blend = hoeveel van de ruimte de intro bepaalt
+let laid = '', laying = 0, normal = {}, blend = 0, aside = 0, left4 = null; // blend = hoeveel van de ruimte de intro bepaalt, aside = hetzelfde voor het infomenu, left4 = de ruimte die dat overlaat
 function room() {
-  if (!blend) { stage.margin = normal; return; }
+  if (!blend && !aside) { stage.margin = normal; return; }
+  if (!blend) { stage.margin = { ...normal }; for (const k in left4) stage.margin[k] = normal[k] + (left4[k] - normal[k]) * aside; return; }
   const c = intro.card.getBoundingClientRect(), y = $('safe').getBoundingClientRect().top;
   const to = low.matches ? { top: 6, bottom: 12, left: 0, right: innerWidth - c.left + 8 } : { top: y + 66, bottom: innerHeight - c.top + 16, left: 0, right: 0 };
   stage.margin = { ...normal }; for (const k in to) stage.margin[k] = normal[k] + (to[k] - normal[k]) * blend;
@@ -181,7 +186,7 @@ function room() {
 /* ---------- Tonen ---------- */
 function showPhone() {
   const { phone, name } = current(); lean = { ...LEAN, ...phone.lean };
-  $('model-name').textContent = name;
+  $('model-name').textContent = name; $('open-info').hidden = !hasStory(phone);
   const k = Math.min(prefs.color[phone.id] || 0, phone.colors.length - 1), color = phone.colors[k];
   if (stage) stage.setPhone(phone, color); else $('photo').src = `thumbs/${phone.id}.webp`;
   $('colors').replaceChildren(...phone.colors.map((c, i) => {
@@ -342,6 +347,22 @@ const panel = (id) => { // een glazen paneel over de werktafel
   return () => { document.body.classList.add('picking'); d.showModal(); d.scrollTop = 0; };
 };
 const openPicker = panel('picker'), plainSettings = panel('settings');
+/* ---------- Over deze telefoon ---------- */
+const openAbout = panel('info'), slide = mover(calm);
+/** De telefoon schuift naar de ruimte boven (of naast) het infomenu, en daarna weer terug. */
+function makeWay(to) {
+  slide.stop(); const from = aside, set = (k) => { aside = from + (to - from) * k; room(); stage.aim(); stage.kick(); };
+  slide.move(560, (k) => set(1 - (1 - k) ** 3));
+}
+$('open-info').onclick = () => {
+  const { phone } = current(), d = $('info'); $('info-title').textContent = phone.name; tellStory($('story'), phone);
+  if (selected) pick(null);
+  openAbout(); if (!stage) return;
+  stage.zoomOut(); const y = $('safe').getBoundingClientRect().top;
+  left4 = wide.matches ? {} : low.matches ? { top: 6, bottom: 12, left: 0, right: innerWidth - d.offsetLeft + 8 } : { top: y + 14, bottom: innerHeight - d.offsetTop + 16, left: 0, right: 0 };
+  makeWay(1);
+};
+$('info').addEventListener('close', () => { if (stage) makeWay(0); $('open-info').focus({ preventScroll: true }); });
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat

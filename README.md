@@ -176,6 +176,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-oneplus15.js`, `-oneplus15r`, `-oneplus13r`, `-oneplus-nord5`, `-oneplus-nord-ce5` | het binnenwerk van die OnePlussen |
 | `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
 | `src/how.js`, `src/how-en.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend, in het Nederlands en het Engels |
+| `src/story.js`, `src/facts.js` | het infomenu: waar een toestel om bekend staat, drie feitjes en de vergelijking met de andere |
 | `src/taal.js` | kiest Nederlands of Engels, en wisselt daartussen |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |

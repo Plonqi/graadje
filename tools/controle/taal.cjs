@@ -19,6 +19,7 @@ const NL = /\b(de|het|een|van|niet|zijn|wordt|worden|je|jouw|met|voor|naar|dit|d
   await p.locator('.drop', { hasText: 'Battery' }).click(); await p.waitForTimeout(300); await look(p, 'druppel', old); await p.keyboard.press('Escape');
   await p.click('[data-view=heat]'); await p.waitForTimeout(400); await p.evaluate(() => document.getElementById('flip').click()); /* op een smal scherm is die knop er niet */ await p.waitForTimeout(500); await look(p, 'heat', old);
   await p.click('[data-view=outside]'); await p.waitForTimeout(500); await look(p, 'outside', old);
+  await p.click('#open-info'); await p.waitForTimeout(300); await look(p, 'info', old); await p.evaluate(() => graadjeBack()); await p.waitForTimeout(200);
   await p.click('#open-sheet'); for (const s of ['parts', 'history', 'device']) { await p.click(`#tab-${s}`); await p.waitForTimeout(250); if (s === 'history') await p.click('summary'); await look(p, s, old); }
   await p.evaluate(() => graadjeBack()); await p.click('#open-picker'); await p.waitForTimeout(300); await look(p, 'picker', old); await p.fill('#search', 'zzz'); await look(p, 'niets', old); await p.evaluate(() => graadjeBack()); await p.waitForTimeout(200);
   await p.click('#open-settings'); await p.waitForTimeout(500); await p.click('#menu .switch >> nth=0'); await look(p, 'settings', old);
