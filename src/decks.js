@@ -230,7 +230,7 @@ const DECKS = {
     for (const [y, o] of [[13.4, { well: 0.5, iris: 0.24, coat: 'grey', sheen: 0.08 }], [28, { well: 0.5, iris: 0.26, coat: 'blue', sheen: 0.08 }]]) eye(k, 13.5, y, 6.45, 1.05, 0.85, o, steel, 0.75);
     k.slab(24.2, 23.5, 27.4, 26.7, 0.6, 0.06, k.M.seam); k.slab(24.55, 23.85, 27.05, 26.35, 0.4, 0.1, k.M.lampWhite ?? k.M.lamp);
     // De lichtstrips liggen precies op die in de tekening van de rug (backs.js)
-    const o = { off: color.pale ? '#ebecee' : '#f1f3f5' };
+    const o = { off: color.pale ? '#ebecee' : '#b0b4ba' };
     k.beam([...bow(13.5, 13.4, 8.2, 360, 180), ...bow(13.5, 28, 8.2, 180, 0), [21.7, 23.3]], 2.7, { ...o, round: false, at: [0, 0.15] });
     k.beam([[65, 10.4], [51.2, 26.7]], 2.8, { ...o, at: [0.2, 0.3] });
     k.beam([[70.55, 78.7], ...bow(37.8, 78.37, 40.5, 36.04, 143.96), ...bow(37.8, 78.4, 40.45, 215.8, 321.6)], 2.7, { ...o, zones: 4, at: [0.35, 0.75] });
@@ -243,7 +243,7 @@ const DECKS = {
     k.turn(pill(25.6, 12.5), 32.2, cy - 0.05, [], null, { cap: [0, 2.34], w: 25.6, h: 12.5, face: k.panel(canvasTexture(1024, 500, (g) => { g.scale(40, 40); g.fillStyle = '#0b0a0a'; g.fillRect(0, 0, 26, 13); g.translate(-19.4, -30.5); drawEye(g, 25.7, 36.75, 3.3, { well: 0.92, iris: 0.4, coat: 'blue', face: 0, wall: '#1d1d1f', sheen: 0 }); drawEye(g, 38.7, 36.75, 2.3, { well: 0.92, iris: 0.38, coat: 'grey', face: 0, wall: '#1d1d1f', sheen: 0 }); })) });
     k.glass(51.8, 36.75, 5.2, 2.32, { well: 0.6, iris: 0.27, coat: 'blue', sheen: 0 }, { rim: 0.12, rise: 0.02, mat: k.M.black });
     k.lamp(32.3, 17.45, 1.35, 0.14, '#cfc9bf');
-    for (const [r, a, b, zones, at, meter] of [[31.45, 196, 241.6, 20, [0, 0.4], true], [31.9, -16, 32.9, 11, [0.45, 0.75]], [31.95, 131.2, 154.8, 5, [0.8, 1]]]) k.beam(bow(38.55, 36.9, r, a, b), 2.24, { off: '#eceded', zones, at, meter });
+    for (const [r, a, b, zones, at, meter] of [[31.45, 196, 241.6, 20, [0, 0.4], true], [31.9, -16, 32.9, 11, [0.45, 0.75]], [31.95, 131.2, 154.8, 5, [0.8, 1]]]) k.beam(bow(38.55, 36.9, r, a, b), 2.24, { off: parseInt(k.color.back.slice(1, 3), 16) > 200 ? '#eceded' : '#b4b8bd', zones, at, meter });
   },
   fair6(k, color) {
     for (const [x, y, o] of [[15.1, 15.35, { well: 0.44, iris: 0.24, coat: 'grey', sheen: 0.05 }], [15.1, 32.4, { well: 0.44, iris: 0.24, coat: 'grey', sheen: 0.05 }], [32.1, 15.35, { draw: 'plain' }]]) {

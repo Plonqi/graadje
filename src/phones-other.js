@@ -199,8 +199,8 @@ export function otherPhones({ base, c, p }) {
       ['Milk', '#ededec', '#f1f1f0', { rim: '#efeeed', panel: '#e2e1de', disc: '#e6e5e2', corner: '#dfe6ee', low: '#d3d2cf', mid: '#dcdbd8', band: '#e8e7e4', slot: '#c9c7c4', bump: '#f4f4f4', red: '#b5424b', lamp: '#f6f6f6', ink: '#1d1d20', small: 'rgba(120,118,118,.85)', etch: 0.75 }],
     ], 'nothing2a')),
     p('nothing-2a-plus', 'Nothing Phone (2a) Plus', base, n2a(['A142P'], [
-      ['Grey', '#7d828c', '#858a94', { soft: true, rim: '#7f848c', panel: '#80858e', disc: '#8f9092', corner: '#868586', low: '#858a91', mid: '#858a90', band: '#909194', slot: '#74787f', bump: '#7c8088', screw: ['#cfd0d1', '#939496', '#5f6165'], red: '#e4e4e4', lamp: '#eeeeef', ink: '#e8e9eb', small: 'rgba(236,237,240,.85)', etch: 0.55, plus: true }],
-      ['Black', '#28353c', '#39444a', { rim: '#2a3235', panel: '#323b3f', disc: '#666c6e', corner: '#5a646b', low: '#29312f', mid: '#30393d', band: '#747976', slot: '#2b3133', bump: '#28343c', red: '#59636c', lamp: '#e6e8ea', ink: '#0a0f12', small: 'rgba(8,12,15,.9)', etch: 1.1, plus: true }],
+      ['Grey', '#7d828c', '#858a94', { soft: true, rim: '#7f848c', panel: '#80858e', disc: '#8f9092', corner: '#868586', low: '#858a91', mid: '#858a90', band: '#909194', slot: '#74787f', bump: '#7c8088', screw: ['#cfd0d1', '#939496', '#5f6165'], red: '#e4e4e4', lamp: '#bcbfc3', ink: '#e8e9eb', small: 'rgba(236,237,240,.85)', etch: 0.55, plus: true }],
+      ['Black', '#28353c', '#39444a', { rim: '#2a3235', panel: '#323b3f', disc: '#666c6e', corner: '#5a646b', low: '#29312f', mid: '#30393d', band: '#747976', slot: '#2b3133', bump: '#28343c', red: '#59636c', lamp: '#b4b9be', ink: '#0a0f12', small: 'rgba(8,12,15,.9)', etch: 1.1, plus: true }],
     ], 'nothing2ap', 'nothing2aplus')),
     p('nothing-3', 'Nothing Phone (3)', base, {
       brand: 'Nothing', codes: ['A024'], size: [75.6, 160.6, 9], r: 11.4, edge: 0.7, edgeB: 0.9, finish: 'gloss', layout: 'bar', deck: 'nothing3', inside: 'nothing3', view: { x0: 2.5, y0: 2.5, x1: 73.1, y1: 158.1, r: 9.2 }, hole: { kind: 'punch', r: 1.9, y: 7.6 },
@@ -231,8 +231,8 @@ export function otherPhones({ base, c, p }) {
       buttons: keys2(163.5, [[62.7, 77.5], [88.7, 98.5]], [[56.4, 68.8], [71.4, 83.7]], '#3d4044'),
       antennas: { left: [], right: [], top: [14.8], bottom: [24.5], half: 0.35 }, ports: { bottom: [['sim', 48.6, 63.4], ['hole', 46], ['usb', 38.75], ['slot', 15.5, 20.6], ['slot', 22, 27.1]], top: [38.7] },
       colors: [
-        skin('Grey', '#3a3e44', '#4b4f55', 'nothing3ap', { rim: '#434549', panel: '#4b4c4f', disc: '#4e4f51', inner: '#58595b', block: '#5d5e5f', ring: '#77757a', corner: '#767577', boss: '#525457', low: '#343638', tab: '#6c6c70', wide: '#525151', band: '#404242', foot: '#454440', pin: '#8b8d90', lamp: '#d2d2d2', ink: '#8b8d90' }, 'nothing3apro'),
-        skin('Black', '#0d0d0f', '#1b1b1d', 'nothing3ap', { rim: '#0e0d0c', panel: '#121110', disc: '#11100f', inner: '#171514', block: '#1a1816', ring: '#3a3836', corner: '#161514', boss: '#0c0b0a', low: '#0a0908', tab: '#33322f', wide: '#1c1b19', band: '#131211', foot: '#0f0f10', pin: '#1a1a1d', lamp: '#d2d2d2', ink: '#050506' }, 'nothing3apro'),
+        skin('Grey', '#3a3e44', '#4b4f55', 'nothing3ap', { rim: '#434549', panel: '#4b4c4f', disc: '#4e4f51', inner: '#58595b', block: '#5d5e5f', ring: '#77757a', corner: '#767577', boss: '#525457', low: '#343638', tab: '#6c6c70', wide: '#525151', band: '#404242', foot: '#454440', pin: '#8b8d90', lamp: '#acafb3', ink: '#8b8d90' }, 'nothing3apro'),
+        skin('Black', '#0d0d0f', '#1b1b1d', 'nothing3ap', { rim: '#0e0d0c', panel: '#121110', disc: '#11100f', inner: '#171514', block: '#1a1816', ring: '#3a3836', corner: '#161514', boss: '#0c0b0a', low: '#0a0908', tab: '#33322f', wide: '#1c1b19', band: '#131211', foot: '#0f0f10', pin: '#1a1a1d', lamp: '#acafb3', ink: '#050506' }, 'nothing3apro'),
       ],
     }),
     p('nothing-3a-lite', 'Nothing Phone (3a) Lite', base, {
@@ -242,8 +242,8 @@ export function otherPhones({ base, c, p }) {
       antennas: { left: [], right: [], top: [14.8], bottom: [24.5], half: 0.35 }, ports: { bottom: [['sim', 49, 64], ['hole', 46.4], ['usb', 39], ['slot', 15.5, 20.6], ['slot', 22, 27.1]], top: [39] },
       colors: [
         skin('White', '#e1e1e1', '#e6e6e6', 'nothing3al', { rim: '#e0e0df', panel: '#d8d8d6', gap: '#d1d1cf', lip: '#e3e3e2', red: '#8f0a12', lamp: '#f0f0f1', ink: '#0c0c0e' }, 'nothing3alite', true),
-        skin('Black', '#15191c', '#1b1f22', 'nothing3al', { rim: '#131618', panel: '#161a1d', gap: '#111417', lip: '#262a2d', red: '#7a0d14', lamp: '#d9dbdd', ink: '#07090b' }, 'nothing3alite'),
-        skin('Blue', '#4b7fb6', '#4d82ba', 'nothing3al', { rim: '#4a80b8', panel: '#4579b0', gap: '#3f719f', lip: '#5688bd', red: '#9c1019', lamp: '#eef1f4', ink: '#0c1620' }, 'nothing3alite'),
+        skin('Black', '#15191c', '#1b1f22', 'nothing3al', { rim: '#131618', panel: '#161a1d', gap: '#111417', lip: '#262a2d', red: '#7a0d14', lamp: '#b4b7bb', ink: '#07090b' }, 'nothing3alite'),
+        skin('Blue', '#4b7fb6', '#4d82ba', 'nothing3al', { rim: '#4a80b8', panel: '#4579b0', gap: '#3f719f', lip: '#5688bd', red: '#9c1019', lamp: '#c4ccd4', ink: '#0c1620' }, 'nothing3alite'),
       ],
     }),
     p('nothing-4a-pro', 'Nothing Phone (4a) Pro', base, {
@@ -275,9 +275,9 @@ export function otherPhones({ base, c, p }) {
       buttons: keys2(164.4, [[38.8, 56.3], [62.3, 72.3]], [[38.8, 47.3]], '#17191b'),
       antennas: { left: [], right: [], top: [], bottom: [], half: 0.35 }, ports: { bottom: [['sim', 50, 64], ['hole', 48], ['usb', 39.1], ['slot', 14, 26]], top: [39.1] },
       colors: [
-        skin('Blue', '#5284b8', '#4881bd', 'nothing4b', { net: 0.7, pane: '#5589be', panel: '#608dc2', dark: '#4e4d4b', pin: '#17181a', lamp: '#e2e4e8', ink: '#1a2430' }, 'nothing4blue'),
+        skin('Blue', '#5284b8', '#4881bd', 'nothing4b', { net: 0.7, pane: '#5589be', panel: '#608dc2', dark: '#4e4d4b', pin: '#17181a', lamp: '#c8ced8', ink: '#1a2430' }, 'nothing4blue'),
         skin('White', '#e2e2e2', '#e6e6e6', 'nothing4b', { pane: '#e4e4e4', panel: '#dcdcdc', dark: '#3f3f40', pin: '#8b8c8d', lamp: '#eeeef0', ink: '#2b2b2e' }, 'nothing4grey', true),
-        skin('Black', '#3a3c3e', '#303236', 'nothing4b', { pane: '#454546', panel: '#24272b', dark: '#4a4947', pin: '#1a1b1e', lamp: '#d8d9dc', ink: '#17181b', net: 0.6 }, 'nothing4night'),
+        skin('Black', '#3a3c3e', '#303236', 'nothing4b', { pane: '#454546', panel: '#24272b', dark: '#4a4947', pin: '#1a1b1e', lamp: '#b0b3b8', ink: '#17181b', net: 0.6 }, 'nothing4night'),
       ],
     }),
     p('fairphone-6', 'Fairphone (Gen. 6)', fairphone, {
