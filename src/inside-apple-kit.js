@@ -142,7 +142,7 @@ export function apple(d) {
   };
   return {
     bron: d, slot: d.slot, front: d.front, width: W, floor: d.floor, glass: d.glass, tone: true, places: d.places, sockets: (d.stekkers ?? []), tubes: d.lenzen ?? [], prisms: d.ruit ?? [], chips: d.chips ?? [], fields: d.velden ?? [], screws,
-    pieces: list.filter((e) => e.z1 !== null).map((e) => [e.s, e.z0, e.z1, e.mat, e.bevel]), base: paint('base'), top: paint('top'),
+    pieces: list.filter((e) => e.z1 !== null).map((e) => [e.s, e.z0, e.z1, e.mat, e.bevel, e.kind === 'rand']), base: paint('base'), top: paint('top'),
   };
 }
 /**

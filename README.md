@@ -149,6 +149,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-iphone-delen.js` | bouwstenen die in bijna elke iPhone terugkomen |
 | `src/inside-apple-kit.js` | tekengereedschap voor de iPhones, boven op dat van de S26 |
 | `src/wall-iphone.js` | de schermachtergronden van de iPhones |
+| `src/explode.js` | de onderdelen uit elkaar laten zweven, voor elk model |
 | `src/fold3d.js` | het openklappen: scharnier, draaiende plaat en meebuigend binnenscherm |
 | `src/wall-duo.js` | de achtergrond van het binnenscherm van de iPhone Duo |
 | `src/inside-s25.js` | het binnenwerk van de Galaxy S25 en S25+ |

@@ -148,7 +148,7 @@ function battery(k, px, o) {
  * rim (vaste kleur van de rand), screws [[x, y]], cables [[punten, kleur, dikte]], chips, fields, gold [[x0, y0, x1, y1]] (contacten op het frame), extra(k, px) en over(k, px).
  */
 export function oppo(d) {
-  const parts = d.parts.map(([type, s, o = {}]) => { const [mat, z0, z1, round, draw] = TYPES[type]; return { mat: o.mat ?? mat, z0: o.z?.[0] ?? z0, z1: o.z?.[1] ?? z1, round, draw, o, s: pts(s, o.r ?? (type === 'can' || type === 'black' || type === 'copper' ? 0.5 : 0.4)) }; });
+  const parts = d.parts.map(([type, s, o = {}]) => { const [mat, z0, z1, round, draw] = TYPES[type]; return { type, mat: o.mat ?? mat, z0: o.z?.[0] ?? z0, z1: o.z?.[1] ?? z1, round, draw, o, s: pts(s, o.r ?? (type === 'can' || type === 'black' || type === 'copper' ? 0.5 : 0.4)) }; });
   const BASE = new Set(['print', 'metal', 'cell']), boards = d.board.map((q) => shape(q, 0.5)), cell = box(...d.battery.box, d.battery.round ?? 1);
   const cables = (d.cables ?? []).map(([mid, col, w = 0.7]) => ({ mid, col, w, s: wire(mid, w) }));
   return {
@@ -156,7 +156,7 @@ export function oppo(d) {
     pieces: [
       ...boards.map((s) => [s, 'floor', 0.4, 'print']),
       [cell, 'floor', d.battery.z ?? 2, 'cell', 0.6],
-      ...parts.map((q) => [q.s, q.z0, q.z1, q.mat, q.round]),
+      ...parts.map((q) => [q.s, q.z0, q.z1, q.mat, q.round, q.type === 'frame']),
       ...cables.map((c) => [c.s, 0.5, c.z ?? 1.1, 'cap', 0.2]),
     ],
     chips: d.chips ?? [], fields: d.fields ?? [], screws: [],

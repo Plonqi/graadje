@@ -63,6 +63,7 @@ const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 5
 try {
   stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected || !prefs.labels ? null : id) });
   stage.onGlow = () => glow(true); stage.setLights(prefs.lights, false);
+  stage.onApart = () => apartLabel();
   stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
@@ -87,7 +88,7 @@ glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
 for (const id of ['labels', 'flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
-for (const id of ['colors', 'fold', 'lights', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
+for (const id of ['colors', 'fold', 'apart', 'lights', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
@@ -149,7 +150,7 @@ function frame() {
   const small = low.matches; // liggende telefoon: de balken staan ernaast in plaats van erboven
   // Een vouwtoestel is breed: dicht schuift het iets naar links, en open komt het tussen de titel en de knoppen te staan
   const folds = !!stage?.phone?.fold;
-  const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view === 'outside' || folds ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
+  const margin = small ? { top: 6, bottom: 12, left: 0, right: folds ? 64 : 0, open: { top: top.bottom - 2, right: innerWidth - dock.left - 64 } } : { top: top.bottom + 8, bottom: innerHeight - dock.bottom + 64 + (prefs.view !== 'heat' || folds ? 76 : 14), left: 0, right: wide.matches ? $('sheet').offsetWidth + 20 : 0 };
   const safe = $('safe').getBoundingClientRect(), edge = wide.matches ? 16 : 6; // hier mag de telefoon staan als de instellingen erop openen
   normal = margin;
   if (stage) { room(); stage.nearMargin = { top: safe.top + edge, bottom: innerHeight - safe.bottom + edge, left: edge, right: edge, edge }; stage.resize(); }
@@ -194,13 +195,14 @@ function showView(instant) {
     const on = b.dataset.view === prefs.view; b.setAttribute('aria-checked', on);
     if (on && lens.dataset.at !== String(i)) { lens.style.setProperty('--at', i); if (lens.dataset.at) { lens.classList.remove('go'); void lens.offsetWidth; lens.classList.add('go'); } lens.dataset.at = i; }
   });
-  $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('extra').hidden = $('colors').hidden && $('fold').hidden;
+  $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('apart').hidden = prefs.view !== 'inside' || !stage; $('extra').hidden = $('colors').hidden && $('fold').hidden && $('apart').hidden;
   $('lights').hidden = $('colors').hidden || !stage.phone?.lights.any; $('lights').setAttribute('aria-pressed', prefs.lights);
   $('labels').hidden = prefs.view === 'outside' || !stage;
   frame();
   if (stage) stage.setView(prefs.view, instant);
   flipLabel();
 }
+const apartLabel = () => { const on = stage.isApart; $('apart').setAttribute('aria-pressed', on); $('apart-label').textContent = on ? t('In elkaar', 'Together') : t('Uit elkaar', 'Take apart'); };
 const flipLabel = () => {
   $('flip').setAttribute('aria-label', stage?.phone?.fold?.tall && !stage.unfolded ? t('Andere kant tonen', 'Show other side') : !stage || stage.facingBack() ? (stage?.unfolded ? t('Binnenscherm tonen', 'Show inner screen') : t('Voorkant tonen', 'Show front')) : t('Achterkant tonen', 'Show back'));
   $('fold-label').textContent = stage?.unfolded ? t('Dichtklappen', 'Fold') : t('Openklappen', 'Unfold');
@@ -340,7 +342,7 @@ const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { if (opening.skip() || intro?.back()) return true; const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
+window.graadjeBack = () => { if (opening.skip() || intro?.back()) return true; const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } if (stage?.isApart) { stage.setApart(false); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') { pick(null); if (prefs.lights) stage?.setLights(true); } showView(); show(); } };
@@ -361,6 +363,7 @@ function setLabels(on) {
 }
 $('labels').onclick = () => setLabels(!prefs.labels);
 $('unzoom').onclick = () => stage.zoomOut();
+$('apart').onclick = () => stage.setApart(!stage.isApart);
 $('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };
 
 /* De lichten op de rug van een Nothing Phone. Op het ronde schermpje komt om de beurt: graden, batterij, klok. */

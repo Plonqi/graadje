@@ -115,7 +115,7 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
     const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(X(x), Y(y))).reverse());
     const b = Math.min(bevel, (z1 - z0) / 2);
     const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, z1 - z0 - b), bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 1 });
-    g.translate(0, 0, z0); const m = new THREE.Mesh(uv(g), mat); group.add(m); return m;
+    g.translate(0, 0, z0); const m = new THREE.Mesh(uv(g), mat); m.userData.shape = pts; group.add(m); return m; // shape: voor explode.js
   };
   const M = {
     tray: inside({ map: base, metalness: 0.25, roughness: 0.6 }),
@@ -136,6 +136,7 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
     screw: inside({ color: '#c3c5c8', metalness: 0.95, roughness: 0.28 }),
     slot: inside({ color: '#3a3c40', metalness: 0.6, roughness: 0.5 }),
   };
+  for (const n in M) M[n].name = n;
   const tube = (x, y, r, z, len, glass, mat = M.barrel) => {
     const g = new THREE.CylinderGeometry(r * 0.93, r, len, 48).rotateX(Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.set(X(x), Y(y), z + len / 2); group.add(m);
     const d = new THREE.Mesh(disc(glass), M.lens); d.position.set(X(x), Y(y), z + len + 0.02); group.add(d);
@@ -168,8 +169,8 @@ export function bench({ W, H, group, inside, base, top, lens, level }) {
   /** Schroeven met kruiskop, en lege draadbussen: [x, y, zone, hoogte, schroef of bus]. */
   const screws = (list) => {
   const cross = new THREE.BoxGeometry(1.05, 0.2, 0.04), cross2 = new THREE.BoxGeometry(0.2, 1.05, 0.04);
-  for (const [x, y, z, h, solid] of list) {
-    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; group.add(m); };
+  for (const [i, [x, y, z, h, solid]] of list.entries()) {
+    const [a, b] = ZONE[z](x, y), put = (g, mat, dz) => { const m = new THREE.Mesh(g, mat); m.position.set(X(a), Y(b), h + dz); m.rotation.z = x; m.userData.screw = i; group.add(m); };
     if (solid) { put(new THREE.CylinderGeometry(1.02, 1.1, 0.24, 28).rotateX(Math.PI / 2), M.screw, 0.1); put(cross.clone(), M.slot, 0.22); put(cross2.clone(), M.slot, 0.22); }
     else { put(new THREE.RingGeometry(0.48, 0.95, 28), M.screw, 0.02); put(disc(0.5), M.slot, 0.01); }
   }

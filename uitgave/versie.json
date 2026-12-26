@@ -1,12 +1,12 @@
 {
-  "versie": "2.14",
-  "code": 31,
+  "versie": "2.15",
+  "code": 32,
   "nieuw": [
-    "Graadje spreekt nu ook Engels. De app volgt de taal van je telefoon; bij Instellingen kies je zelf Nederlands of Engels",
-    "Meldingen en widgets gaan mee in de taal die je kiest"
+    "Laat je telefoon uit elkaar zweven: tik bij Binnenin op Uit elkaar. Batterij, camera’s, printplaten, kabels en schroefjes komen los, met de graden erbij",
+    "Nog een tik en alles klikt weer in elkaar. Werkt bij elk model"
   ],
   "new": [
-    "Graadje now speaks English too. The app follows your phone’s language; in Settings you can choose Dutch or English yourself",
-    "Notifications and widgets use the language you choose"
+    "Watch your phone float apart: tap Take apart under Inside. The battery, cameras, boards, cables and screws come loose, with their temperatures",
+    "Tap again and it all clicks back together. Works with every model"
   ]
 }

@@ -1002,6 +1002,7 @@ export function buildPhone(ph, color, shared) {
     flex: inside({ color: '#c4722f', roughness: 0.45, metalness: 0.2 }, 0.8),
     smd: inside({ color: '#8a8175', metalness: 0.4, roughness: 0.5 }),
   };
+  I.tray.name = 'tray'; I.pcb.name = 'print'; // zo herkent explode.js ze
   const inner = new THREE.Group(); internals.add(inner); if (ph.front) inner.rotation.y = Math.PI;
   if (ph.inside) INSIDES[ph.inside][0]({ kind: ph.inside, tone: ph.innerTone ?? color.frame, lenses: ph.lenses, W, H, T, group: inner, inside, tray: (mat, z) => inner.add(new THREE.Mesh(sweep(pts, [], { cap: [1.8, z], w: W, h: H }), mat)) });
   else generic();
@@ -1115,7 +1116,7 @@ export function buildPhone(ph, color, shared) {
     const twins = new Map(), twin = (m) => { if (!twins.has(m)) { const c = m.clone(); heatable(c, shared.second ?? shared, m.userData.heat); twins.set(m, c); } return twins.get(m); };
     const swap = (o) => { if (o.isMesh && o.material.userData.heat !== undefined) o.material = twin(o.material); };
     flap.traverse(swap); fold.sheet.children.forEach((o, i) => i % 2 && swap(o));
-    Object.assign(fold, { lid: front, internals: under, lay: O.inside ? INSIDES[O.inside][1](O.inside, [{ x: 0, y: 0, r: 1 }]) : null, holds: O.holds ?? ['port'] });
+    Object.assign(fold, { lid: front, internals: under, inner: O.inside ? turned : null, lay: O.inside ? INSIDES[O.inside][1](O.inside, [{ x: 0, y: 0, r: 1 }]) : null, holds: O.holds ?? ['port'] });
     if (tall && fold.lay) for (const q of Object.values(fold.lay)) if (q?.y !== undefined) q.y = H - q.y; // open ligt deze plaat ondersteboven
     // Ook in de tweede helft kun je onderdelen aantikken; de batterij ligt onderop
     if (fold.lay) for (const id of ['battery', 'speaker', ...fold.holds].filter((q, i, a) => a.indexOf(q) === i)) {
@@ -1132,7 +1133,7 @@ export function buildPhone(ph, color, shared) {
   screen.userData.part = 'display'; targets.push(screen);
 
   return {
-    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, lights, size: { W, H, T }, fold, bezel: bz, mid,
+    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, inner: ph.inside ? inner : internals, lay, anchors, targets, screen, lights, size: { W, H, T }, fold, bezel: bz, mid,
     dispose() {
       const keep = new Set([...Object.values(sharedTex), ...Object.values(sharedTex.eyes)]);
       root.traverse((o) => {

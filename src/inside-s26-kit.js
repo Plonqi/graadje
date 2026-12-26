@@ -145,7 +145,7 @@ function scatter(fields, board, sub) {
 export const eightSided = (x0, y0, x1, y1, c, r = 0.5) => shape([[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]], r);
 
 /**
- * Bouwt een toestel uit een lijst onderdelen: [vorm, onder, boven, materiaal, afronding].
+ * Bouwt een toestel uit een lijst onderdelen: [vorm, onder, boven, materiaal, afronding, vast aan het frame].
  * Hoogtes gelden voor een toestel van 7,2 mm dik; dikkere toestellen schuiven mee.
  */
 export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, tone }) {
@@ -159,7 +159,7 @@ export function assemble({ kind, model, lenses, W, H, T, group, inside, tray, to
   const z = (v) => (v === 'floor' ? floor : v + lift);
   if (model.glass) M.lens.color.set(model.glass);
   tray(M.tray, floor);
-  for (const [s, z0, z1, mat, bevel = 0.12] of model.pieces) piece(s, z(z0), z(z1), M[mat], bevel);
+  for (const [s, z0, z1, mat, bevel = 0.12, fixed] of model.pieces) piece(s, z(z0), z(z1), M[mat], bevel).userData.fixed = fixed; // fixed: hoort bij het frame
   for (const [x0, y0, x1, y1, low = 0.35] of model.sockets) piece(box(x0, y0, x1, y1, 0.12), z(low), z(low + 0.55), M.print, 0.06);
   for (const [i, r, z0, len, glass, dx = 0, dy = 0] of model.tubes) tube((lenses[i]?.x ?? i[0]) + dx, (lenses[i]?.y ?? i[1]) + dy, r, z(z0), len, glass);
   for (const [s, h] of model.prisms ?? []) piece(s, z(h), z(h) + 0.08, M.glass, 0.02);

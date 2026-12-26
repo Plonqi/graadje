@@ -4,7 +4,7 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.14, code 31).
+- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.15, code 32).
 - 81 modellen, buiten allemaal nagemeten; waarvan het binnenwerk komt staat in de tabel in `README.md` en in `src/how.js`. Bij benadering: `standaard` (een toestel dat de app niet kent) en het binnenwerk van de Nothing Phone (2) en (4b), waar geen bruikbare foto's van te vinden waren.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
@@ -65,6 +65,8 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 
 **Nothing** (2.11). Binnenwerk met `nothing({...})` uit `inside-nothing-kit.js`, boven op dat van Oppo; `parts` die later staan liggen boven. Een telelens met spiegel is een zichtbaar `window` bovenop plus een `prisms` op 1.8, alleen voor de telling. Handleidingen: `https://nothing.wiki/download/phone_3a_repair_guide.pdf`, en zo ook van de andere en de CMF Phone 2 Pro. Rug in `backs-nothing.js`, camera's in `decks-nothing.js`.
 
+**Uit elkaar** (2.15, `src/explode.js`). De knop bij Binnenin; `stage.setApart()` start en stopt, `now.apart` loopt van 0 tot 1. Elk binnenwerk wordt vanzelf in groepen verdeeld op materiaal, grootte en hoogte, dus een nieuw toestel hoeft niets extra's. Klopt er iets niet: een zesde waarde `true` bij een onderdeel in `pieces` laat het in het frame zitten. In de bak en op de printplaten komt een kuil waar iets lag. De onderdelen deinen 7 seconden en vallen dan stil, want blijven tekenen warmt de telefoon op. Bekijken: `"apart":1` met `"yaw":-0.62,"pitch":0.36` (van voren open: `"yaw":2.52`). `uitelkaar.cjs` test het. De site heeft een eigen versie voor alleen de S26 Ultra.
+
 **Lichten** (`src/lights.js`). In een deck: `k.beam(lijn, breedte, {zones, at, meter})` voor een strip, `k.led(punten)` voor een lampje, `k.matrix(...)` voor het ronde schermpje. `at` is wanneer hij in het patroon aan de beurt is, `meter: true` laat hem bij het laden de batterij aangeven. `stage.setLights()` en `setReadout()` sturen ze aan, de knop zit in `main.js`, en `tools/controle/lichten.cjs` klikt alles door.
 
 **Openingsanimatie** (2.13, `src/opening.js`). Bij elke start, en na meer dan 5 minuten weg: eerst het logo (staat in `index.html`, beweegt met css), dan draait de telefoon de mat op en gaat hij open. Samen hooguit 3 seconden. Met "intro" bedoelt de gebruiker deze, niet de uitleg hieronder. `hush` in `main.js` houdt de graden zolang weg. De andere controles slaan hem over met `window.graadjeStil` (`hulp.cjs`); `opening.cjs` test hem en maakt er beelden van (`film`).
@@ -78,7 +80,7 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 1. Zoek de productfoto's van de fabrikant en de officiële reparatiehandleiding (Samsung, Apple, Google, Xiaomi, OnePlus en Nothing hebben die, iFixit vaak ook). Die van OnePlus staan achter de keuzelijst op service.oneplus.com/fr/user-manual.
 2. Leg een millimeterraster over elke foto met `tools/controle/mm.py` en lees de maten af. Een schuine foto trek je eerst recht met `recht.py` (vier punten aanwijzen) of `leg.py` (legt hem vanzelf op een rechte foto).
 3. Teken de buitenkant, de schermachtergrond (`wall-*.js`) en het binnenwerk. Neem een vergelijkbaar bestand als voorbeeld, zoals `src/inside-z-flip7.js`.
-4. Render met `node tools/thumbs.mjs map id '{"view":"inside","yaw":0,"pitch":0,"fold":1}' 1700x1750` en leg het met `tools/controle/naast.py` naast de foto. Opties: `color, yaw, pitch, view (outside, inside, heat), fold (0 tot 1), open, sample`.
+4. Render met `node tools/thumbs.mjs map id '{"view":"inside","yaw":0,"pitch":0,"fold":1}' 1700x1750` en leg het met `tools/controle/naast.py` naast de foto. Opties: `color, yaw, pitch, view (outside, inside, heat), fold (0 tot 1), apart (0 tot 1), open, sample`.
 5. Breid `test/inside.test.js` uit, en zet in `src/how.js` waarvan het is nagetekend.
 
 ## Handig om te weten
