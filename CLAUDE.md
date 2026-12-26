@@ -4,11 +4,11 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (25 december 2026: 2.10, code 27). Er staat niets half af.
-- 71 modellen, sinds 2.7 allemaal precies nagemaakt, buiten en binnen; waarvan staat in de tabel in `README.md` en in `src/how.js`. Alleen `standaard` (een toestel dat de app niet kent) is bij benadering.
+- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.11, code 28).
+- 81 modellen, buiten allemaal nagemeten; waarvan het binnenwerk komt staat in de tabel in `README.md` en in `src/how.js`. Bij benadering: `standaard` (een toestel dat de app niet kent) en het binnenwerk van de Nothing Phone (2) en (4b), waar geen bruikbare foto's van te vinden waren.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
-- Bewust niet gemaakt: OnePlus 16 (alleen in China, geen handleiding), Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
+- Bewust niet gemaakt: de CMF-telefoons (het zustermerk van Nothing), OnePlus 16 (alleen in China, geen handleiding), Galaxy Z TriFold (twee scharnieren, dus een ander uitklapsysteem, en geen reparatiehandleiding gevonden) en oudere Z-modellen (Fold6, Flip6 en ouder). Aan de gebruiker aangeboden, nog niet gevraagd.
 - Alles is getest op de computer, nooit op een echte telefoon. Zeg dat er eerlijk bij.
 
 ## Zo werkt een update
@@ -59,6 +59,10 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 **Oppo en de nieuwere OnePlussen** (2.9) hebben eigen gereedschap: `inside-oppo-kit.js`. Alles is daar een lijst `parts`, en wat in `over` staat zie je alleen waar een onderdeel bovenop ligt (net als `top`). De 15R is van één teardown-foto op GSMArena; de rest van de officiële handleidingen. Die van OnePlus én Oppo staan in dezelfde lijst: `https://sow-cms-fr.oneplus.com/oppo-api/officialWebsiteEquipmentUserManual/v1` (`/list` en daarna `/detail`, met `region: 'fr'`).
 
 **Buitenkant van de andere merken.** `src/phones-other.js` legt bovenin uit wat `deck`, `art`, `view` en `wrap` doen; de camera's staan in `src/decks.js`, ruggen met een tekening in `src/backs.js`. `high` op een lens is de hoogte van de ring (Samsung); `tall` hoort bij de Galaxy Z, niet door elkaar halen.
+
+**Nothing** (2.11). Binnenwerk met `nothing({...})` uit `inside-nothing-kit.js`, boven op dat van Oppo; `parts` die later staan liggen boven. Een telelens met spiegel is een zichtbaar `window` bovenop plus een `prisms` op 1.8, alleen voor de telling. Handleidingen: `https://nothing.wiki/download/phone_3a_repair_guide.pdf`, en zo ook van de andere en de CMF Phone 2 Pro. Rug in `backs-nothing.js`, camera's in `decks-nothing.js`.
+
+**Lichten** (`src/lights.js`). In een deck: `k.beam(lijn, breedte, {zones, at, meter})` voor een strip, `k.led(punten)` voor een lampje, `k.matrix(...)` voor het ronde schermpje. `at` is wanneer hij in het patroon aan de beurt is, `meter: true` laat hem bij het laden de batterij aangeven. `stage.setLights()` en `setReadout()` sturen ze aan, de knop zit in `main.js`, en `tools/controle/lichten.cjs` klikt alles door.
 
 **Uitklappen** (`src/fold3d.js`, `fold` op het toestel). `tall: true` is een Flip (scharnier onder), anders een Fold. `fold.open.inside` is het binnenwerk van de tweede helft (`slot: 1`). Bij een Fold is die getekend van voren met het scharnier links (`front: true`), bij een Flip met het scharnier boven. `holds` zijn onderdelen die in de tweede helft zitten: bij een Flip de laadpoort. Een dichte Flip klapt eerst open als je de instellingen opent (`borrowed` in `src/stage.js`).
 

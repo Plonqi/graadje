@@ -15,12 +15,13 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
+- **Lichten**: bij de Nothing Phones branden de lichten op de rug. Tik erop, of op de knop **Lichten**, en ze spelen een patroon; aan de lader laten ze zien hoe vol de batterij is. Het ronde schermpje van de (3) en (4a) Pro toont om de beurt de temperatuur, de batterij en de klok.
 - **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer. Het gereedschap ligt alleen op de blauwe mat.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
-De app herkent je toestel vanzelf. Er zitten 71 modellen in van Samsung, Google, Apple, OnePlus, Oppo, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
+De app herkent je toestel vanzelf. Er zitten 81 modellen in van Samsung, Google, Apple, OnePlus, Oppo, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
 
 ## Hoe echt zijn de modellen?
 
@@ -42,7 +43,10 @@ De app herkent je toestel vanzelf. Er zitten 71 modellen in van Samsung, Google,
 | OnePlus 15R | nagemeten op productfoto's | nagetekend van een foto van een opengemaakt toestel op GSMArena (OnePlus heeft er geen handleiding van), zonder de afdekplaten |
 | Oppo Find X10, X10 Pro Max, X9, X9 Pro en X9 Ultra | nagemeten op productfoto's | nagetekend van foto's uit Oppo's reparatiehandleidingen, zonder de draadloze oplader en de afdekplaten |
 | Xiaomi 15 en 14 | nagemeten op productfoto's | nagetekend van foto's uit Xiaomi's reparatiehandleiding (15) en van een opengemaakt toestel (14), zonder de afdekplaat met de draadloze oplader. Bij de 14 zijn ook de kapjes van de printplaat eraf, dus daar zie je de chips |
-| Nothing Phone (3a) | nagemeten op productfoto's | nagetekend van foto's uit Nothings reparatiehandleiding, zonder de platen met de lichtstrips |
+| Nothing Phone (3), (3a), (3a) Pro, (4a) en (4a) Pro | nagemeten op productfoto's | nagetekend van foto's uit Nothings reparatiehandleidingen, zonder de platen met de lichten |
+| Nothing Phone (1), (2a) en (2a) Plus | nagemeten op productfoto's | nagetekend van reparatiefoto's op iFixit, zonder de platen met de lichten. De Plus is vanbinnen gelijk aan de (2a) |
+| Nothing Phone (3a) Lite | nagemeten op productfoto's; van het blauw is de tint een inschatting | nagetekend van foto's uit de reparatiehandleiding van de CMF Phone 2 Pro, die op de macrocamera na hetzelfde gebouwd is |
+| Nothing Phone (2) en (4b) | nagemeten op productfoto's | een inschatting: er zijn geen bruikbare foto's van binnen. De (2) is getekend naar de (1), de (4b) naar de (3a) Lite, met de camera's op hun echte plek |
 | Fairphone (Gen. 6) en 5 | nagemeten op productfoto's | nagetekend van reparatiefoto's op iFixit |
 
 Codes, serienummers en datums op onderdelen zijn verzonnen. Waar de chips precies onder een afschermkap zitten, is meestal een inschatting; de app zegt dat er per toestel bij. De schermachtergronden zijn zelf getekend. Bij de Pixel 8 en 9, OnePlus en Xiaomi was er niet van elke kleur een rechte schermfoto; die kleuren zijn afgeleid van de andere (zie `src/wall-pixel9.js` en `src/wall-other.js`).
@@ -154,8 +158,12 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/phones-other.js` | OnePlus, Oppo, Xiaomi, Nothing en Fairphone: maten, kleuren en camera's |
 | `src/decks.js` | de camera's en platen op de achterkant van die toestellen |
 | `src/backs.js` | ruggen met een eigen tekening, zoals marmer, leer en hout |
-| `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
-| `src/wall-other.js` | hun schermachtergronden |
+| `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing1`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
+| `src/inside-nothing2.js`, `-nothing2a` (ook de Plus), `-nothing3`, `-nothing3apro`, `-nothing3alite`, `-nothing4a`, `-nothing4apro`, `-nothing4b` | het binnenwerk van de andere Nothing Phones |
+| `src/inside-nothing-kit.js` | tekengereedschap voor de Nothing Phones, boven op dat van Oppo |
+| `src/decks-nothing.js`, `src/backs-nothing.js`, `src/wall-nothing.js` | hun camera's, ruggen en schermachtergronden |
+| `src/lights.js` | de lichten van de Nothing Phones: strips, lampjes, het ronde schermpje en het patroon |
+| `src/wall-other.js` | de schermachtergronden van OnePlus, Xiaomi, Nothing en Fairphone |
 | `src/inside-oppo-kit.js` | tekengereedschap voor de Oppo's en de nieuwere OnePlussen |
 | `src/inside-find-x10.js`, `-x10-pro-max`, `-x9`, `-x9-pro`, `-x9-ultra` | het binnenwerk van de Oppo Find X-toestellen |
 | `src/inside-oneplus15.js`, `-oneplus15r`, `-oneplus13r`, `-oneplus-nord5`, `-oneplus-nord-ce5` | het binnenwerk van die OnePlussen |
