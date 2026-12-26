@@ -4,7 +4,7 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.13, code 30).
+- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.14, code 31).
 - 81 modellen, buiten allemaal nagemeten; waarvan het binnenwerk komt staat in de tabel in `README.md` en in `src/how.js`. Bij benadering: `standaard` (een toestel dat de app niet kent) en het binnenwerk van de Nothing Phone (2) en (4b), waar geen bruikbare foto's van te vinden waren.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.

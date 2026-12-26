@@ -1,8 +1,12 @@
 {
-  "versie": "2.13",
-  "code": 30,
+  "versie": "2.14",
+  "code": 31,
   "nieuw": [
-    "Een openingsanimatie: het logo valt op zijn plek, je telefoon draait de mat op, gaat open en de temperaturen springen tevoorschijn. Tikken slaat hem over",
-    "De uitleg in vier stappen komt alleen nog bij nieuwe gebruikers. Afspelen kan bij Instellingen, onder Intro"
+    "Graadje spreekt nu ook Engels. De app volgt de taal van je telefoon; bij Instellingen kies je zelf Nederlands of Engels",
+    "Meldingen en widgets gaan mee in de taal die je kiest"
+  ],
+  "new": [
+    "Graadje now speaks English too. The app follows your phone’s language; in Settings you can choose Dutch or English yourself",
+    "Notifications and widgets use the language you choose"
   ]
 }
