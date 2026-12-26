@@ -2,7 +2,7 @@
  * Schermachtergronden van OnePlus, Xiaomi, Nothing en Fairphone, zelf getekend naar productfoto's.
  * De vormen staan in beeldpunten van die foto's: `box` is het scherm daarin [x0, y0, x1, y1].
  * Rechte foto's zijn er van OnePlus 13 (blauw en zand), OnePlus 12 (licht en donker), Xiaomi 14 (groen),
- * Xiaomi 15 (oranje met paars, en zilver), Nothing 3a en beide Fairphones. De andere kleuren zijn daarvan afgeleid.
+ * Xiaomi 15 (oranje met paars, en zilver), Nothing 1 en 3a en beide Fairphones. De andere kleuren zijn daarvan afgeleid.
  */
 const TAU = Math.PI * 2;
 const lin = (g, x0, y0, x1, y1, list) => { const q = g.createLinearGradient(x0, y0, x1, y1), c = list.split(' '); c.forEach((v, i) => { const [col, at] = v.split('@'); q.addColorStop(at === undefined ? i / (c.length - 1) : +at, `#${col}`); }); return q; };
@@ -75,6 +75,23 @@ const nothing = (g) => {
   g.fillStyle = 'rgba(226,232,236,.55)'; g.fillRect(1366, 696, 18, 18); g.fillStyle = 'rgba(226,232,236,.4)'; g.fillRect(1343, 987, 64, 2); g.fillRect(1374, 956, 2, 64); for (const y of [1288, 1328, 1530, 1592, 1652, 1672, 1712, 1794]) { g.beginPath(); g.arc(1773, y, 9, 0, TAU); g.fillStyle = 'rgba(214,224,230,.22)'; g.fill(); }
 };
 
+/* ---------- Nothing Phone (1): een paarse anemoon achter geribbeld glas ---------- */
+const anemone = (g) => {
+  const [x0, y0, x1, y1] = [34, 32, 590, 1268], w = x1 - x0, h = y1 - y0, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = cv.getContext('2d'); q.translate(-x0, -y0);
+  q.fillStyle = lin(q, 34, 32, 590, 1268, 'e9f0f7 fbfcfd ffffff ffffff'); q.fillRect(x0, y0, w, h);
+  const petal = (d, list, a, b) => { shape(q, d, lin(q, ...a, ...b, list)); q.save(); q.clip(new Path2D(d)); const rnd = random(d.length * 977); q.lineWidth = 1.6; for (let i = 0; i < 60; i++) { const t = rnd(), s = (rnd() - 0.5) * 190; q.strokeStyle = i % 2 ? 'rgba(20,8,48,.13)' : 'rgba(214,190,255,.12)'; q.beginPath(); q.moveTo(308, 425); q.quadraticCurveTo((308 + b[0]) / 2 + s * 0.4, (425 + b[1]) / 2 + s * 0.4 * t, b[0] + s, b[1] + s * t); q.stroke(); } q.restore(); };
+  shape(q, 'M322 640 C330 860 330 1080 330 1290', null, { line: '#2c3112', w: 20 }); shape(q, 'M226 194 C262 204 296 292 316 400 L282 404 C246 300 226 226 226 194 Z', lin(q, 226, 194, 290, 300, '4b3a94 2a1e58'));
+  petal('M296 432 C330 330 330 226 410 222 C470 226 452 330 420 400 Z', '271a4c 5a3f9e 7a58c0', [330, 420], [410, 226]); petal('M330 430 C380 330 452 280 552 336 C552 384 470 412 330 446 Z', '2b1c52 5b3f9e 8a62cc', [350, 420], [545, 330]);
+  petal('M310 440 C400 440 540 470 545 560 C532 640 420 668 382 610 Z', '2a1b50 4c3790 6d6ad4', [330, 440], [530, 610]); petal('M300 420 C240 330 130 280 92 350 C70 420 90 470 300 452 Z', '1d1238 4a3492 6e55bd', [290, 420], [92, 360]);
+  petal('M304 440 C210 420 60 460 48 520 C62 590 160 566 250 540 Z', '35246a 6c50c0 7f63d6', [290, 440], [50, 540]); petal('M300 440 C200 430 110 500 124 540 C150 640 220 650 300 560 Z', '6a4cb0 a07ede 7f70e0', [290, 440], [170, 630]);
+  petal('M300 470 C240 560 216 640 250 684 C300 706 360 660 372 560 Z', '2c1c54 5b3fae 7d62d8', [300, 480], [280, 700]); petal('M318 440 C250 300 190 250 186 330 C190 420 240 520 330 560 C400 540 400 460 318 440 Z', '0d081c 1f1438 33225e', [310, 440], [210, 300]);
+  petal('M250 540 C300 570 380 560 416 520 C424 590 376 616 320 612 C276 606 246 584 250 540 Z', '7a4fb8 c793ee b07ae6', [310, 530], [340, 612]);
+  { const e = q.createRadialGradient(286, 402, 4, 300, 420, 74); e.addColorStop(0, '#77728a'); e.addColorStop(0.3, '#2b2638'); e.addColorStop(0.72, '#0f0b18'); e.addColorStop(1, 'rgba(12,8,22,0)'); q.fillStyle = e; q.beginPath(); q.arc(300, 420, 74, 0, TAU); q.fill(); const rnd = random(717); for (let i = 0; i < 170; i++) { const a = rnd() * TAU, r = 44 + rnd() * 30; q.fillStyle = i % 9 ? (i % 2 ? '#0b0812' : '#6a5f86') : '#d9c25a'; q.beginPath(); q.arc(300 + Math.cos(a) * r * 1.1, 424 + Math.sin(a) * r * 0.7, 1.6 + rnd() * 2, 0, TAU); q.fill(); } }
+  // Elke ribbel laat een smalle strook breder zien; de randen vangen licht en donker
+  const n = 14, rib = w / n; g.fillStyle = '#fff'; g.fillRect(x0 - 10, y0 - 10, w + 20, h + 20);
+  for (let i = 0; i < n; i++) { const a = i * rib; for (let j = 0; j < 40; j++) { const t = j / 40, u = 0.5 + (t - 0.5) * 0.72 + Math.sign(t - 0.5) * Math.abs((t - 0.5) * 2) ** 5 * 0.62, sx = Math.max(0, Math.min(w - 1.2, a + u * rib)); g.drawImage(cv, sx, 0, 1, h, x0 + a + t * rib, y0, rib / 40 + 0.4, h); } const e = g.createLinearGradient(x0 + a, 0, x0 + a + rib, 0); [[0, 'rgba(60,64,76,.5)'], [0.05, 'rgba(150,154,166,.24)'], [0.12, 'rgba(255,255,255,.3)'], [0.3, 'rgba(255,255,255,0)'], [0.75, 'rgba(255,255,255,0)'], [0.8, 'rgba(150,152,170,.22)'], [0.86, 'rgba(255,255,255,.18)'], [1, 'rgba(120,124,138,.2)']].forEach(([o, c]) => e.addColorStop(o, c)); g.fillStyle = e; g.fillRect(x0 + a, y0, rib + 0.3, h); }
+};
+
 /* ---------- Fairphone ---------- */
 const drop = (g) => {
   g.fillStyle = lin(g, 760, 133, 960, 1056, '41586f@0 1a3a5c@0.22 02244a@0.42 003a70@0.66 0059a6@1'); g.fillRect(700, 120, 450, 960);
@@ -139,7 +156,7 @@ const WALLS = {
   ...Object.fromEntries(Object.entries(FIND).map(([n, [draw, ink, shadow]]) => [n, [tall, draw, ink, shadow]])),
   op13blue: [op13, crystal(CRYSTAL.blue), LIGHT, 'rgba(24,52,78,.75)'], op13dune: [op13, crystal(CRYSTAL.dune), LIGHT, 'rgba(84,44,24,.75)'], op13ash: [op13, crystal(CRYSTAL.ash), LIGHT, 'rgba(20,20,26,.75)'], op12light: [op12, glass(false), LIGHT], op12dark: [op12, glass(true), LIGHT],
   x14green: [x14, loops(LOOP.green), DARK], x14black: [x14, loops(LOOP.black), DARK], x14white: [x14, loops(LOOP.white), DARK], x14pink: [x14, loops(LOOP.pink), DARK], x15: [x15, sunset, LIGHT], x15silver: [[14, 12, 272, 770], liquid, DARK],
-  nothing: [[948, 42, 1802, 1932], nothing, LIGHT], fair5: [[714, 133, 1135, 1056], drop, LIGHT], fair6: [[135, 37, 676, 1218], fern, LIGHT],
+  nothing: [[948, 42, 1802, 1932], nothing, LIGHT], nothing1: [[34, 32, 590, 1268], anemone, DARK], fair5: [[714, 133, 1135, 1056], drop, LIGHT], fair6: [[135, 37, 676, 1218], fern, LIGHT],
 };
 /** Tekent de achtergrond over een scherm van w bij h mm en geeft de kleur van de klok terug, met zo nodig een schaduw erachter. */
 export function otherWall(g, w, h, name) {

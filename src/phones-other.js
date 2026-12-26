@@ -163,6 +163,17 @@ export function otherPhones({ base, c, p }) {
         c('White', '#eaeaea', '#c4c5c7', { glow: 'fbfbfb f2f2f2 e4e4e4 d6d6d7', mark: '#5c5d60', wall: 'x14white' }), c('Snow Pink', '#e8cfd8', '#b7979f', { glow: 'eedae1 ead2da e3c8d1 dbbfc9', art: 'skin', mark: '#8a747c', wall: 'x14pink' }),
       ],
     }),
+    p('nothing-1', 'Nothing Phone (1)', base, {
+      brand: 'Nothing', codes: ['A063'], size: [75.8, 159.2, 8.3], r: 12.4, edge: 0.6, edgeB: 0.7, finish: 'gloss', layout: 'bar', deck: 'nothing1', inside: 'nothing1', view: { x0: 3.1, y0: 3.1, x1: 72.7, y1: 156.1, r: 9.4 }, hole: { kind: 'punch', r: 2.1, x: 10.3, y: 8.1 },
+      lenses: [at(13.5, 13.4, 6.3), at(13.5, 28, 6.3)],
+      buttons: [[44, 57.6, 'left'], [59.6, 73.2, 'left'], [58.6, 74.4, 'right']].map(([a, b, side]) => key(159.2, side, a, b, { w: 3 })),
+      antennas: { left: [32.4, 124], right: [45.9, 124], top: [15, 61.4], bottom: [27.6, 48], half: 0.45 },
+      ports: { bottom: [['slot', 9, 11.4], ['slot', 13, 15.4], ['slot', 17, 19.4], ['usb', 37.9], ['hole', 47], ['sim', 50, 65]], top: [40] },
+      colors: [
+        c('White', '#eeeeee', '#6d7178', { art: 'nothing1', glow: 'f1f1f1 ededed e8e8e8 e6e6e6', pale: true, wall: 'nothing1' }),
+        c('Black', '#3b3d42', '#4a4c50', { art: 'nothing1', glow: '4a4d53 44474d 404348 3b3e43', wall: 'nothing1' }),
+      ],
+    }),
     p('nothing-3a', 'Nothing Phone (3a)', base, {
       brand: 'Nothing', codes: ['A059'], size: [77.5, 163.5, 8.35], r: 11.4, edge: 0.6, edgeB: 0.9, finish: 'gloss', wireless: false, layout: 'bar', deck: 'nothing3a', plastic: true, inside: 'nothing3a', view: { x0: 3.25, y0: 3.3, x1: 74.25, y1: 160.2, r: 7.4 }, hole: { kind: 'punch', r: 2, y: 7.8 },
       lenses: [at(25.7, 36.75, 3.3), at(38.7, 36.75, 2.3), at(51.8, 36.75, 5.2)],

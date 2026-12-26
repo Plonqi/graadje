@@ -47,6 +47,7 @@ import { fairphone5 } from '../src/inside-fairphone5.js';
 import { fairphone6 } from '../src/inside-fairphone6.js';
 import { xiaomi15 } from '../src/inside-xiaomi15.js';
 import { nothing3a } from '../src/inside-nothing3a.js';
+import { nothing1 } from '../src/inside-nothing1.js';
 import { xiaomi14 } from '../src/inside-xiaomi14.js';
 import { findx10promax } from '../src/inside-find-x10-pro-max.js';
 import { findx10 } from '../src/inside-find-x10.js';
@@ -66,7 +67,7 @@ import { iphone18pro, iphone18promax } from '../src/inside-iphone18pro.js';
 
 const S26 = { s26, s26plus, s26ultra, s26fe }, PIXEL = { pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold }, MODELS = { s25ultra, ...S26, ...PIXEL };
 const IPHONE = { iphone14, iphone14plus, iphone14pro, iphone14promax, iphone15, iphone15plus, iphone15pro, iphone15promax, iphone16, iphone16plus, iphone16pro, iphone16promax, iphone16e, iphone17, iphone17e, iphoneair, iphone17pro, iphone17promax, iphone18pro, iphone18promax, iphoneduo };
-const GALAXY = { s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16 }, PIXEL9 = { pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8 }, OTHER = { oneplus13, oneplus12, fairphone5, fairphone6, xiaomi15, xiaomi14, nothing3a, findx10promax, findx10, findx9ultra, findx9pro, findx9, oneplus15, oneplus15r, oneplus13r, oneplusnord5, oneplusnordce5 };
+const GALAXY = { s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16 }, PIXEL9 = { pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8 }, OTHER = { oneplus13, oneplus12, fairphone5, fairphone6, xiaomi15, xiaomi14, nothing3a, nothing1, findx10promax, findx10, findx9ultra, findx9pro, findx9, oneplus15, oneplus15r, oneplus13r, oneplusnord5, oneplusnordce5 };
 const GALAXYZ = { zfold8ultra, zfold8, zflip8, zfold7, zflip7, zflip7fe }, HALVES = { iphoneduo2, zfold8ultrab, zfold8b, zflip8b, zfold7b, zflip7b, zflip7feb };
 
 test('de hele S26-serie heeft een nagetekend binnenwerk', () => {

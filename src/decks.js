@@ -221,6 +221,12 @@ const DECKS = {
     k.turn(o(2.2, 9.6), x, y, [], null, { cap: [0, 2], w: 42.2, h: 42.4, face: k.panel(xiaomiGlass(x, y, 42.2, 42.4, false, silver)) });
     k.lozenge(55, 16.8, 2.4, 9.2);
   },
+  nothing1(k, color) {
+    const steel = k.metal(color.pale ? '#c9cbce' : '#4b4e55', 0.24), body = k.metal(color.pale ? '#a3a5a9' : '#2b2d32', 0.5);
+    k.shade(13.5, 20.7, 13, 1); k.turn(outline(13, 27.6, 6.5, 2, 36), 13.5, 20.7, [[[0, -0.05], [0, 0.9], [0.14, 1.05], [0.4, 1.1]]], body, { cap: [0.4, 1.1], w: 13, h: 27.6 });
+    for (const [y, o] of [[13.4, { well: 0.5, iris: 0.24, coat: 'grey', sheen: 0.08 }], [28, { well: 0.5, iris: 0.26, coat: 'blue', sheen: 0.08 }]]) eye(k, 13.5, y, 6.45, 1.05, 0.85, o, steel, 0.75);
+    k.slab(24.2, 23.5, 27.4, 26.7, 0.6, 0.06, k.M.seam); k.slab(24.55, 23.85, 27.05, 26.35, 0.4, 0.1, k.M.lampWhite ?? k.M.lamp);
+  },
   nothing3a(k) {
     const cx = 38.7, cy = 36.8, pill = (w, h) => outline(w, h, h / 2, 2, 30), bump = k.outside({ color: k.color.bump, metalness: 0.05, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02 }, 1, true);
     k.turn(pill(50.2, 24), cx + 0.1, cy, [[[0, -0.05], [0.12, 0.3], [0.7, 0.75]], [[0.7, 0.75], [3.4, 1.1], [3.9, 1.12]]], bump, { cap: [3.9, 1.12], w: 50.2, h: 24 });

@@ -26,7 +26,7 @@ export function cutouts(ph, bezel, mid = 0) {
     const w = q.w / 2, r = 3.1, arc = (cx, cy, from) => Array.from({ length: 9 }, (_, i) => { const t = from + (i / 8) * (Math.PI / 2); return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
     return [[[-w, Y(ph.bezel - 1)], ...arc(-w + r, Y(q.y1) + r, Math.PI), ...arc(w - r, Y(q.y1) + r, Math.PI * 1.5), [w, Y(ph.bezel - 1)]]];
   }
-  return [round(ph.apple ? W / 2 - q.x : mid, Y(q.y), q.r)];
+  return [round(ph.apple ? W / 2 - q.x : q.x === undefined ? mid : q.x - W / 2, Y(q.y), q.r)];
 }
 
 /** Camera in het binnenscherm van een vouwtoestel, in mm vanuit het midden en van voren gezien. */

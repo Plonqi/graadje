@@ -23,6 +23,7 @@ const FROM = {
   oneplus13r: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten zijn weggelaten.'],
   oneplusnord5: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten en de folie over de batterij zijn weggelaten.'],
   oneplusnordce5: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten en de folie over de batterij zijn weggelaten.'],
+  nothing1: ['reparatiefoto’s van iFixit', 'De plaat met de lichtstrips en de draadloze oplader, en de kapjes over de printplaat, zijn weggelaten.'],
   nothing3a: ['foto’s uit Nothings eigen reparatiehandleiding', 'De platen met de lichtstrips en de antennes zijn weggelaten.'],
 };
 

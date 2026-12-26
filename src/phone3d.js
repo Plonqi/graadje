@@ -25,6 +25,7 @@ import { fairphone5 } from './inside-fairphone5.js';
 import { fairphone6 } from './inside-fairphone6.js';
 import { xiaomi15 } from './inside-xiaomi15.js';
 import { nothing3a } from './inside-nothing3a.js';
+import { nothing1 } from './inside-nothing1.js';
 import { xiaomi14 } from './inside-xiaomi14.js';
 import { oneplus12 } from './inside-oneplus12.js';
 import { oneplus13 } from './inside-oneplus13.js';
@@ -84,7 +85,7 @@ import { buildDeck } from './decks.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, oneplus13, findx10promax, findx10, findx9, findx9pro, findx9ultra, oneplus15, oneplus13r, oneplusnord5, oneplusnordce5, oneplus15r, xiaomi15, xiaomi14, nothing3a, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, oneplus13, findx10promax, findx10, findx9, findx9pro, findx9ultra, oneplus15, oneplus13r, oneplusnord5, oneplusnordce5, oneplus15r, xiaomi15, xiaomi14, nothing3a, nothing1, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -844,15 +845,15 @@ export function buildPhone(ph, color, shared) {
   const screen = ph.cover ?? ph.view ? panel(ph.cover ?? ph.view, T2 + 0.15) : new THREE.Mesh(own ? sweep(own, [], { cap: [0, T2 + 0.15], w: W - 3, h: H - 3 }) : sweep(F ? fpts : chin ? outline(W, H - chin, ph.r, ph.n, 22) : fpts, [], { cap: [bz, T2 + 0.15], w: W - 3, h: H - 3 }), screenMat);
   if (!ph.cover && !ph.view) screen.position.y = chin / 2;
   (tall ? exterior : front).add(screen); // bij een Flip ligt het buitenscherm naast de camera's
-  const hole = ph.hole, zf = T2 + 0.17;
+  const hole = ph.hole, zf = T2 + 0.17, hx = ph.apple || hole?.x === undefined ? mid : hole.x - W / 2; // x van voren gezien, vanaf links
   const pit = new THREE.MeshPhysicalMaterial({ color: '#020203', roughness: 0.15, clearcoat: 1 });
   if (tall) { /* het binnenscherm heeft de camera */ } else if (ph.apple) buildAppleFront(ph, { add, front, pit, M, Y, W, T2, inset: top0 + fi });
   else if (hole.kind === 'drop') { // inkeping die met een vloeiende bocht uit de bovenrand komt
     const g = new THREE.Shape(), { r, y, flare: f = 1.6 } = hole, t = bz - 0.3; g.moveTo(-r - f, Y(t)); g.lineTo(-r - f, Y(bz)); g.bezierCurveTo(-r - f * 0.3, Y(bz), -r, Y(bz + f * 0.5), -r, Y(Math.max(y, bz + f))); g.lineTo(-r, Y(y)); g.absarc(0, Y(y), r, Math.PI, Math.PI * 2, false); g.lineTo(r, Y(Math.max(y, bz + f))); g.bezierCurveTo(r, Y(bz + f * 0.5), r + f * 0.3, Y(bz), r + f, Y(bz)); g.lineTo(r + f, Y(t)); g.closePath();
     add(front, new THREE.ShapeGeometry(g, 24), pit, 0, 0, zf);
   }
-  else add(front, disc(hole.r), pit, mid, Y(hole.y), zf);
-  if (!ph.apple && !tall) add(front, disc(1.05), M.lens, mid, Y(hole.y), zf + 0.05);
+  else add(front, disc(hole.r), pit, hx, Y(hole.y), zf);
+  if (!ph.apple && !tall) add(front, disc(1.05), M.lens, hx, Y(hole.y), zf + 0.05);
   if (!ph.apple && !tall) add(front, slab(ph.slit ?? 11, 0.5, 0.25, 0.03), M.black, mid, H / 2 - top0 - fi - 0.75, T2 + 0.12);
 
   /* Achterkant */
