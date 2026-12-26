@@ -160,6 +160,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-find-x10.js`, `-x10-pro-max`, `-x9`, `-x9-pro`, `-x9-ultra` | het binnenwerk van de Oppo Find X-toestellen |
 | `src/inside-oneplus15.js`, `-oneplus15r`, `-oneplus13r`, `-oneplus-nord5`, `-oneplus-nord-ce5` | het binnenwerk van die OnePlussen |
 | `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
+| `src/repair-steps.js` | de stappen van de reparatiemodus per toestel, met bron en wat een gok is |
 | `src/how.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
