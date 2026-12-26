@@ -17,6 +17,7 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
+- **Uit elkaar**: bij Binnenin zweven met deze knop alle onderdelen los, met de graden erbij. Nog een tik en alles klikt weer in elkaar.
 - **Lichten**: bij de Nothing Phones branden de lichten op de rug. Tik erop, of op de knop **Lichten**, en ze spelen een patroon; aan de lader laten ze zien hoe vol de batterij is. Het ronde schermpje van de (3) en (4a) Pro toont om de beurt de temperatuur, de batterij en de klok.
 - **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer. Het gereedschap ligt alleen op de blauwe mat.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
