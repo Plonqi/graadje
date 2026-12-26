@@ -17,6 +17,7 @@ const HOME = { yaw: -0.22, pitch: 0.08 };
 const MOST = 5; // verder inzoomen kan niet
 const GX = 48, GY = 96;
 const APART = { yaw: -0.62, pitch: 0.36 }, OUT = 1.7, BACK = 1.15, SWAY = 7; // uit elkaar: van opzij bekeken, hoeveel seconden heen en terug, en hoe lang alles nog deint
+const PULL = 0.13; // zo ver open trekken de magneten van een vouwtoestel hem vanzelf dicht
 
 export class Stage {
   constructor(canvas, { onFrame, onPick, reducedMotion = false, ground = null, glass = false } = {}) {
@@ -46,7 +47,7 @@ export class Stage {
     this.shared.second = { ...this.shared, uHeat: { value: this.heatTex2 }, uToPhone: { value: new THREE.Matrix4() } };
 
     this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, apart: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint
-    this.speed = 0; this.rise = 0; // rise = zo veel schermhoogtes ligt hij nog onder beeld, voor de intro
+    this.speed = 0; this.drop = 0; this.rise = 0; // rise = zo veel schermhoogtes ligt hij nog onder beeld, voor de intro
     this.to = { ...this.now };
     this.loose = null; this.sway = 0; this.shift = new THREE.Vector3(); // loose = de zwevende onderdelen, per helft
     this.levels = {}; this.shown = {}; this.lit = true; this.glow = 1; this.beat = PLAY; this.rows = this.charge = null;
@@ -148,7 +149,7 @@ export class Stage {
     if (!this.phone?.fold) return;
     this.setApart(false);
     this.borrowed = false;
-    if (!instant && (on ? 1 : 0) !== this.to.fold) this.onCue?.(this.calm ? (on ? 'open' : 'shut') : on ? 'unfolding' : 'folding');
+    if (!instant && (on ? 1 : 0) !== this.to.fold) this.onCue?.(this.calm ? (on ? 'open' : 'shut') : on ? 'unfolding' : 'folding', { flip: !!this.phone.fold.tall });
     this.to.fold = on ? 1 : 0; if (instant || this.calm) this.now.fold = this.to.fold;
     if (on && this.view === 'outside') this.face('front');
     this.aim(); this.mark(); this.kick();
@@ -463,9 +464,12 @@ export class Stage {
     if (this.sway > 0 && !this.calm) { this.sway = Math.max(0, this.sway - dt); busy = true; } // even deinen, dan stil: blijven tekenen kost stroom
     if (this.now.apart || turn !== 9) this.aim(); ease('heat', 5);
     if (this.borrowed && !this.to.near && this.now.near < 0.04 && this.to.fold) { this.to.fold = 0; this.onCue?.('folding'); }
-    const fold = this.now.fold; ease('fold', this.borrowed ? 9 : 2.6);
+    const fold = this.now.fold, pace = this.borrowed ? 9 : 2.6;
+    if (this.to.fold || fold > PULL || !fold) { ease('fold', pace); this.drop = 0; } else { // het laatste stukje trekken de magneten hem dicht: steeds sneller, tot de klik
+      this.drop = (this.drop || pace * fold) + 14 * dt; this.now.fold = Math.max(0, fold - this.drop * dt); busy = true;
+    }
     if (this.borrowed) { if (this.to.fold && this.now.fold > 0.97) this.now.fold = 1; else if (!this.to.fold && !this.now.fold) this.borrowed = false; }
-    if (this.onCue) { const f = this.now.fold; if (!this.to.fold && fold > 0.07 && f <= 0.07) this.onCue('shut'); else if (this.to.fold && fold < 0.94 && f >= 0.94) this.onCue('open'); } // hier raken de helften elkaar, of staat hij open
+    if (this.onCue) { const f = this.now.fold; if (!this.to.fold && fold && !f) this.onCue('shut', { flip: !!this.phone?.fold?.tall }); else if (this.to.fold && fold < 0.94 && f >= 0.94) this.onCue('open'); } // hier raken de helften elkaar, of staat hij open
     if (fold !== this.now.fold) { this.aim(); this.paintHeat(); }
     const { span, zx, zy } = this.now; ease('span', 20); ease('zx', 20); ease('zy', 20); if (span !== this.now.span || zx !== this.now.zx || zy !== this.now.zy) this.aim();
     if (this.now.near !== this.to.near && !this.waiting) { // kritisch gedempte veer: vlot weg, zacht aankomen, nooit doorschieten
@@ -508,7 +512,7 @@ export class Stage {
     p.internals.visible = open > 0.002;
     if (p.fold) {
       const both = open * clamp(this.now.fold * 1.6 - 0.5); // dicht blijft het buitenscherm zitten
-      p.fold.set(this.now.fold); p.fold.lid.position.z = both * both * -46; this.lift(p.fold.lid, this.fadeMats2, both); p.fold.internals.visible = both > 0.002;
+      p.fold.set(this.now.fold); p.fold.sheet.visible = this.now.fold > (open > 0.5 ? 0.2 : 0.002); /* bijna dicht prikt het binnenscherm anders door de onderdelen */ p.fold.lid.position.z = both * both * -46; this.lift(p.fold.lid, this.fadeMats2, both); p.fold.internals.visible = both > 0.002;
     }
     if (this.loose) {
       const k = this.now.apart, sway = soft(clamp(this.sway / 2.5)); this.loose[0].set(k, SWAY - this.sway, sway);

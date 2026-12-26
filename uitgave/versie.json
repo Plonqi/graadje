@@ -1,12 +1,12 @@
 {
-  "versie": "2.16",
-  "code": 33,
+  "versie": "2.17",
+  "code": 34,
   "nieuw": [
-    "Je telefoon maakt nu geluid: een Fold of Flip hoor je open- en dichtklappen, en onderdelen klikken hoorbaar los en vast",
-    "Uitzetten kan bij Instellingen. Staat je telefoon op stil of trillen, dan blijft Graadje ook stil"
+    "Een Fold of Flip klapt nu dicht met een korte, heldere klik: je ziet en hoort de magneten het laatste stukje trekken",
+    "Het scharnier zelf is bijna stil, en een Flip klikt iets hoger dan een Fold"
   ],
   "new": [
-    "Your phone now makes sounds: hear a Fold or Flip open and snap shut, and parts click loose and back into place",
-    "You can turn this off in Settings. When your phone is on silent or vibrate, Graadje stays quiet too"
+    "A Fold or Flip now closes with a short, crisp snap: you see and hear the magnets pull it shut",
+    "The hinge itself is almost silent, and a Flip snaps a little higher than a Fold"
   ]
 }

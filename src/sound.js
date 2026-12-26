@@ -34,6 +34,9 @@ function brush(ctx, out, at, long, path, q = 1.1, level = 2.6) {
 const SHUT = { hit: [1500, 0.9, 0.02], tones: [[128, 0.75, 0.13], [415, 0.42, 0.07], [930, 0.26, 0.045], [2150, 0.12, 0.022]], slide: 1.35 };
 const STOP = { hit: [2100, 0.4, 0.012], tones: [[260, 0.3, 0.07], [720, 0.24, 0.045], [1680, 0.13, 0.025]], slide: 1.15 };
 const CLIP = { hit: [4300, 0.6, 0.008], tones: [[1450, 0.24, 0.024], [2850, 0.18, 0.016], [4900, 0.08, 0.01]] };
+/** Een vouwtoestel dat dichtvalt: magneten trekken twee harde randen op elkaar. Kort, droog en helder, zonder dreun. */
+const SNAP = { hit: [5200, 1.8, 0.007], tones: [[540, 0.24, 0.026], [1320, 0.42, 0.022], [2480, 0.48, 0.017], [3900, 0.32, 0.012], [6100, 0.12, 0.008]] };
+const higher = ({ hit: [f, ...rest], tones }, by) => ({ hit: [f * by, ...rest], tones: tones.map(([hz, ...r]) => [hz * by, ...r]) });
 /** Wat er klinkt als een onderdeel op zijn plek valt. */
 const LAND = {
   cell: { hit: [700, 0.5, 0.03], tones: [[150, 0.6, 0.1], [330, 0.3, 0.06], [780, 0.1, 0.03]], slide: 1.3 },
@@ -46,9 +49,9 @@ const LAND = {
 
 /** Elk geluid: (ctx, uitgang, tijdstip, gegevens). */
 export const SOUNDS = {
-  /** Dichtklappen: het scharnier schuift, en dan de tik van twee helften die tegen elkaar vallen met een klein stuitertje. */
-  folding: (c, o, t) => brush(c, o, t, 0.95, [[0, 900, 0], [0.15, 1250, 0.05], [0.55, 1700, 0.085], [0.85, 1100, 0.05], [1, 800, 0]], 1.4),
-  shut: (c, o, t) => { strike(c, o, t, SHUT); strike(c, o, t + 0.031, STOP, 0.3); },
+  /** Dichtklappen: het scharnier is bijna stil, en dan de klik van de magneten. De randen raken elkaar net niet tegelijk. Een Flip is kleiner en klikt hoger. */
+  folding: (c, o, t) => brush(c, o, t, 0.85, [[0, 900, 0], [0.15, 1250, 0.012], [0.55, 1700, 0.02], [0.85, 1100, 0.01], [1, 800, 0]], 1.4),
+  shut: (c, o, t, { flip }) => { const snap = higher(SNAP, flip ? 1.2 : 1); strike(c, o, t, snap, 0.78); strike(c, o, t + 0.0055, snap, 0.35); strike(c, o, t + 0.015, CLIP, 0.16); },
   unfolding: (c, o, t) => { strike(c, o, t, CLIP, 0.45); return brush(c, o, t + 0.01, 0.95, [[0, 700, 0], [0.12, 1000, 0.06], [0.5, 1500, 0.075], [1, 1900, 0]], 1.4); },
   open: (c, o, t) => { strike(c, o, t, STOP, 0.85); strike(c, o, t + 0.018, CLIP, 0.35); },
   /** Achterkant eraf: plakrand die loslaat, dan een plopje. Erop: drie klemmetjes snel na elkaar en een doffe tik. */
@@ -79,7 +82,7 @@ export function makeSound(allowed) {
     }
     const at = data.kind ? Math.max(now, next) : now; if (data.kind) next = at + 0.014;
     let to = out; if (data.side && ctx.createStereoPanner) { to = ctx.createStereoPanner(); to.pan.value = Math.max(-0.6, Math.min(0.6, data.side)); to.connect(out); }
-    if (LONG.has(name)) hush?.(); const end = SOUNDS[name](ctx, to, at, data); if (LONG.has(name)) hush = end;
+    if (LONG.has(name) || name === 'shut') hush?.(); const end = SOUNDS[name](ctx, to, at, data); if (LONG.has(name)) hush = end;
   }
   /** Even niets te horen? Dan gaat het geluid van de telefoon helemaal uit, dat scheelt stroom. */
   const idle = () => { clearTimeout(rest); rest = setTimeout(() => ctx.suspend().catch(() => {}), 2500); };
