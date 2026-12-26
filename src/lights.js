@@ -33,7 +33,8 @@ const SMALL = { 0: '111 101 101 101 111', 1: '010 110 010 010 111', 2: '111 001 
 /** Lampjes die branden voor een paar regels tekst, op een rooster van n bij n. */
 export function letters(rows, n) {
   const set = n < 20 ? SMALL : BIG, high = n < 20 ? 5 : 7, on = new Set(), gap = rows.length > 1 && n < 20 ? 1 : 2; let y = Math.floor((n - rows.length * high - (rows.length - 1) * gap) / 2);
-  for (const row of rows) {
+  for (const full of rows) {
+    const row = n < 20 && String(full).length > 3 ? String(full).replace('%', '') : full; // 100% past niet op de kleine
     const list = [...String(row)].filter((c) => set[c]).map((c) => set[c].split(' ')), wide = list.reduce((s, l) => s + l[0].length + 1, -1); let x = Math.round((n - wide) / 2);
     for (const l of list) { l.forEach((line, j) => [...line].forEach((v, i) => v === '1' && on.add((y + j) * n + x + i))); x += l[0].length + 1; }
     y += high + gap;

@@ -20,7 +20,7 @@ const source = native ? nativeSource(native) : demoSource();
 
 /* ---------- Voorkeuren ---------- */
 const KEY = 'graadje';
-let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true, ground: 'blauw' }; // phone null = zelf herkennen, labels = de graden op de telefoon
+let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true, lights: true, ground: 'blauw' }; // phone null = zelf herkennen, labels = de graden op de telefoon
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* geen opslag */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* geen opslag */ } };
 
@@ -56,6 +56,7 @@ let parts = null, selected = null, inst = null; // inst = de instellingen op het
 const box = $('stage'), wide = matchMedia('(min-width: 900px) and (min-height: 521px)'), low = matchMedia('(max-height: 520px) and (min-width: 560px)');
 try {
   stage = new Stage($('phone'), { reducedMotion: calm, ground: groundById(prefs.ground), glass: !matchMedia('(prefers-reduced-transparency: reduce)').matches, onFrame: () => { placeDrops(); inst?.seat(); }, onPick: (id) => pick(id === selected || !prefs.labels ? null : id) });
+  stage.onGlow = () => glow(true); stage.setLights(prefs.lights, false);
   stage.onZoom = (z) => { $('unzoom').hidden = z === 1; };
 } catch {
   // Geen 3D beschikbaar: toon een foto van hetzelfde model
@@ -79,7 +80,7 @@ glass($('views').querySelector('.lens'), { bezel: 20, bend: 30, blur: 3, milk: 0
 glass($('open-sheet'), { bezel: 27, bend: 46, blur: 1.8 });
 glass($('open-picker'), { bezel: 22, bend: 36, blur: 1.8 });
 for (const id of ['labels', 'flip', 'open-settings']) glass($(id), { bezel: 21, bend: 36, blur: 1.8 });
-for (const id of ['colors', 'fold', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
+for (const id of ['colors', 'fold', 'lights', 'unzoom']) glass($(id), { bezel: 22, bend: 36, blur: 1.8 });
 glass($('sheet'), { bezel: 34, bend: 64, blur: 9, milk: 0.44, light: 0.62 });
 glass($('tabs'), { bezel: 14, bend: 20, blur: 9, milk: 0.12, light: 0.5, gleam: 0.55 });
 glass($('tabs'), { glide: '[aria-selected=true]', bezel: 16, bend: 26, blur: 6, milk: 0.62, light: 0.7, gleam: 1.2 });
@@ -178,6 +179,7 @@ function showView(instant) {
     if (on && lens.dataset.at !== String(i)) { lens.style.setProperty('--at', i); if (lens.dataset.at) { lens.classList.remove('go'); void lens.offsetWidth; lens.classList.add('go'); } lens.dataset.at = i; }
   });
   $('colors').hidden = prefs.view !== 'outside' || !stage; $('fold').hidden = !stage?.phone?.fold; $('extra').hidden = $('colors').hidden && $('fold').hidden;
+  $('lights').hidden = $('colors').hidden || !stage.phone?.lights.any; $('lights').setAttribute('aria-pressed', prefs.lights);
   $('labels').hidden = prefs.view === 'outside' || !stage;
   frame();
   if (stage) stage.setView(prefs.view, instant);
@@ -325,7 +327,7 @@ $('search').oninput = listPhones;
 window.graadjeBack = () => { const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
 
 /* ---------- Bediening ---------- */
-$('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') pick(null); showView(); show(); } };
+$('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') { pick(null); if (prefs.lights) stage?.setLights(true); } showView(); show(); } };
 $('ranges').onclick = (e) => { const r = e.target.dataset?.range; if (r) { prefs.range = +r; save(); showHistory(); } };
 $('flip').onclick = () => {
   if (!stage) return;
@@ -344,6 +346,21 @@ function setLabels(on) {
 $('labels').onclick = () => setLabels(!prefs.labels);
 $('unzoom').onclick = () => stage.zoomOut();
 $('fold').onclick = () => { stage.zoomOut(); stage.setFold(!stage.unfolded); flipLabel(); };
+
+/* De lichten op de rug van een Nothing Phone. Op het ronde schermpje komt om de beurt: graden, batterij, klok. */
+let face = 0;
+function readout() {
+  const b = last?.battery ?? {}, now = new Date(), two = (n) => String(n).padStart(2, '0');
+  const rows = [Number.isFinite(b.temp) ? [`${Math.round(b.temp)}°`] : null, b.level >= 0 ? [`${b.level}%`] : null, [two(now.getHours()), two(now.getMinutes())]];
+  stage?.setReadout(rows[face] ?? rows[2], b.charging && b.level >= 0 ? b.level / 100 : null);
+}
+function glow(next) {
+  if (!prefs.lights) { prefs.lights = true; save(); $('lights').setAttribute('aria-pressed', true); } else if (next) face = (face + 1) % 3;
+  readout(); stage.setLights(true);
+}
+$('lights').onclick = () => {
+  if (prefs.lights) { prefs.lights = false; save(); $('lights').setAttribute('aria-pressed', false); stage.setLights(false); } else glow();
+};
 
 /* Paneel met alle gegevens */
 const sheetOpen = () => !wide.matches && document.body.classList.contains('sheet-open');
@@ -420,6 +437,7 @@ function update() {
   const s = last = source.sample();
   parts = readParts(s);
   if (parts && stage) stage.setHeat(parts);
+  readout();
   show(); showFacts(s); showHow(s); placeDrops(); stage?.wake(60);
   if ($('settings').open) menu.show();
 }

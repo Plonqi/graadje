@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { outline, sweep, slab, ring, disc, lensDisc, canvasTexture } from './shapes.js';
 import { marble } from './backs.js';
 import { NOTHING_DECKS } from './decks-nothing.js';
-import { lamps } from './lights.js';
+import { lamps, bow } from './lights.js';
 
 const TAU = Math.PI * 2, FONT = '"Geist Variable", sans-serif';
 const circ = (r, seg = 40) => outline(r * 2, r * 2, r, 2, seg);
@@ -229,6 +229,12 @@ const DECKS = {
     k.shade(13.5, 20.7, 13, 1); k.turn(outline(13, 27.6, 6.5, 2, 36), 13.5, 20.7, [[[0, -0.05], [0, 0.9], [0.14, 1.05], [0.4, 1.1]]], body, { cap: [0.4, 1.1], w: 13, h: 27.6 });
     for (const [y, o] of [[13.4, { well: 0.5, iris: 0.24, coat: 'grey', sheen: 0.08 }], [28, { well: 0.5, iris: 0.26, coat: 'blue', sheen: 0.08 }]]) eye(k, 13.5, y, 6.45, 1.05, 0.85, o, steel, 0.75);
     k.slab(24.2, 23.5, 27.4, 26.7, 0.6, 0.06, k.M.seam); k.slab(24.55, 23.85, 27.05, 26.35, 0.4, 0.1, k.M.lampWhite ?? k.M.lamp);
+    // De lichtstrips liggen precies op die in de tekening van de rug (backs.js)
+    const o = { off: color.pale ? '#ebecee' : '#f1f3f5' };
+    k.beam([...bow(13.5, 13.4, 8.2, 360, 180), ...bow(13.5, 28, 8.2, 180, 0), [21.7, 23.3]], 2.7, { ...o, round: false, at: [0, 0.15] });
+    k.beam([[65, 10.4], [51.2, 26.7]], 2.8, { ...o, at: [0.2, 0.3] });
+    k.beam([[70.55, 78.7], ...bow(37.8, 78.37, 40.5, 36.04, 143.96), ...bow(37.8, 78.4, 40.45, 215.8, 321.6)], 2.7, { ...o, zones: 4, at: [0.35, 0.75] });
+    k.beam([[37.75, 146.2], [37.75, 127.3]], 2.6, { ...o, zones: 8, at: [0.8, 0.97], meter: true }); k.beam([[37.75, 149.1], [37.75, 152.7]], 2.6, { ...o, at: [0.97, 1] });
   },
   nothing3a(k) {
     const cx = 38.7, cy = 36.8, pill = (w, h) => outline(w, h, h / 2, 2, 30), bump = k.outside({ color: k.color.bump, metalness: 0.05, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02 }, 1, true);
@@ -237,8 +243,7 @@ const DECKS = {
     k.turn(pill(25.6, 12.5), 32.2, cy - 0.05, [], null, { cap: [0, 2.34], w: 25.6, h: 12.5, face: k.panel(canvasTexture(1024, 500, (g) => { g.scale(40, 40); g.fillStyle = '#0b0a0a'; g.fillRect(0, 0, 26, 13); g.translate(-19.4, -30.5); drawEye(g, 25.7, 36.75, 3.3, { well: 0.92, iris: 0.4, coat: 'blue', face: 0, wall: '#1d1d1f', sheen: 0 }); drawEye(g, 38.7, 36.75, 2.3, { well: 0.92, iris: 0.38, coat: 'grey', face: 0, wall: '#1d1d1f', sheen: 0 }); })) });
     k.glass(51.8, 36.75, 5.2, 2.32, { well: 0.6, iris: 0.27, coat: 'blue', sheen: 0 }, { rim: 0.12, rise: 0.02, mat: k.M.black });
     k.lamp(32.3, 17.45, 1.35, 0.14, '#cfc9bf');
-    const glow = k.outside({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.4, roughness: 0.5 });
-    for (const [r, a, b] of [[31.45, 198, 239.6], [31.9, -14, 30.9], [31.95, 133.2, 152.8]]) k.arcStrip(38.55, 36.9, r, 1.12, a, b, glow);
+    for (const [r, a, b, zones, at, meter] of [[31.45, 196, 241.6, 20, [0, 0.4], true], [31.9, -16, 32.9, 11, [0.45, 0.75]], [31.95, 131.2, 154.8, 5, [0.8, 1]]]) k.beam(bow(38.55, 36.9, r, a, b), 2.24, { off: '#eceded', zones, at, meter });
   },
   fair6(k, color) {
     for (const [x, y, o] of [[15.1, 15.35, { well: 0.44, iris: 0.24, coat: 'grey', sheen: 0.05 }], [15.1, 32.4, { well: 0.44, iris: 0.24, coat: 'grey', sheen: 0.05 }], [32.1, 15.35, { draw: 'plain' }]]) {

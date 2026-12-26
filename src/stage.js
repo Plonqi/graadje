@@ -338,10 +338,11 @@ export class Stage {
   }
 
   pick(e) {
-    if (!this.phone || this.view === 'outside') return;
+    if (!this.phone || (this.view === 'outside' && !this.phone.lights.any)) return;
     const r = this.canvas.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
+    if (this.view === 'outside') { if (this.facingBack() && ray.intersectObject(this.phone.root, true).length) this.onGlow?.(); return; } // een tik op de rug laat de lichten spelen
     const parts = Math.cos(this.now.yaw) * this.side > 0;
     const open = this.unfolded, seen = (t) => (t.userData.part === 'display' ? (t.userData.inner ? open && !parts : open ? parts && this.view !== 'inside' : !parts) : parts);
     // Opengeklapt zitten de poort en de tweede batterij in de draaiende helft
