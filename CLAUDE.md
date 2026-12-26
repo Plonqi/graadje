@@ -17,7 +17,7 @@ De gebruiker zegt wat er anders moet. Jij maakt en test het, en een push naar `m
 
 1. `npm install`, en maak de wijziging in `src/` of `web/`.
 2. Nieuw toestel of andere buitenkant? `node tools/thumbs.mjs $PWD/web/thumbs id1,id2`.
-3. `uitgave/versie.json`: `versie`, `code` (+1) en `nieuw` (samen hooguit 400 tekens). Zelfde nummer: `npm version X.Y.0 --no-git-tag-version`.
+3. `uitgave/versie.json`: `versie`, `code` (+1), `nieuw` en `new` (hetzelfde in het Engels; elk samen hooguit 400 tekens). Zelfde nummer: `npm version X.Y.0 --no-git-tag-version`.
 4. `npm run build`, dan `bash tools/bouw/app.sh` en `ANDROID_HOME=~/android-sdk bash tools/uitgave.sh`.
 5. `npm test` (faalt met opzet zolang de APK niet bij `versie.json` past), `bash tools/controle/alles.sh 1`, `2` en `3`, en `bash tools/controle/vergelijk.sh origin/main '{"view":"inside"}' 1` en `2`, ook met `outside` en `heat`: bestaande toestellen mogen niet veranderen.
 6. Commit, push naar `main`, en controleer daarna wat er echt online staat: haal de drie bestanden op van `https://raw.githubusercontent.com/Plonqi/graadje/main/uitgave/` en draai `sha256sum -c controle.txt`.
@@ -45,6 +45,8 @@ De APK moet ondertekend zijn met de sleutel met SHA-256 `feb9ed7b9dddf4560f6da11
 ## Hoe het in elkaar zit
 
 Android-schil in Java met een WebView; de interface staat in `web/`, de bron in `src/`, esbuild maakt `web/app.js` en kopieert alles naar `android/app/src/main/assets/`. `src/heat.js` en `src/info.js` hebben een tweeling in Java (zie README). De bestandslijst staat in `README.md`.
+
+**Taal** (`src/taal.js`). Nederlands en Engels. Zonder keuze volgt de app de telefoon: Nederlands of anders Engels. Schrijf elke nieuwe tekst als `t('Nederlands', 'English')`, in `index.html` met `data-en`, `data-en-label` of `data-en-hint` ernaast, en in Java met `Lang.english(c)`. De uitleg per toestel staat dubbel: `how.js` en `how-en.js`. De namen van de widgets in de lijst van Android staan in `res/values` (Engels) en `res/values-nl`, en volgen altijd de telefoon. Wisselen laadt de pagina opnieuw. `test/taal.test.js` en `tools/controle/taal.cjs` zoeken naar achtergebleven Nederlands; de andere controles draaien in een Nederlandse browser (`hulp.cjs`).
 
 **Achtergronden.** `src/grounds.js` is de lijst, met per achtergrond de kleuren van schaduw en weerschijn. De foto's staan in `src/mat/` en komen uit `tools/mat.py` (blauw) of `tools/tafel.py` (de rest), daarna `tools/mat-web.py`. De blauwe mat zit in `app.js`; de andere worden scripts in `web/mat/` die pas laden als je ze kiest, want van een losse foto mag de app geen kopie maken voor het glas. Kijken of een patroon goed is: `KNIP=60,180,390,560` met schaal 3 en 12 stralen duurt een halve minuut; een definitieve foto (schaal 2.7692 staand, 1.5 liggend, 16 stralen) een paar minuten.
 

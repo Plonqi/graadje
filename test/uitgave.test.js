@@ -19,8 +19,12 @@ test('versie.json is te lezen voor de app', () => {
   assert.ok(Number.isInteger(v.code) && v.code > 0);
   assert.ok(v.nieuw.length > 0 && v.nieuw.every((line) => typeof line === 'string' && line.trim()));
   assert.ok(v.nieuw.map((line) => `- ${line}`).join('\n').length <= 400, 'de app laat hooguit 400 tekens zien');
+  if (v.new) { // de Engelse tekst, vanaf 2.14
+    assert.equal(v.new.length, v.nieuw.length); assert.ok(v.new.every((line) => typeof line === 'string' && line.trim()));
+    assert.ok(v.new.map((line) => `- ${line}`).join('\n').length <= 400, 'ook in het Engels hooguit 400 tekens');
+  }
   const app = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
   assert.equal(app.version.replace(/\.0$/, ''), v.versie);
   const web = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
-  for (const text of [v.versie, ...v.nieuw]) assert.ok(web.includes(JSON.stringify(text)), 'draai npm run build: de app laat nog de oude tekst zien');
+  for (const text of [v.versie, ...v.nieuw, ...(v.new ?? [])]) assert.ok(web.includes(JSON.stringify(text)), 'draai npm run build: de app laat nog de oude tekst zien');
 });

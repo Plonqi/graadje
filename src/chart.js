@@ -1,6 +1,8 @@
 /* Lijngrafiek van wat je bijhoudt, met aanwijzer. */
-const clock = (s) => new Date(s * 1000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-const day = (s) => new Date(s * 1000).toLocaleDateString('nl-NL', { weekday: 'short' });
+import { t, LOCALE } from './taal.js';
+const LAST = t('laatste waarde', 'latest value'), AT = t('om', 'at'), TO = t('tot', 'to');
+const clock = (s) => new Date(s * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const day = (s) => new Date(s * 1000).toLocaleDateString(LOCALE, { weekday: 'short' });
 
 /** Neemt het gemiddelde per tijdvak, zodat een week net zo vlot tekent als een uur. */
 export function bucket(rows, from, to, count) {
@@ -29,7 +31,7 @@ export function drawChart(box, rows, hours, { name, unit, show, limits }) {
   const to = Date.now() / 1000, from = to - hours * 3600;
   const pts = bucket(rows, from, to, hours === 1 ? 60 : hours === 24 ? 96 : 168);
   if (pts.length < 2) {
-    box.innerHTML = '<p class="empty">Nog te weinig metingen voor deze periode. Graadje meet elke 5 minuten, ook als de app dicht is.</p>';
+    box.innerHTML = `<p class="empty">${t('Nog te weinig metingen voor deze periode. Graadje meet elke 5 minuten, ook als de app dicht is.', 'Not enough readings for this period yet. Graadje measures every 5 minutes, even when the app is closed.')}</p>`;
     return;
   }
   const w = box.clientWidth, h = box.clientHeight, L = unit === '°' ? 34 : 42, R = 8, T = 14, B = 26;
@@ -56,14 +58,14 @@ export function drawChart(box, rows, hours, { name, unit, show, limits }) {
   const axis = ticks.filter(([t]) => x(t) > L + 16 && x(t) < w - R - 14).map(([t, s]) => `<text x="${x(t)}" y="${h - 4}" text-anchor="middle">${s}</text>`).join('');
 
   const end = pts[pts.length - 1];
-  box.innerHTML = `<svg role="img" aria-label="${name}, laatste waarde ${show(end.v)}">${grid}${axis}<path class="data" d="${d}"/><circle class="dot" r="5" cx="${x(end.t)}" cy="${y(end.v)}"/><g class="hover" visibility="hidden"><line class="cross" y1="${T}" y2="${h - B}"/><circle class="dot" r="5"/></g></svg><div class="tip" hidden></div>`;
+  box.innerHTML = `<svg role="img" aria-label="${name}, ${LAST} ${show(end.v)}">${grid}${axis}<path class="data" d="${d}"/><circle class="dot" r="5" cx="${x(end.t)}" cy="${y(end.v)}"/><g class="hover" visibility="hidden"><line class="cross" y1="${T}" y2="${h - B}"/><circle class="dot" r="5"/></g></svg><div class="tip" hidden></div>`;
   const tip = box.querySelector('.tip'), hov = box.querySelector('.hover'), [line, dot] = hov.children;
   const move = (e) => {
     const px = e.clientX - box.getBoundingClientRect().left;
     const p = pts.reduce((a, b) => (Math.abs(x(b.t) - px) < Math.abs(x(a.t) - px) ? b : a));
     line.setAttribute('x1', x(p.t)); line.setAttribute('x2', x(p.t)); dot.setAttribute('cx', x(p.t)); dot.setAttribute('cy', y(p.v));
     hov.setAttribute('visibility', 'visible'); tip.hidden = false;
-    tip.textContent = `${show(p.v)} om ${hours === 168 ? `${day(p.t)} ` : ''}${clock(p.t)}`;
+    tip.textContent = `${show(p.v)} ${AT} ${hours === 168 ? `${day(p.t)} ` : ''}${clock(p.t)}`;
     tip.style.transform = `translateX(${Math.min(w - tip.offsetWidth, Math.max(0, x(p.t) - tip.offsetWidth / 2))}px)`;
   };
   box.onpointermove = box.onpointerdown = move;
@@ -79,5 +81,5 @@ export function tableRows(rows, hours) {
     if (hours === 168) d.setHours(0, 0, 0, 0); else if (hours === 24) d.setHours(d.getHours() - (d.getHours() % 2), 0, 0, 0); else d.setMinutes(d.getMinutes() - (d.getMinutes() % 10), 0, 0);
     const k = d / 1000; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(v);
   }
-  return [...groups].reverse().map(([t, v]) => [hours === 168 ? new Date(t * 1000).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' }) : `${clock(t)} tot ${clock(t + size)}`, Math.min(...v), v.reduce((a, b) => a + b) / v.length, Math.max(...v)]);
+  return [...groups].reverse().map(([t, v]) => [hours === 168 ? new Date(t * 1000).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' }) : `${clock(t)} ${TO} ${clock(t + size)}`, Math.min(...v), v.reduce((a, b) => a + b) / v.length, Math.max(...v)]);
 }

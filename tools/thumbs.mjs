@@ -14,7 +14,7 @@ const dir = out || `${root}/web/thumbs`;
 const [w, h] = size.split('x').map(Number);
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: w, height: h } });
+const page = await browser.newPage({ viewport: { width: w, height: h }, locale: 'nl-NL' });
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|ReadPixels/.test(m.text()) && console.log(m.text().slice(0, 600)));
 page.on('pageerror', (e) => console.log('FOUT', e.message));
 await page.setContent(`<style>@font-face{font-family:"Geist Variable";src:url(data:font/woff2;base64,${font});font-weight:100 900}body{margin:0;font-family:"Geist Variable"}div{width:${w}px;height:${h}px}canvas{width:100%;height:100%}</style>a<div><canvas></canvas></div>`);

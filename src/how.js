@@ -1,8 +1,11 @@
-/** Bij Gemeten of geschat: hoe precies is dit toestel nagemaakt, en waarvan is het nagetekend? */
+import { LANG } from './taal.js';
+import { howEn } from './how-en.js';
+
+/** Bij Gemeten of geschat: hoe precies is dit toestel nagemaakt, en waarvan is het nagetekend? De Engelse tekst staat in how-en.js. */
 const GUESS = 'Waar het geheugen en het modem precies onder de afschermkappen zitten, is een inschatting.', CHIPS = 'Waar de chips precies onder de afdekking zitten, is een inschatting.';
 const MANUAL = { samsung: 'foto’s uit Samsungs eigen reparatiehandleiding', ifixit: 'reparatiefoto’s van iFixit', google: 'foto’s uit Googles eigen reparatiehandleiding' };
 /** Per binnenwerk: waarvan het is nagetekend, wat er is weggelaten en wat er verder bijzonder is. */
-const FROM = {
+export const FROM = {
   s24: ['foto’s van een opengemaakte S24', 'S'], s24plus: ['foto’s van een opengemaakte S24 en S24+', 'S'], s24ultra: ['foto’s van een opengemaakte S24 Ultra', 'S'], s23: ['foto’s van een opengemaakte S23', 'S'], s23ultra: ['foto’s van een opengemaakte S23 Ultra', 'S'],
   a56: [MANUAL.samsung, 'De zwarte kap over de printplaat en het luidsprekerhuis zijn weggelaten.'], a55: [MANUAL.samsung, 'De zwarte kappen zijn weggelaten.'], a16: [MANUAL.samsung, 'De zwarte kappen zijn weggelaten.'],
   pixel9proxl: [MANUAL.google, 'De draadloze oplader en de afdekplaten zijn weggelaten.'], pixel9pro: [MANUAL.ifixit, 'De draadloze oplader, de afdekplaten en de brede kabel over de batterij zijn weggelaten.'], pixel9: [MANUAL.ifixit, 'De draadloze oplader, de afdekplaten en de brede kabel over de batterij zijn weggelaten.'], pixel9a: [MANUAL.ifixit, 'De zwarte tussenplaat met de draadloze oplader is weggelaten.'],
@@ -37,6 +40,7 @@ const FROM = {
 };
 
 export function how(phone) {
+  if (LANG === 'en') return howEn(phone);
   const { inside, name } = phone;
   if (!inside) return 'Van dit model is de plek van de onderdelen binnenin bij benadering getekend.';
   const own = FROM[inside];

@@ -5,6 +5,7 @@
  * Wat je bij elke start ziet, staat in opening.js. Alles stopt vanzelf: na elke
  * beweging staat het beeld stil, want de app mag je telefoon niet opwarmen.
  */
+import { t } from './taal.js';
 import { glass } from './glass.js';
 import { rampCss } from './heat.js';
 import { el } from './widget.js';
@@ -35,10 +36,10 @@ export const TURN = Math.PI * 2, land = (t) => 1 - (1 - t) ** 4;
 const soft = (t) => t * t * (3 - 2 * t);
 
 const STEPS = [
-  { title: 'Welkom bij Graadje', text: 'Zie hoe warm je telefoon is, op elk onderdeel.' },
-  { title: 'Kijk binnenin', text: 'De temperatuur staat op het onderdeel zelf. Zie je ± ervoor, dan is het een schatting.' },
-  { title: 'Zie de warmte', text: 'Hoe roder de kleur, hoe warmer die plek.' },
-  { title: 'Pak hem vast', text: 'Sleep om te draaien. Zoom in met twee vingers, of tik twee keer.' },
+  { title: t('Welkom bij Graadje', 'Welcome to Graadje'), text: t('Zie hoe warm je telefoon is, op elk onderdeel.', 'See how warm your phone is, part by part.') },
+  { title: t('Kijk binnenin', 'Look inside'), text: t('De temperatuur staat op het onderdeel zelf. Zie je ± ervoor, dan is het een schatting.', 'The temperature is shown on the part itself. A ± in front means it is an estimate.') },
+  { title: t('Zie de warmte', 'See the heat'), text: t('Hoe roder de kleur, hoe warmer die plek.', 'The redder the colour, the warmer the spot.') },
+  { title: t('Pak hem vast', 'Pick it up'), text: t('Sleep om te draaien. Zoom in met twee vingers, of tik twee keer.', 'Drag to rotate. Zoom in with two fingers, or double-tap.') },
 ];
 
 /**
@@ -55,17 +56,17 @@ export function makeIntro({ stage, calm, show, place, done }) {
     if (i === 0) s.prepend(el('img', { src: 'logo.webp', alt: '', width: 60, height: 60 }));
     if (i === 2) {
       const bar = el('i'); bar.style.background = `linear-gradient(90deg, ${Array.from({ length: 9 }, (_, n) => rampCss(n / 8)).join(', ')})`;
-      s.append(el('div', { className: 'ramp' }, bar, el('span', { textContent: 'Koel' }), el('span', { textContent: 'Warm' }), el('span', { textContent: 'Te heet' })));
+      s.append(el('div', { className: 'ramp' }, bar, el('span', { textContent: t('Koel', 'Cool') }), el('span', { textContent: t('Warm', 'Warm') }), el('span', { textContent: t('Te heet', 'Too hot') })));
     }
     return s;
   });
-  const dots = STEPS.map(() => el('i')), next = el('button', { className: 'main', onclick: () => go(at + 1) }), skip = el('button', { className: 'skip', onclick: () => finish() }, el('span', { textContent: 'Overslaan' }));
+  const dots = STEPS.map(() => el('i')), next = el('button', { className: 'main', onclick: () => go(at + 1) }), skip = el('button', { className: 'skip', onclick: () => finish() }, el('span', { textContent: t('Overslaan', 'Skip') }));
   const text = el('div', { className: 'slides' }, ...slides); text.setAttribute('aria-live', 'polite');
   const dotRow = el('div', { className: 'dots' }, ...dots); dotRow.setAttribute('aria-hidden', 'true');
   const card = el('div', { className: 'card-intro', tabIndex: -1 }, text, el('div', { className: 'foot' }, dotRow, next));
   const fingers = [el('i', { className: 'finger' }), el('i', { className: 'finger' })];
   const root = el('div', { id: 'intro', hidden: true }, ...fingers, skip, card);
-  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Kennismaken met Graadje');
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t('Kennismaken met Graadje', 'Getting to know Graadje'));
   body.append(root);
   glass(card, { bezel: 34, bend: 64, blur: 9, milk: 0.5, light: 0.66 }); glass(skip, { bezel: 20, bend: 34, blur: 2.4, milk: 0.4, light: 0.5 });
 
@@ -116,7 +117,7 @@ export function makeIntro({ stage, calm, show, place, done }) {
     clean(); at = n;
     slides.forEach((s, i) => { s.classList.toggle('on', i === n); s.classList.toggle('past', i < n); s.setAttribute('aria-hidden', i !== n); });
     dots.forEach((d, i) => d.classList.toggle('on', i === n));
-    next.textContent = n === STEPS.length - 1 ? 'Aan de slag' : 'Verder'; root.dataset.step = n;
+    next.textContent = n === STEPS.length - 1 ? t('Aan de slag', 'Get started') : t('Verder', 'Next'); root.dataset.step = n;
     stage.face(n === 1 ? 'parts' : 'back');
     ACTS[n](first); stage.wake(900);
   }

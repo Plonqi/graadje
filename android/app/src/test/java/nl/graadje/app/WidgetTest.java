@@ -37,7 +37,7 @@ import java.io.FileOutputStream;
 
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "nl-rNL-w411dp-h891dp-xxhdpi")
 public class WidgetTest {
     private Context context;
     private JSONObject sample;
@@ -66,6 +66,13 @@ public class WidgetTest {
             for (int[] size : new int[][]{{57, 50}, {57, 66}, {74, 92}, {88, 110}}) fits(draw(false, size[0], size[1], id), id + " klein " + size[0], R.id.value1, R.id.label1);
             for (int[] size : new int[][]{{118, 50}, {130, 66}, {168, 92}}) fits(draw(true, size[0], size[1], id, "soc"), id + " breed " + size[0], R.id.value1, R.id.label1, R.id.value2, R.id.label2);
         }
+    }
+
+    @Test
+    public void ookInHetEngelsPastAlles() {
+        Lang.choose(context, "en");
+        allesPastOpBeideFormaten();
+        assertEquals("Graadje, High 41.2°, Charging 23 W", draw(true, 130, 66, "peak", "watt").findViewById(android.R.id.background).getContentDescription().toString());
     }
 
     private void fits(View v, String at, int... ids) {

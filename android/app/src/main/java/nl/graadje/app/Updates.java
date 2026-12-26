@@ -105,10 +105,13 @@ final class Updates {
     private static void keep(SharedPreferences.Editor to, JSONObject online) throws JSONException {
         String version = online.getString("versie");
         if (!version.matches("\\d{1,6}(\\.\\d{1,6}){0,3}")) throw new JSONException("vreemd versienummer");
-        StringBuilder notes = new StringBuilder();
-        JSONArray lines = online.optJSONArray("nieuw");
-        for (int i = 0; lines != null && i < lines.length(); i++) notes.append(i > 0 ? "\n- " : "- ").append(lines.getString(i));
-        to.putString("update.latest", version).putString("update.notes", notes.length() > 400 ? notes.substring(0, 400) + "…" : notes.toString()).putString("update.state", "goed");
+        to.putString("update.latest", version).putString("update.notes", notes(online.optJSONArray("nieuw"))).putString("update.notes.en", notes(online.optJSONArray("new"))).putString("update.state", "goed");
+    }
+
+    private static String notes(JSONArray lines) throws JSONException {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; lines != null && i < lines.length(); i++) out.append(i > 0 ? "\n- " : "- ").append(lines.getString(i));
+        return out.length() > 400 ? out.substring(0, 400) + "…" : out.toString();
     }
 
     private static String read(InputStream in) throws IOException {
@@ -129,12 +132,14 @@ final class Updates {
     /** Voor het instellingenmenu. */
     static JSONObject json(Context c) throws JSONException {
         SharedPreferences p = Prefs.of(c);
+        String notes = p.getString("update.notes", ""), english = p.getString("update.notes.en", "");
+        if (Lang.english(c) && !english.isEmpty()) notes = english; // zonder Engelse tekst liever Nederlands dan niets
         boolean now;
         synchronized (Updates.class) {
             now = busy;
         }
         return new JSONObject().put("auto", p.getBoolean("update.auto", true)).put("current", current(c)).put("latest", p.getString("update.latest", "")).put("ready", ready(c))
-                .put("notes", p.getString("update.notes", "")).put("install", Install.state()).put("percent", Install.percent())
+                .put("notes", notes).put("install", Install.state()).put("percent", Install.percent())
                 .put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER)).put("at", p.getLong("update.at", 0)).put("state", now ? "bezig" : p.getString("update.state", ""));
     }
 }

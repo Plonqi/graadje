@@ -80,6 +80,16 @@ public class UpdateTest {
     }
 
     @Test
+    public void uitlegInJeEigenTaal() throws Exception {
+        Lang.choose(context, "en");
+        assertEquals("zonder Engelse tekst het Nederlands", "- Iets moois\n- Nog iets", look(200, online("99.1")).getString("notes"));
+        String both = new JSONObject(online("99.1")).put("new", new JSONArray().put("Something nice")).toString();
+        assertEquals("- Something nice", look(200, both).getString("notes"));
+        Lang.choose(context, "nl");
+        assertEquals("- Iets moois\n- Nog iets", Updates.json(context).getString("notes"));
+    }
+
+    @Test
     public void nietsNieuws() throws Exception {
         JSONObject u = look(200, online(Updates.current(context)));
         assertFalse(u.getBoolean("ready"));

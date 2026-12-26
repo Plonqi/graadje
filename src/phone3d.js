@@ -4,6 +4,7 @@
  *  shell     frame, scherm, lenzen: blijft altijd staan
  *  internals batterij, printplaat, enz.
  */
+import { LOCALE } from './taal.js';
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { siApple, siGoogle, siSamsung, siOneplus, siXiaomi, siFairphone } from 'simple-icons';
@@ -426,8 +427,8 @@ function screenTexture(ph, color) {
   const clockAt = (g, w, date, time, size) => {
     const now = new Date();
     g.textAlign = 'center';
-    g.font = `500 ${w * 0.05}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, date);
-    g.font = `600 ${size}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, time);
+    g.font = `500 ${w * 0.05}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, date);
+    g.font = `600 ${size}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }), w / 2, time);
   };
   if (ph.wall === 's25') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g) => s25Wall(g, W, H, clockAt));
   if (ph.wall === 's25u') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g, w) => {
@@ -446,15 +447,15 @@ function screenTexture(ph, color) {
     g.save(); g.scale(12, 12); g.translate(-1.5, -1.5); (ph.wall === 'pixel9' ? pixel9Wall : pixel10Wall)(g, W, H, color.wall); g.restore();
     // Uren boven minuten, zoals de klok van Google
     const now = new Date(), two = (n) => String(n).padStart(2, '0'); g.fillStyle = (ph.wall === 'pixel9' ? darkClock9 : darkClock)(color.wall) ? 'rgba(24,38,34,.82)' : 'rgba(255,255,255,.93)'; g.textAlign = 'center';
-    g.font = `500 ${3.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 22 * 12);
+    g.font = `500 ${3.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 22 * 12);
     g.font = `300 ${25 * 12}px "Geist Variable", sans-serif`; g.fillText(two(now.getHours()), w / 2, 48 * 12); g.fillText(two(now.getMinutes()), w / 2, 69.5 * 12);
   });
   if (ph.wall === 'iphone') return canvasTexture(Math.round((W - 3) * 12), Math.round((H - 3) * 12), (g, w) => {
     g.save(); g.translate(-18, -18); iphoneWall(g, W * 12, H * 12, ph.design, color.paper); g.restore();
     // Klok van het vergrendelscherm, onder de Dynamic Island
     const now = new Date(), top = ph.design === 'duo' ? 0.62 : 1; g.textAlign = 'center'; g.fillStyle = darkClockApple(ph.design, color.paper) ? 'rgba(24,28,40,.8)' : 'rgba(255,255,255,.94)';
-    g.font = `600 ${3.7 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 20.5 * 12 * top);
-    g.font = `600 ${16.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), w / 2, 36 * 12 * (top === 1 ? 1 : 0.8));
+    g.font = `600 ${3.7 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }), w / 2, 20.5 * 12 * top);
+    g.font = `600 ${16.5 * 12}px "Geist Variable", sans-serif`; g.fillText(now.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }), w / 2, 36 * 12 * (top === 1 ? 1 : 0.8));
   });
   if (ph.view) { // OnePlus, Xiaomi, Nothing en Fairphone: precies zo groot als het beeld zelf
     const w = ph.view.x1 - ph.view.x0, h = ph.view.y1 - ph.view.y0;

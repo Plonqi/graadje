@@ -38,10 +38,10 @@ public class GelijkTest {
                 assertEquals(at, want.getDouble(2), p.level, 1e-9);
                 assertEquals(at, rgb(want.getJSONArray(3)), p.color());
             }
-            for (String id : Info.ALL) {
-                JSONArray want = one.getJSONObject("info").getJSONArray(id);
-                Info got = Info.of(id, parts, sample, one.optDouble("peak"));
-                String at = "geval " + i + " " + id;
+            for (boolean en : new boolean[]{false, true}) for (String id : Info.ALL) {
+                JSONArray want = one.getJSONObject(en ? "infoEn" : "info").getJSONArray(id);
+                Info got = Info.of(id, parts, sample, one.optDouble("peak"), en);
+                String at = "geval " + i + " " + id + (en ? " Engels" : "");
                 assertEquals(at, want.getString(0), got.value);
                 assertEquals(at, want.getString(1), got.label);
                 assertEquals(at, want.isNull(2) ? 0 : rgb(want.getJSONArray(2)), got.color);
@@ -54,7 +54,8 @@ public class GelijkTest {
             }
             assertEquals(Info.TRACKS.size(), numbers.length());
             assertEquals(Info.ALL.size(), one.getJSONObject("info").length());
-            assertEquals(one.getString("tip"), Info.tip(sample));
+            assertEquals(one.getString("tip"), Info.tip(sample, false));
+            assertEquals(one.getString("tipEn"), Info.tip(sample, true));
         }
     }
 }

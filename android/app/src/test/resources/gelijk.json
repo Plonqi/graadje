@@ -208,6 +208,109 @@
     "Laden",
     null
    ]
+  },
+  "tipEn": "Put it somewhere cool and take the case off for a while.",
+  "infoEn": {
+   "hottest": [
+    "28.6°",
+    "Battery",
+    [
+     47,
+     201,
+     182
+    ]
+   ],
+   "battery": [
+    "28.6°",
+    "Battery",
+    [
+     47,
+     201,
+     182
+    ]
+   ],
+   "soc": [
+    "±33°",
+    "Processor",
+    [
+     26,
+     184,
+     207
+    ]
+   ],
+   "memory": [
+    "±32°",
+    "Memory",
+    [
+     26,
+     185,
+     206
+    ]
+   ],
+   "modem": [
+    "±31°",
+    "Modem",
+    [
+     26,
+     186,
+     205
+    ]
+   ],
+   "camera": [
+    "±29°",
+    "Cameras",
+    [
+     25,
+     189,
+     201
+    ]
+   ],
+   "display": [
+    "±28°",
+    "Display",
+    [
+     25,
+     192,
+     197
+    ]
+   ],
+   "port": [
+    "±27°",
+    "Charge port",
+    [
+     26,
+     185,
+     206
+    ]
+   ],
+   "speaker": [
+    "±27°",
+    "Speaker",
+    [
+     26,
+     183,
+     208
+    ]
+   ],
+   "peak": [
+    "41.3°",
+    "High",
+    [
+     254,
+     125,
+     34
+    ]
+   ],
+   "level": [
+    "78%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
+    null
+   ]
   }
  },
  {
@@ -413,6 +516,105 @@
    "watt": [
     "0 W",
     "Laden",
+    null
+   ]
+  },
+  "tipEn": "Close your game or other demanding apps for a while.",
+  "infoEn": {
+   "hottest": [
+    "±42°",
+    "Display",
+    [
+     255,
+     151,
+     42
+    ]
+   ],
+   "battery": [
+    "39.4°",
+    "Battery",
+    [
+     255,
+     165,
+     48
+    ]
+   ],
+   "soc": [
+    "±64°",
+    "Processor",
+    [
+     255,
+     152,
+     42
+    ]
+   ],
+   "memory": [
+    "±56°",
+    "Memory",
+    [
+     255,
+     164,
+     47
+    ]
+   ],
+   "modem": [
+    "±49°",
+    "Modem",
+    [
+     231,
+     197,
+     77
+    ]
+   ],
+   "camera": [
+    "±44°",
+    "Cameras",
+    [
+     247,
+     195,
+     67
+    ]
+   ],
+   "display": [
+    "±42°",
+    "Display",
+    [
+     255,
+     151,
+     42
+    ]
+   ],
+   "port": [
+    "±38°",
+    "Charge port",
+    [
+     150,
+     209,
+     130
+    ]
+   ],
+   "speaker": [
+    "±38°",
+    "Speaker",
+    [
+     140,
+     210,
+     137
+    ]
+   ],
+   "peak": [
+    "–",
+    "High",
+    null
+   ],
+   "level": [
+    "54%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
     null
    ]
   }
@@ -628,6 +830,109 @@
     "Laden",
     null
    ]
+  },
+  "tipEn": "Unplug the charger until it has cooled down.",
+  "infoEn": {
+   "hottest": [
+    "±44°",
+    "Charge port",
+    [
+     255,
+     174,
+     52
+    ]
+   ],
+   "battery": [
+    "37.2°",
+    "Battery",
+    [
+     232,
+     197,
+     76
+    ]
+   ],
+   "soc": [
+    "±45°",
+    "Processor",
+    [
+     76,
+     207,
+     171
+    ]
+   ],
+   "memory": [
+    "±42°",
+    "Memory",
+    [
+     89,
+     210,
+     165
+    ]
+   ],
+   "modem": [
+    "±41°",
+    "Modem",
+    [
+     90,
+     210,
+     165
+    ]
+   ],
+   "camera": [
+    "±38°",
+    "Cameras",
+    [
+     113,
+     214,
+     155
+    ]
+   ],
+   "display": [
+    "±37°",
+    "Display",
+    [
+     159,
+     207,
+     124
+    ]
+   ],
+   "port": [
+    "±44°",
+    "Charge port",
+    [
+     255,
+     174,
+     52
+    ]
+   ],
+   "speaker": [
+    "±35°",
+    "Speaker",
+    [
+     97,
+     211,
+     162
+    ]
+   ],
+   "peak": [
+    "29.9°",
+    "High",
+    [
+     66,
+     205,
+     175
+    ]
+   ],
+   "level": [
+    "41%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "22 W",
+    "Charging",
+    null
+   ]
   }
  },
  {
@@ -839,6 +1144,109 @@
     "Laden",
     null
    ]
+  },
+  "tipEn": "Lower your screen brightness and keep it out of the sun.",
+  "infoEn": {
+   "hottest": [
+    "±49°",
+    "Display",
+    [
+     241,
+     51,
+     39
+    ]
+   ],
+   "battery": [
+    "45.3°",
+    "Battery",
+    [
+     242,
+     52,
+     38
+    ]
+   ],
+   "soc": [
+    "±68°",
+    "Processor",
+    [
+     253,
+     114,
+     35
+    ]
+   ],
+   "memory": [
+    "±61°",
+    "Memory",
+    [
+     254,
+     122,
+     34
+    ]
+   ],
+   "modem": [
+    "±54°",
+    "Modem",
+    [
+     255,
+     158,
+     45
+    ]
+   ],
+   "camera": [
+    "±49°",
+    "Cameras",
+    [
+     255,
+     133,
+     34
+    ]
+   ],
+   "display": [
+    "±49°",
+    "Display",
+    [
+     241,
+     51,
+     39
+    ]
+   ],
+   "port": [
+    "±44°",
+    "Charge port",
+    [
+     255,
+     170,
+     50
+    ]
+   ],
+   "speaker": [
+    "±44°",
+    "Speaker",
+    [
+     255,
+     175,
+     53
+    ]
+   ],
+   "peak": [
+    "44.0°",
+    "High",
+    [
+     247,
+     56,
+     36
+    ]
+   ],
+   "level": [
+    "66%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
+    null
+   ]
   }
  },
  {
@@ -1045,6 +1453,109 @@
    "watt": [
     "0 W",
     "Laden",
+    null
+   ]
+  },
+  "tipEn": "Put it somewhere cool and take the case off for a while.",
+  "infoEn": {
+   "hottest": [
+    "-3.5°",
+    "Battery",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "battery": [
+    "-3.5°",
+    "Battery",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "soc": [
+    "±3°",
+    "Processor",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "memory": [
+    "±1°",
+    "Memory",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "modem": [
+    "±0°",
+    "Modem",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "camera": [
+    "±-3°",
+    "Cameras",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "display": [
+    "±-5°",
+    "Display",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "port": [
+    "±-5°",
+    "Charge port",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "speaker": [
+    "±-5°",
+    "Speaker",
+    [
+     43,
+     86,
+     245
+    ]
+   ],
+   "peak": [
+    "12.0°",
+    "High",
+    [
+     36,
+     127,
+     243
+    ]
+   ],
+   "level": [
+    "9%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
     null
    ]
   }
@@ -1277,6 +1788,109 @@
     "Laden",
     null
    ]
+  },
+  "tipEn": "Take it off the wireless charger and let it cool down.",
+  "infoEn": {
+   "hottest": [
+    "48.8°",
+    "Battery",
+    [
+     229,
+     40,
+     45
+    ]
+   ],
+   "battery": [
+    "48.8°",
+    "Battery",
+    [
+     229,
+     40,
+     45
+    ]
+   ],
+   "soc": [
+    "±74°",
+    "Processor",
+    [
+     248,
+     62,
+     36
+    ]
+   ],
+   "memory": [
+    "±66°",
+    "Memory",
+    [
+     249,
+     73,
+     36
+    ]
+   ],
+   "modem": [
+    "±59°",
+    "Modem",
+    [
+     253,
+     119,
+     34
+    ]
+   ],
+   "camera": [
+    "±53°",
+    "Cameras",
+    [
+     249,
+     79,
+     35
+    ]
+   ],
+   "display": [
+    "±52°",
+    "Display",
+    [
+     230,
+     41,
+     44
+    ]
+   ],
+   "port": [
+    "±48°",
+    "Charge port",
+    [
+     253,
+     116,
+     34
+    ]
+   ],
+   "speaker": [
+    "±47°",
+    "Speaker",
+    [
+     255,
+     131,
+     34
+    ]
+   ],
+   "peak": [
+    "48.8°",
+    "High",
+    [
+     229,
+     40,
+     45
+    ]
+   ],
+   "level": [
+    "100%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "4 W",
+    "Charging",
+    null
+   ]
   }
  },
  {
@@ -1485,6 +2099,109 @@
    "watt": [
     "0 W",
     "Laden",
+    null
+   ]
+  },
+  "tipEn": "Unplug the charger until it has cooled down.",
+  "infoEn": {
+   "hottest": [
+    "52.6°",
+    "Processor",
+    [
+     169,
+     206,
+     118
+    ]
+   ],
+   "battery": [
+    "30.1°",
+    "Battery",
+    [
+     69,
+     205,
+     173
+    ]
+   ],
+   "soc": [
+    "52.6°",
+    "Processor",
+    [
+     169,
+     206,
+     118
+    ]
+   ],
+   "memory": [
+    "±45°",
+    "Memory",
+    [
+     128,
+     212,
+     145
+    ]
+   ],
+   "modem": [
+    "±39°",
+    "Modem",
+    [
+     69,
+     205,
+     173
+    ]
+   ],
+   "camera": [
+    "±34°",
+    "Cameras",
+    [
+     63,
+     204,
+     176
+    ]
+   ],
+   "display": [
+    "36.2°",
+    "Display",
+    [
+     146,
+     209,
+     133
+    ]
+   ],
+   "port": [
+    "37.5°",
+    "Charge port",
+    [
+     137,
+     210,
+     139
+    ]
+   ],
+   "speaker": [
+    "±28°",
+    "Speaker",
+    [
+     25,
+     189,
+     200
+    ]
+   ],
+   "peak": [
+    "30.1°",
+    "High",
+    [
+     69,
+     205,
+     173
+    ]
+   ],
+   "level": [
+    "50%",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
     null
    ]
   }
@@ -1718,6 +2435,109 @@
     "Laden",
     null
    ]
+  },
+  "tipEn": "Put it somewhere cool and take the case off for a while.",
+  "infoEn": {
+   "hottest": [
+    "61.2°",
+    "Processor",
+    [
+     255,
+     170,
+     50
+    ]
+   ],
+   "battery": [
+    "33.3°",
+    "Battery",
+    [
+     120,
+     213,
+     150
+    ]
+   ],
+   "soc": [
+    "61.2°",
+    "Processor",
+    [
+     255,
+     170,
+     50
+    ]
+   ],
+   "memory": [
+    "44.1°",
+    "Memory",
+    [
+     107,
+     213,
+     158
+    ]
+   ],
+   "modem": [
+    "±44°",
+    "Modem",
+    [
+     131,
+     211,
+     143
+    ]
+   ],
+   "camera": [
+    "±38°",
+    "Cameras",
+    [
+     118,
+     213,
+     152
+    ]
+   ],
+   "display": [
+    "±35°",
+    "Display",
+    [
+     108,
+     213,
+     157
+    ]
+   ],
+   "port": [
+    "35.0°",
+    "Charge port",
+    [
+     91,
+     210,
+     164
+    ]
+   ],
+   "speaker": [
+    "±31°",
+    "Speaker",
+    [
+     45,
+     200,
+     183
+    ]
+   ],
+   "peak": [
+    "38.0°",
+    "High",
+    [
+     255,
+     194,
+     61
+    ]
+   ],
+   "level": [
+    "–",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
+    null
+   ]
   }
  },
  {
@@ -1928,6 +2748,109 @@
     "Laden",
     null
    ]
+  },
+  "tipEn": "Lower your screen brightness and keep it out of the sun.",
+  "infoEn": {
+   "hottest": [
+    "37.3°",
+    "Battery",
+    [
+     233,
+     197,
+     75
+    ]
+   ],
+   "battery": [
+    "37.3°",
+    "Battery",
+    [
+     233,
+     197,
+     75
+    ]
+   ],
+   "soc": [
+    "±44°",
+    "Processor",
+    [
+     69,
+     205,
+     174
+    ]
+   ],
+   "memory": [
+    "±42°",
+    "Memory",
+    [
+     84,
+     208,
+     167
+    ]
+   ],
+   "modem": [
+    "±41°",
+    "Modem",
+    [
+     87,
+     209,
+     166
+    ]
+   ],
+   "camera": [
+    "±38°",
+    "Cameras",
+    [
+     110,
+     214,
+     156
+    ]
+   ],
+   "display": [
+    "±38°",
+    "Display",
+    [
+     210,
+     200,
+     90
+    ]
+   ],
+   "port": [
+    "±36°",
+    "Charge port",
+    [
+     102,
+     212,
+     160
+    ]
+   ],
+   "speaker": [
+    "±35°",
+    "Speaker",
+    [
+     97,
+     211,
+     162
+    ]
+   ],
+   "peak": [
+    "55.0°",
+    "High",
+    [
+     205,
+     18,
+     56
+    ]
+   ],
+   "level": [
+    "–",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
+    null
+   ]
   }
  },
  {
@@ -2009,6 +2932,69 @@
    "watt": [
     "0 W",
     "Laden",
+    null
+   ]
+  },
+  "tipEn": "Put it somewhere cool and take the case off for a while.",
+  "infoEn": {
+   "hottest": [
+    "–",
+    "Hottest",
+    null
+   ],
+   "battery": [
+    "–",
+    "Battery",
+    null
+   ],
+   "soc": [
+    "–",
+    "Processor",
+    null
+   ],
+   "memory": [
+    "–",
+    "Memory",
+    null
+   ],
+   "modem": [
+    "–",
+    "Modem",
+    null
+   ],
+   "camera": [
+    "–",
+    "Cameras",
+    null
+   ],
+   "display": [
+    "–",
+    "Display",
+    null
+   ],
+   "port": [
+    "–",
+    "Charge port",
+    null
+   ],
+   "speaker": [
+    "–",
+    "Speaker",
+    null
+   ],
+   "peak": [
+    "–",
+    "High",
+    null
+   ],
+   "level": [
+    "–",
+    "Level",
+    null
+   ],
+   "watt": [
+    "0 W",
+    "Charging",
     null
    ]
   }

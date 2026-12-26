@@ -2,8 +2,9 @@
  * Waar komen de metingen vandaan? In de Android-app van de telefoon zelf (via
  * window.GraadjeNative), in een browser van herkenbare voorbeeldsituaties.
  */
+import { t } from './taal.js';
 import { tipOf, numberOf, TRACKS } from './info.js';
-import { readParts } from './heat.js';
+import { readParts, fmt } from './heat.js';
 
 const parse = (text, fallback) => { try { return JSON.parse(text) ?? fallback; } catch { return fallback; } };
 
@@ -32,10 +33,10 @@ export function nativeSource(bridge) {
 }
 
 export const SCENES = [
-  { id: 'rest', name: 'In rust', battery: { temp: 28.6, level: 78, charging: false }, load: 0.12, brightness: 0.35, headroom: 0.42, thermalStatus: 0 },
-  { id: 'game', name: 'Gamen', battery: { temp: 39.4, level: 54, charging: false }, load: 0.94, brightness: 0.9, headroom: 0.96, thermalStatus: 1 },
-  { id: 'charge', name: 'Snelladen', battery: { temp: 37.2, level: 41, charging: true, current: 5200, volt: 4.2 }, load: 0.22, brightness: 0.3, headroom: 0.66, thermalStatus: 0 },
-  { id: 'sun', name: 'In de zon', battery: { temp: 45.3, level: 66, charging: false }, load: 0.6, brightness: 1, headroom: 1.12, thermalStatus: 3 },
+  { id: 'rest', name: t('In rust', 'Idle'), battery: { temp: 28.6, level: 78, charging: false }, load: 0.12, brightness: 0.35, headroom: 0.42, thermalStatus: 0 },
+  { id: 'game', name: t('Gamen', 'Gaming'), battery: { temp: 39.4, level: 54, charging: false }, load: 0.94, brightness: 0.9, headroom: 0.96, thermalStatus: 1 },
+  { id: 'charge', name: t('Snelladen', 'Fast charging'), battery: { temp: 37.2, level: 41, charging: true, current: 5200, volt: 4.2 }, load: 0.22, brightness: 0.3, headroom: 0.66, thermalStatus: 0 },
+  { id: 'sun', name: t('In de zon', 'In the sun'), battery: { temp: 45.3, level: 66, charging: false }, load: 0.6, brightness: 1, headroom: 1.12, thermalStatus: 3 },
 ];
 
 /** Bootst in de browser een Android-melding na. */
@@ -51,7 +52,7 @@ export function demoSource() {
   const KEY = 'graadje-instellingen', S = { alert: false, limit: 42, live: false, track: ['battery'] };
   try { Object.assign(S, parse(localStorage.getItem(KEY), {})); } catch { /* geen opslag */ }
   S.track = TRACKS.map((x) => x.id).filter((x) => S.track.includes(x));
-  const title = (s) => `Je batterij is ${s.battery.temp.toFixed(1).replace('.', ',')}°`;
+  const title = (s) => `${t('Je batterij is', 'Your battery is')} ${fmt(s.battery.temp)}°`;
   const hist = [], tracks = {};
   const now = Date.now() / 1000;
   // Een gewone week: 's nachts koel aan de lader, overdag pieken
@@ -85,11 +86,11 @@ export function demoSource() {
     copy: (text) => navigator.clipboard.writeText(text),
     settings: () => ({ ...S, min: 30, max: 55, allowed: true, canPin: true, widgets: [] }),
     save(patch) { Object.assign(S, patch); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* geen opslag */ } },
-    checkUpdate: () => 'Dit werkt alleen in de Android-app. De browser laat altijd de nieuwste versie zien.',
+    checkUpdate: () => t('Dit werkt alleen in de Android-app. De browser laat altijd de nieuwste versie zien.', 'This only works in the Android app. The browser always shows the latest version.'),
     ground() {},
     askNotifications() {},
     testAlert() { const now = this.sample(); toast(title(now), tipOf(now)); },
-    pin: () => 'In de Android-app zet deze knop de widget op je startscherm. In de browser kan dat niet.',
+    pin: () => t('In de Android-app zet deze knop de widget op je startscherm. In de browser kan dat niet.', 'In the Android app, this button puts the widget on your home screen. A browser can’t do that.'),
     setWidget() {},
   };
 }

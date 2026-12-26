@@ -83,8 +83,9 @@ public abstract class Widgets extends AppWidgetProvider {
         int side = Math.round(5 * density);
         v.setViewPadding(android.R.id.background, side, Math.round(Math.max(1, edge - 1) * density), side, Math.round(edge * density));
         StringBuilder spoken = new StringBuilder("Graadje");
+        boolean en = Lang.english(c);
         for (int i = 0; i < items.length; i++) {
-            Info info = Info.of(items[i], parts, sample, peak);
+            Info info = Info.of(items[i], parts, sample, peak, en);
             v.setTextViewText(VALUE[i], info.value);
             v.setTextViewText(LABEL[i], info.label);
             v.setTextViewTextSize(VALUE[i], TypedValue.COMPLEX_UNIT_DIP, fit(info.value, room - (info.color == 0 ? 0 : 13), 18));

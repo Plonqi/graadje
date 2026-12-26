@@ -21,6 +21,7 @@ De temperaturen op deze beelden zijn voorbeelden.
 - **Achtergrond**: kies waar je telefoon op ligt: de blauwe reparatiemat, eikenhout, marmer, een snijmat, leisteen of leer. Het gereedschap ligt alleen op de blauwe mat.
 - **Verloop**: de batterijtemperatuur van het afgelopen uur, etmaal of de afgelopen week. Je kunt ook andere onderdelen, de batterijlading en het laadvermogen laten bijhouden. De app meet elke 5 minuten door als hij dicht is.
 - **Waarschuwing bij hitte**: een melding met een tip zodra je batterij een grens haalt die je zelf kiest, van 30° tot 55°.
+- **Nederlands en Engels**: de app volgt de taal van je telefoon. Bij Instellingen kies je zelf een andere; meldingen en widgets gaan mee.
 - **Twee widgets**: klein (1 bij 1 vakje) en breed (2 bij 1). Je kiest zelf wat erop staat, zoals de batterij, het warmste onderdeel of het laadvermogen.
 
 De app herkent je toestel vanzelf. Er zitten 81 modellen in van Samsung, Google, Apple, OnePlus, Oppo, Xiaomi, Nothing en Fairphone. Staat het jouwe er niet bij, dan zie je een standaardtelefoon met de naam van jouw model.
@@ -75,7 +76,7 @@ Op een Samsung zet je **Automatische blokkering** (Instellingen > Beveiliging en
 
 Alles wat in `uitgave/` op `main` staat, is meteen online. Een nieuwe versie maken:
 
-1. Verhoog `versie` en `code` in `uitgave/versie.json` en schrijf bij `nieuw` wat er anders is. Zet hetzelfde nummer in `package.json`.
+1. Verhoog `versie` en `code` in `uitgave/versie.json` en schrijf bij `nieuw` wat er anders is, en bij `new` hetzelfde in het Engels. Zet hetzelfde nummer in `package.json`.
 2. Bouw de app en draai `bash tools/uitgave.sh`. Dat controleert het versienummer, de sleutel en de interface, en zet de APK klaar.
 3. Draai `npm test` en zet alles samen op `main`.
 
@@ -170,7 +171,8 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-find-x10.js`, `-x10-pro-max`, `-x9`, `-x9-pro`, `-x9-ultra` | het binnenwerk van de Oppo Find X-toestellen |
 | `src/inside-oneplus15.js`, `-oneplus15r`, `-oneplus13r`, `-oneplus-nord5`, `-oneplus-nord-ce5` | het binnenwerk van die OnePlussen |
 | `src/shapes.js` | bouwstenen voor afgeronde vormen in 3D |
-| `src/how.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend |
+| `src/how.js`, `src/how-en.js` | de uitleg per toestel: hoe precies het is en waarvan het is nagetekend, in het Nederlands en het Engels |
+| `src/taal.js` | kiest Nederlands of Engels, en wisselt daartussen |
 | `src/inside-kit.js` | gereedschap om een binnenwerk na te tekenen |
 | `src/grounds.js` | de achtergronden waar je uit kiest, met de kleuren van schaduw en weerschijn |
 | `src/mat.js` | legt de achtergrond en het gereedschap achter de telefoon |
@@ -188,6 +190,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |
+| `android/.../Lang.java` | de taal van de app, de meldingen en de widgets |
 | `android/.../Alerts.java` | de waarschuwing bij hitte |
 | `android/.../Widgets.java` | de twee widgets |
 | `android/.../Updates.java` | kijkt of er een nieuwe versie is |

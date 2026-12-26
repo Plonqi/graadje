@@ -12,6 +12,7 @@
  *  codes   Build.MODEL begint met een van deze codes
  */
 
+import { t } from './taal.js';
 import { zPhones } from './phones-z.js';
 import { applePhones } from './phones-apple.js';
 import { otherPhones } from './phones-other.js';
@@ -401,12 +402,12 @@ export const PHONES = [
   ...otherPhones({ base, c, p }),
 
   /* Als je telefoon er niet tussen zit */
-  p('standaard', 'Standaardtelefoon', base, {
+  p('standaard', t('Standaardtelefoon', 'Standard phone'), base, {
     brand: 'Standaard', size: [74, 158, 8], r: 11, finish: 'matte', bezel: 1.8,
     islands: [{ x: 21, y: 23, w: 34, h: 38, r: 10, up: 1.3, mat: 'body', gloss: true }],
     lenses: [lens(13, 14, 6.4, 1.3), lens(13, 32, 6.4, 1.3), lens(29.4, 23, 6.4, 1.3)],
     dots: [dot(30, 9.6, 2, 'flash', 1.3)],
-    colors: [c('Leisteen', '#5b6670', '#76818b'), c('Zand', '#dfd6c6', '#cfc5b3'), c('Klei', '#c9785c', '#bd7159'), c('Inkt', '#26292e', '#3a3e45')],
+    colors: [c(t('Leisteen', 'Slate'), '#5b6670', '#76818b'), c(t('Zand', 'Sand'), '#dfd6c6', '#cfc5b3'), c(t('Klei', 'Clay'), '#c9785c', '#bd7159'), c(t('Inkt', 'Ink'), '#26292e', '#3a3e45')],
   }),
 ];
 

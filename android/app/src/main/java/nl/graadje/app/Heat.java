@@ -15,17 +15,23 @@ import java.util.regex.Pattern;
 final class Heat {
     /** Eén onderdeel; temp en level zijn pas gevuld na read(). */
     static final class Part {
-        final String id, name;
+        private final String dutch, english;
+        final String id;
         final double cool, warm, hot;
         double temp, level;
         boolean measured;
 
-        Part(String id, String name, double cool, double warm, double hot) {
+        Part(String id, String dutch, String english, double cool, double warm, double hot) {
             this.id = id;
-            this.name = name;
+            this.dutch = dutch;
+            this.english = english;
             this.cool = cool;
             this.warm = warm;
             this.hot = hot;
+        }
+
+        String name(boolean en) {
+            return en ? english : dutch;
         }
 
         int color() {
@@ -38,16 +44,16 @@ final class Heat {
     private static Map<String, Part> parts() {
         Map<String, Part> all = new LinkedHashMap<>();
         for (Part p : new Part[]{
-                new Part("battery", "Batterij", 18, 38, 44), new Part("soc", "Processor", 22, 58, 75),
-                new Part("memory", "Geheugen", 22, 52, 68), new Part("modem", "Modem", 22, 50, 65),
-                new Part("camera", "Camera’s", 20, 44, 55), new Part("display", "Scherm", 20, 40, 47),
-                new Part("port", "Laadpoort", 20, 42, 52), new Part("speaker", "Luidspreker", 20, 42, 52)}) all.put(p.id, p);
+                new Part("battery", "Batterij", "Battery", 18, 38, 44), new Part("soc", "Processor", "Processor", 22, 58, 75),
+                new Part("memory", "Geheugen", "Memory", 22, 52, 68), new Part("modem", "Modem", "Modem", 22, 50, 65),
+                new Part("camera", "Camera’s", "Cameras", 20, 44, 55), new Part("display", "Scherm", "Display", 20, 40, 47),
+                new Part("port", "Laadpoort", "Charge port", 20, 42, 52), new Part("speaker", "Luidspreker", "Speaker", 20, 42, 52)}) all.put(p.id, p);
         return all;
     }
 
-    static String nameOf(String id) {
+    static String nameOf(String id, boolean en) {
         Part p = parts().get(id);
-        return p == null ? null : p.name;
+        return p == null ? null : p.name(en);
     }
 
     private static double lerp(double a, double b, double t) {

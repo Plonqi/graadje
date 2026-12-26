@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { readParts, rampRgb } from '../src/heat.js';
 import { INFO, TRACKS, infoOf, numberOf, tipOf } from '../src/info.js';
 import { SCENES } from '../src/source.js';
@@ -29,7 +30,15 @@ const samples = [
   { battery: {}, zones: [{ type: 'battery', temp: '37250' }], brightness: 0.8 },
   { battery: {}, brightness: 0.2 },
 ];
+// Dezelfde teksten in het Engels: de taal ligt vast zodra taal.js is geladen, dus dat rekent een tweede Node uit
+const english = (peaks) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+  globalThis.graadjeTaal = 'en';
+  const { readParts } = await import('${new URL('../src/heat.js', import.meta.url)}'), { INFO, infoOf, tipOf } = await import('${new URL('../src/info.js', import.meta.url)}');
+  const { samples, peaks } = JSON.parse((await import('node:fs')).readFileSync(0, 'utf8'));
+  console.log(JSON.stringify(samples.map((s, i) => { const parts = readParts(s); return { tip: tipOf(s), info: Object.fromEntries(INFO.map(({ id }) => { const { value, label, color } = infoOf(id, parts, s, peaks[i] ?? undefined); return [id, [value, label, color]]; })) }; })));
+`], { input: JSON.stringify({ samples, peaks }) }));
 const peaks = [41.25, null, 29.9, 44, 12, 48.8, 30.1, 38, 55, null];
+const en = english(peaks);
 const cases = samples.map((sample, i) => {
   const parts = readParts(sample), peak = peaks[i] ?? undefined;
   return {
@@ -37,6 +46,7 @@ const cases = samples.map((sample, i) => {
     parts: parts && Object.fromEntries(parts.map((p) => [p.id, [p.temp, p.measured, p.level, rampRgb(p.level)]])),
     number: Object.fromEntries(TRACKS.map(({ id }) => [id, numberOf(id, parts, sample)])),
     info: Object.fromEntries(INFO.map(({ id }) => { const { value, label, color } = infoOf(id, parts, sample, peak); return [id, [value, label, color]]; })),
+    tipEn: en[i].tip, infoEn: en[i].info,
   };
 });
 

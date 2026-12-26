@@ -7,7 +7,7 @@ xargs -P3 -I{} bash -c 'n=$(echo "{}" | tr " ,+" "___" | cut -c1-60); set -- {};
 $(case $deel in
 1) printf '%s\n' 'scherm a' 'scherm b,d' 'scherm c,e' update intro 'achtergrond 390 844' wisselen\ 390\ 844 "instellingen-maten 390 844 $Z";;
 2) printf '%s\n' 'instellingen a' 'instellingen b' 'opening a' 'opening c' zoom lichten "instellingen-maten 390 844 ${Z//,/+open,}+open" 'instellingen-maten 360 640 s25,s26-ultra,iphone-17-pro,pixel-10-pro,iphone-duo+open';;
-3) for i in iphone-duo ${Z//,/ }; do echo "vouwen 390 844 0 $i"; done; printf '%s\n' 'vouwen 360 640 1 z-fold8' 'vouwen 844 390 1 z-flip8' 'intro 360 640 z-flip7' 'opening b' 'opening d';;
+3) for i in iphone-duo ${Z//,/ }; do echo "vouwen 390 844 0 $i"; done; printf '%s\n' 'vouwen 360 640 1 z-fold8' 'vouwen 844 390 1 z-flip8' 'intro 360 640 z-flip7' 'opening b' 'opening d' 'taal 390 844' 'taal 320 568';;
 esac)
 L
 echo "$(ls "$O/log" | wc -l) controles, $(cat "$O"/log/* | grep -c '^goed') keer goed"; grep -H FOUT "$O"/log/* && exit 1; echo "Alles goed. Schermfoto's: $O"

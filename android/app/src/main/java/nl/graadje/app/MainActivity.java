@@ -213,6 +213,19 @@ public final class MainActivity extends Activity {
     /** Aangeroepen vanuit src/source.js, op een achtergrondthread. */
     private final class Bridge {
         @JavascriptInterface
+        public String language() {
+            return Lang.code(MainActivity.this);
+        }
+
+        /** De app begint zelf opnieuw; hier volgen de widgets en de naam van de melding in de instellingen van Android. */
+        @JavascriptInterface
+        public void setLanguage(String lang) {
+            Lang.choose(MainActivity.this, lang);
+            Alerts.manager(MainActivity.this);
+            Monitor.measureSoon(getApplicationContext(), null);
+        }
+
+        @JavascriptInterface
         public String device() {
             try {
                 return Sensors.device(MainActivity.this).toString();

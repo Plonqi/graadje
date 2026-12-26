@@ -78,6 +78,11 @@ public final class WidgetActivity extends Activity {
     /** Aangeroepen vanuit src/widget-page.js, op een achtergrondthread. */
     final class Bridge {
         @JavascriptInterface
+        public String language() {
+            return Lang.code(WidgetActivity.this);
+        }
+
+        @JavascriptInterface
         public String read() {
             try {
                 JSONObject out = new JSONObject().put("wide", wide).put("items", new JSONArray(Prefs.items(WidgetActivity.this, id, wide)));

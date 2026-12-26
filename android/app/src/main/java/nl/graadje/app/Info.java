@@ -24,8 +24,8 @@ final class Info {
         this.color = color;
     }
 
-    static String degrees(double temp) {
-        return String.format(DUTCH, "%.1f°", temp);
+    static String degrees(double temp, boolean en) {
+        return String.format(en ? Locale.UK : DUTCH, "%.1f°", temp);
     }
 
     /** De waarde als getal, of null als die onbekend is. */
@@ -38,29 +38,33 @@ final class Info {
         return p == null ? null : p.temp;
     }
 
-    static Info of(String id, Map<String, Heat.Part> parts, JSONObject sample, double peak) {
+    static Info of(String id, Map<String, Heat.Part> parts, JSONObject sample, double peak, boolean en) {
         JSONObject b = sample.optJSONObject("battery");
         if (b == null) b = new JSONObject();
         switch (id) {
             case "level":
-                return new Info(b.has("level") ? b.optInt("level") + "%" : "–", "Lading", 0);
+                return new Info(b.has("level") ? b.optInt("level") + "%" : "–", en ? "Level" : "Lading", 0);
             case "watt":
-                return new Info(Math.round(number(id, parts, sample)) + " W", "Laden", 0);
+                return new Info(Math.round(number(id, parts, sample)) + " W", en ? "Charging" : "Laden", 0);
             case "peak":
-                return Double.isNaN(peak) ? new Info("–", "Hoogste", 0) : new Info(degrees(peak), "Hoogste", Heat.color(Heat.batteryLevel(peak)));
+                String high = en ? "High" : "Hoogste";
+                return Double.isNaN(peak) ? new Info("–", high, 0) : new Info(degrees(peak, en), high, Heat.color(Heat.batteryLevel(peak)));
             default:
-                if (parts == null) return new Info("–", Heat.nameOf(id) == null ? "Warmste" : Heat.nameOf(id), 0);
+                if (parts == null) return new Info("–", Heat.nameOf(id, en) != null ? Heat.nameOf(id, en) : en ? "Hottest" : "Warmste", 0);
                 Heat.Part p = parts.containsKey(id) ? parts.get(id) : Heat.hottest(parts);
-                return new Info(p.measured ? degrees(p.temp) : "±" + Math.round(p.temp) + "°", p.name, p.color());
+                return new Info(p.measured ? degrees(p.temp, en) : "±" + Math.round(p.temp) + "°", p.name(en), p.color());
         }
     }
 
     /** Wat helpt nu het meest tegen de hitte? */
-    static String tip(JSONObject sample) {
+    static String tip(JSONObject sample, boolean en) {
         JSONObject b = sample.optJSONObject("battery");
-        if (b != null && b.optBoolean("charging")) return b.optBoolean("wireless") ? "Haal hem van de draadloze lader en laat hem even afkoelen." : "Haal de lader eruit tot hij is afgekoeld.";
-        if (Heat.load(sample) > 0.6) return "Sluit even je spelletje of andere zware apps.";
-        if (sample.optDouble("brightness", 0) > 0.75) return "Zet je scherm minder fel en leg hem uit de zon.";
-        return "Leg hem op een koele plek en haal het hoesje er even af.";
+        if (b != null && b.optBoolean("charging")) {
+            if (b.optBoolean("wireless")) return en ? "Take it off the wireless charger and let it cool down." : "Haal hem van de draadloze lader en laat hem even afkoelen.";
+            return en ? "Unplug the charger until it has cooled down." : "Haal de lader eruit tot hij is afgekoeld.";
+        }
+        if (Heat.load(sample) > 0.6) return en ? "Close your game or other demanding apps for a while." : "Sluit even je spelletje of andere zware apps.";
+        if (sample.optDouble("brightness", 0) > 0.75) return en ? "Lower your screen brightness and keep it out of the sun." : "Zet je scherm minder fel en leg hem uit de zon.";
+        return en ? "Put it somewhere cool and take the case off for a while." : "Leg hem op een koele plek en haal het hoesje er even af.";
     }
 }

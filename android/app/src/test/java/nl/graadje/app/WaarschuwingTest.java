@@ -19,6 +19,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
 public class WaarschuwingTest {
@@ -97,6 +98,20 @@ public class WaarschuwingTest {
         assertNull(title());
         at(44);
         assertNotNull("ook vlak boven de vorige stand", title());
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE")
+    public void engelsAlsDeTelefoonGeenNederlandsSpreekt() throws Exception {
+        at(41);
+        assertEquals("Your battery is 41.0°", title());
+        assertEquals("Heat alert", notes.getNotificationChannel(Alerts.HEAT).getName().toString());
+        Lang.choose(context, "nl");
+        at(42);
+        assertEquals("je eigen keuze gaat voor", "Je batterij is 42,0°", title());
+        assertEquals("Waarschuwing bij hitte", notes.getNotificationChannel(Alerts.HEAT).getName().toString());
+        Lang.choose(context, "onzin");
+        assertFalse(Lang.english(context));
     }
 
     @Test

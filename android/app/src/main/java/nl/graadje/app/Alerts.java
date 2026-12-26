@@ -22,8 +22,9 @@ final class Alerts {
 
     static NotificationManager manager(Context c) {
         NotificationManager m = c.getSystemService(NotificationManager.class);
-        NotificationChannel heat = new NotificationChannel(HEAT, "Waarschuwing bij hitte", NotificationManager.IMPORTANCE_HIGH);
-        heat.setDescription("Als je batterij warmer wordt dan je hebt ingesteld");
+        boolean en = Lang.english(c);
+        NotificationChannel heat = new NotificationChannel(HEAT, en ? "Heat alert" : "Waarschuwing bij hitte", NotificationManager.IMPORTANCE_HIGH);
+        heat.setDescription(en ? "When your battery gets warmer than the limit you set" : "Als je batterij warmer wordt dan je hebt ingesteld");
         m.createNotificationChannel(heat);
         m.deleteNotificationChannel("meten"); // van de vaste melding uit oudere versies
         return m;
@@ -51,8 +52,12 @@ final class Alerts {
             manager(c).notify(HOT, heat(c, sample, temp, now));
         } else if (hot && temp <= limit - MARGIN) {
             p.edit().putBoolean("hot", false).apply();
-            if (visible(c)) manager(c).notify(HOT, build(c, "Je batterij is weer afgekoeld",
-                    "Nu " + Info.degrees(temp) + ". Het heetst was " + Info.degrees(p.getFloat("peak", (float) temp)) + ".", p.getLong("since", 0)));
+            if (visible(c)) {
+                boolean en = Lang.english(c);
+                String now = Info.degrees(temp, en), most = Info.degrees(p.getFloat("peak", (float) temp), en);
+                manager(c).notify(HOT, build(c, en ? "Your battery has cooled down" : "Je batterij is weer afgekoeld",
+                        en ? "Now " + now + ". The peak was " + most + "." : "Nu " + now + ". Het heetst was " + most + ".", p.getLong("since", 0)));
+            }
         } else if (hot) {
             if (temp > p.getFloat("peak", 0)) p.edit().putFloat("peak", (float) temp).apply();
             // De melding die er nog staat loopt stil mee; een weggeveegde komt niet terug
@@ -74,7 +79,8 @@ final class Alerts {
     static void test(Context c, JSONObject sample) {
         JSONObject battery = sample.optJSONObject("battery");
         double temp = battery == null ? Double.NaN : battery.optDouble("temp");
-        manager(c).notify(TEST, build(c, "Proefmelding" + (Double.isNaN(temp) ? "" : ": je batterij is " + Info.degrees(temp)), Info.tip(sample), System.currentTimeMillis()));
+        boolean en = Lang.english(c);
+        manager(c).notify(TEST, build(c, (en ? "Test alert" : "Proefmelding") + (Double.isNaN(temp) ? "" : (en ? ": your battery is " : ": je batterij is ") + Info.degrees(temp, en)), Info.tip(sample, en), System.currentTimeMillis()));
     }
 
     private static boolean visible(Context c) {
@@ -83,7 +89,8 @@ final class Alerts {
     }
 
     private static Notification heat(Context c, JSONObject sample, double temp, long since) {
-        return build(c, "Je batterij is " + Info.degrees(temp), Info.tip(sample), since);
+        boolean en = Lang.english(c);
+        return build(c, (en ? "Your battery is " : "Je batterij is ") + Info.degrees(temp, en), Info.tip(sample, en), since);
     }
 
     static Notification build(Context c, String title, String text, long since) {

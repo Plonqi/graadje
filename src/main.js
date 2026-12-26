@@ -1,4 +1,5 @@
 import { Stage } from './stage.js';
+import { t, LANG, LOCALE, translatePage, setLanguage, justSwitched } from './taal.js';
 import { PHONES, DEFAULT_ID, phoneById, detectPhone } from './phones.js';
 import { how } from './how.js';
 import { PARTS, partById, readParts, hottest, rampCss, fmt, loadOf, STATES } from './heat.js';
@@ -7,13 +8,14 @@ import { drawChart, summary, tableRows } from './chart.js';
 import { glass, watchGlass } from './glass.js';
 import { paintMat } from './mat.js';
 import { GROUNDS, groundById } from './grounds.js';
-import { settingsMenu, toggle } from './settings.js';
+import { settingsMenu, toggle, choice } from './settings.js';
 import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { makeIntro, introSeen } from './intro.js';
 import { makeOpening } from './opening.js';
 import { el } from './widget.js';
 
+translatePage();
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -40,9 +42,9 @@ const realName = () => {
 };
 function current() {
   if (prefs.phone) { const ph = phoneById(prefs.phone); return { phone: ph, name: ph.name, note: '' }; }
-  if (found) return { phone: found.phone, name: found.name, note: found.exact ? '' : `Getoond als ${found.phone.name}` };
+  if (found) return { phone: found.phone, name: found.name, note: found.exact ? '' : `${t('Getoond als', 'Shown as')} ${found.phone.name}` };
   const name = realName(), ph = phoneById(name || source.live ? DEFAULT_ID : 's25'); // een computer krijgt de S25 te zien
-  return { phone: ph, name: name || ph.name, note: name ? 'Getoond als standaardtelefoon' : '' };
+  return { phone: ph, name: name || ph.name, note: name ? t('Getoond als standaardtelefoon', 'Shown as a standard phone') : '' };
 }
 
 /* ---------- Achtergrond ---------- */
@@ -200,8 +202,8 @@ function showView(instant) {
   flipLabel();
 }
 const flipLabel = () => {
-  $('flip').setAttribute('aria-label', stage?.phone?.fold?.tall && !stage.unfolded ? 'Andere kant tonen' : !stage || stage.facingBack() ? (stage?.unfolded ? 'Binnenscherm tonen' : 'Voorkant tonen') : 'Achterkant tonen');
-  $('fold-label').textContent = stage?.unfolded ? 'Dichtklappen' : 'Openklappen';
+  $('flip').setAttribute('aria-label', stage?.phone?.fold?.tall && !stage.unfolded ? t('Andere kant tonen', 'Show other side') : !stage || stage.facingBack() ? (stage?.unfolded ? t('Binnenscherm tonen', 'Show inner screen') : t('Voorkant tonen', 'Show front')) : t('Achterkant tonen', 'Show back'));
+  $('fold-label').textContent = stage?.unfolded ? t('Dichtklappen', 'Fold') : t('Openklappen', 'Unfold');
 };
 
 const rows = {};
@@ -209,7 +211,7 @@ for (const p of PARTS) {
   const how = el('small'), temp = el('em'), bar = el('i');
   const b = el('button', { onclick: () => pick(selected === p.id ? null : p.id) },
     el('span', {}, el('b', { textContent: p.name }), how), temp, el('span', { className: 'track' }, bar),
-    el('p', { textContent: `${p.what} Warm vanaf ${p.warm}°, te heet vanaf ${p.hot}°.` }));
+    el('p', { textContent: `${p.what} ${t(`Warm vanaf ${p.warm}°, te heet vanaf ${p.hot}°.`, `Warm from ${p.warm}°, too hot from ${p.hot}°.`)}` }));
   b.setAttribute('aria-pressed', 'false');
   $('parts').append(el('li', {}, b));
   rows[p.id] = { b, how, temp, bar };
@@ -218,19 +220,19 @@ for (const p of PARTS) {
 const txt = (p) => (p.measured ? `${fmt(p.temp)}°` : `±${fmt(p.temp, false)}°`);
 
 function show() {
-  if (!parts) { $('status').textContent = 'Geen batterijtemperatuur beschikbaar'; return; }
-  const top = hottest(parts), many = top.id === 'camera' ? 'zijn' : 'is';
-  const words = top.level < 0.2 ? 'Alles is koel' : top.level < 0.6 ? 'Niets is te warm' : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
-  $('status').textContent = source.live ? words : `Voorbeeld: ${words[0].toLowerCase()}${words.slice(1)}`;
+  if (!parts) { $('status').textContent = t('Geen batterijtemperatuur beschikbaar', 'No battery temperature available'); return; }
+  const top = hottest(parts), many = top.id === 'camera' ? t('zijn', 'are') : t('is', 'is');
+  const words = top.level < 0.2 ? t('Alles is koel', 'Everything is cool') : top.level < 0.6 ? t('Niets is te warm', 'Nothing is too warm') : `${top.name} ${many} ${top.state.name.toLowerCase()}`;
+  $('status').textContent = source.live ? words : `${t('Voorbeeld', 'Example')}: ${words[0].toLowerCase()}${words.slice(1)}`;
   $('status-dot').style.setProperty('--heat', rampCss(top.level)); $('status-dot').style.background = rampCss(top.level);
   for (const q of parts) {
     const D = drops[q.id], R = rows[q.id];
     if (D.value.data !== txt(q)) D.value.data = txt(q);
-    D.state.textContent = `${q.state.name}, ${q.measured ? 'gemeten' : 'geschat'}`;
+    D.state.textContent = `${q.state.name}, ${q.measured ? t('gemeten', 'measured') : t('geschat', 'estimated')}`;
     D.b.dataset.state = q.state.id; D.b.style.setProperty('--heat', rampCss(q.level)); D.dot.setAttribute('fill', rampCss(q.level));
     D.b.setAttribute('aria-label', `${q.name}, ${txt(q)}, ${q.state.name}`); D.b.setAttribute('aria-pressed', q.id === selected);
     D.b.classList.toggle('on', q.id === selected);
-    R.how.textContent = q.measured ? 'gemeten' : 'geschat';
+    R.how.textContent = q.measured ? t('gemeten', 'measured') : t('geschat', 'estimated');
     R.temp.replaceChildren(el('small', { textContent: q.state.name }), txt(q));
     R.bar.style.width = `${Math.max(3, q.level * 100)}%`; R.bar.style.backgroundColor = rampCss(q.level);
     R.b.setAttribute('aria-pressed', q.id === selected);
@@ -247,15 +249,15 @@ function pick(id) {
   show(); placeDrops(); stage?.wake(60);
 }
 
-const THERMAL = ['Geen beperking', 'Licht afgeremd', 'Matig afgeremd', 'Sterk afgeremd', 'Kritiek', 'Noodstand', 'Schakelt uit'];
+const THERMAL = [t('Geen beperking', 'No limits'), t('Licht afgeremd', 'Slightly slowed'), t('Matig afgeremd', 'Moderately slowed'), t('Sterk afgeremd', 'Heavily slowed'), t('Kritiek', 'Critical'), t('Noodstand', 'Emergency'), t('Schakelt uit', 'Shutting down')];
 function showFacts(s) {
   const load = s?.load ?? loadOf(s?.cores), b = s?.battery || {};
   const watt = b.charging && b.current && b.volt ? Math.abs(b.current / 1000) * b.volt : null;
   const facts = [
-    ['Batterij', b.level >= 0 ? `${b.level}%${b.charging ? ', laadt op' : ''}` : 'Onbekend'],
-    ['Laadvermogen', b.charging ? (watt ? `${Math.round(watt)} watt` : 'Onbekend') : 'Niet aan de lader'],
-    ['Drukte processor', load == null ? 'Afgeschermd' : `${Math.round(load * 100)}%`],
-    ['Ingreep door Android', s?.thermalStatus >= 0 ? THERMAL[s.thermalStatus] : 'Onbekend'],
+    [t('Batterij', 'Battery'), b.level >= 0 ? `${b.level}%${b.charging ? t(', laadt op', ', charging') : ''}` : t('Onbekend', 'Unknown')],
+    [t('Laadvermogen', 'Charging power'), b.charging ? (watt ? `${Math.round(watt)} watt` : t('Onbekend', 'Unknown')) : t('Niet aan de lader', 'Not charging')],
+    [t('Drukte processor', 'Processor load'), load == null ? t('Afgeschermd', 'Not shared') : `${Math.round(load * 100)}%`],
+    [t('Ingreep door Android', 'Android throttling'), s?.thermalStatus >= 0 ? THERMAL[s.thermalStatus] : t('Onbekend', 'Unknown')],
   ];
   $('facts').replaceChildren(...facts.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
 }
@@ -264,7 +266,7 @@ let peak = -Infinity, last = null; // hoogste van vandaag, en de laatste meting
 function showHistory() {
   const h = prefs.range, midnight = new Date().setHours(0, 0, 0, 0) / 1000;
   const bat = source.history('battery'), ids = menu.now.track, id = ids.includes(prefs.track) ? prefs.track : ids[0];
-  peak = bat.reduce((most, [t, v]) => (t >= midnight && v > most ? v : most), -Infinity);
+  peak = bat.reduce((most, [at, v]) => (at >= midnight && v > most ? v : most), -Infinity);
 
   // Wat houd je bij? Bij meer dan één kies je welke je ziet
   const page = $('page-history'), many = ids.length > 1, track = TRACKS.find((x) => x.id === id);
@@ -272,15 +274,15 @@ function showHistory() {
   $('track-name').hidden = many; page.querySelector('.what').hidden = !many; page.querySelector('.row').classList.toggle('many', many);
   if (!id) return;
   $('track-name').textContent = track.name;
-  if ($('track').dataset.ids !== ids.join()) { $('track').replaceChildren(...ids.map((x) => el('option', { value: x, textContent: TRACKS.find((t) => t.id === x).name }))); $('track').dataset.ids = ids.join(); }
+  if ($('track').dataset.ids !== ids.join()) { $('track').replaceChildren(...ids.map((x) => el('option', { value: x, textContent: TRACKS.find((q) => q.id === x).name }))); $('track').dataset.ids = ids.join(); }
   $('track').value = id;
 
   const data = id === 'battery' ? bat : source.history(id), part = partById(id), tell = (v) => say(id, v, parts?.find((p) => p.id === id)?.measured ?? id === 'battery');
   for (const b of $('ranges').children) b.setAttribute('aria-checked', +b.dataset.range === h);
   const s = summary(data, Date.now() / 1000 - h * 3600);
-  $('stats').replaceChildren(...[['Laagst', s?.min], ['Gemiddeld', s?.avg], ['Hoogst', s?.max]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v === undefined ? '–' : tell(v) }))));
-  drawChart($('chart'), data, h, { name: track.name, unit: id === 'level' ? '%' : id === 'watt' ? ' W' : '°', show: tell, limits: part ? [[part.warm, 'warm'], [part.hot, 'te heet']] : [] });
-  const head = el('tr'); for (const t of ['Periode', 'Laagst', 'Gemiddeld', 'Hoogst']) head.append(el('th', { textContent: t }));
+  $('stats').replaceChildren(...[[t('Laagst', 'Lowest'), s?.min], [t('Gemiddeld', 'Average'), s?.avg], [t('Hoogst', 'Highest'), s?.max]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v === undefined ? '–' : tell(v) }))));
+  drawChart($('chart'), data, h, { name: track.name, unit: id === 'level' ? '%' : id === 'watt' ? ' W' : '°', show: tell, limits: part ? [[part.warm, t('warm', 'warm')], [part.hot, t('te heet', 'too hot')]] : [] });
+  const head = el('tr'); for (const word of [t('Periode', 'Period'), t('Laagst', 'Lowest'), t('Gemiddeld', 'Average'), t('Hoogst', 'Highest')]) head.append(el('th', { textContent: word }));
   $('table').replaceChildren(el('thead', {}, head), el('tbody', {}, ...tableRows(data, h).map((r) => el('tr', {}, ...r.map((v, i) => el('td', { textContent: i ? tell(v) : v }))))));
 }
 
@@ -290,16 +292,16 @@ function showHow(s) {
   const n = parts?.filter((p) => p.measured).length ?? 0, key = `${n}${s?.precise}${current().phone.id}`;
   if (key === howKey) return; howKey = key;
   const { phone, note } = current();
-  const kids = [el('h2', { textContent: source.live ? `${n} van de ${PARTS.length} onderdelen gemeten` : 'Gemeten of geschat' })];
-  kids.push(el('p', { textContent: 'Android geeft elke app de echte temperatuur van de batterij. De rest houden de meeste fabrikanten afgeschermd. Die onderdelen schat Graadje uit de batterij, de drukte van de processor, het laden en de helderheid. Een schatting herken je aan ±.' }));
+  const kids = [el('h2', { textContent: source.live ? t(`${n} van de ${PARTS.length} onderdelen gemeten`, `${n} of ${PARTS.length} parts measured`) : t('Gemeten of geschat', 'Measured or estimated') })];
+  kids.push(el('p', { textContent: t('Android geeft elke app de echte temperatuur van de batterij. De rest houden de meeste fabrikanten afgeschermd. Die onderdelen schat Graadje uit de batterij, de drukte van de processor, het laden en de helderheid. Een schatting herken je aan ±.', 'Android gives every app the real temperature of the battery. Most manufacturers keep the rest hidden. Graadje estimates those parts from the battery, processor load, charging and brightness. You can spot an estimate by the ±.') }));
   if (source.live && !s?.precise) {
-    const copy = el('button', { textContent: 'Kopieer', onclick: () => source.copy(COMMAND).then(() => { copy.textContent = 'Gekopieerd'; setTimeout(() => { copy.textContent = 'Kopieer'; }, 1800); }).catch(() => {}) });
-    kids.push(el('p', { textContent: 'Wil je meer echte metingen? Geef Graadje dan eenmalig toegang vanaf een computer. Zet USB-foutopsporing aan, sluit je telefoon aan en voer dit uit:' }),
+    const copy = el('button', { textContent: t('Kopieer', 'Copy'), onclick: () => source.copy(COMMAND).then(() => { copy.textContent = t('Gekopieerd', 'Copied'); setTimeout(() => { copy.textContent = t('Kopieer', 'Copy'); }, 1800); }).catch(() => {}) });
+    kids.push(el('p', { textContent: t('Wil je meer echte metingen? Geef Graadje dan eenmalig toegang vanaf een computer. Zet USB-foutopsporing aan, sluit je telefoon aan en voer dit uit:', 'Want more real readings? Give Graadje access once from a computer. Turn on USB debugging, connect your phone and run this:') }),
       el('div', { className: 'code' }, el('code', { textContent: COMMAND }), copy),
-      el('p', { textContent: 'Open Graadje daarna opnieuw. Welke onderdelen erbij komen, verschilt per fabrikant.' }));
+      el('p', { textContent: t('Open Graadje daarna opnieuw. Welke onderdelen erbij komen, verschilt per fabrikant.', 'Then open Graadje again. Which parts are added depends on the manufacturer.') }));
   }
-  if (source.live && s?.precise) kids.push(el('p', { textContent: 'Uitgebreid meten staat aan. Graadje toont alle sensoren die jouw fabrikant doorgeeft.' }));
-  if (!source.live) kids.push(el('p', { textContent: 'In de browser zie je voorbeeldwaarden, want een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel. Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.' }));
+  if (source.live && s?.precise) kids.push(el('p', { textContent: t('Uitgebreid meten staat aan. Graadje toont alle sensoren die jouw fabrikant doorgeeft.', 'Extended measuring is on. Graadje shows every sensor your manufacturer shares.') }));
+  if (!source.live) kids.push(el('p', { textContent: t('In de browser zie je voorbeeldwaarden, want een website mag de sensoren van je telefoon niet lezen. De Android-app doet dat wel. Een iPhone geeft geen enkele app temperaturen in graden. Je kunt iPhones hier wel bekijken, maar niet meten.', 'In the browser you see example values, because a website can’t read your phone’s sensors. The Android app can. An iPhone doesn’t give any app temperatures in degrees. You can look at iPhones here, but not measure them.') }));
   kids.push(el('p', { textContent: how(phone) }));
   if (note) kids.push(el('p', { textContent: `${note}.` }));
   $('how').replaceChildren(...kids);
@@ -313,20 +315,20 @@ function listPhones() {
   const q = $('search').value.trim().toLowerCase(), out = [];
   if (source.live && !q) {
     const b = el('button', { className: 'mine', onclick: () => choose(null) }, thumb(found?.phone.id || DEFAULT_ID),
-      el('span', {}, el('b', { textContent: realName() || 'Deze telefoon' }), el('small', { textContent: found ? 'Automatisch herkend' : 'Staat nog niet in de lijst, dus getoond als standaardtelefoon' })));
+      el('span', {}, el('b', { textContent: realName() || t('Deze telefoon', 'This phone') }), el('small', { textContent: found ? t('Automatisch herkend', 'Recognised automatically') : t('Staat nog niet in de lijst, dus getoond als standaardtelefoon', 'Not in the list yet, so shown as a standard phone') })));
     b.setAttribute('aria-pressed', !prefs.phone); out.push(b);
   }
   const brands = [...new Set(PHONES.map((p) => p.brand))];
   for (const brand of brands) {
     const hits = PHONES.filter((p) => p.brand === brand && `${p.brand} ${p.name}`.toLowerCase().includes(q));
     if (!hits.length) continue;
-    out.push(el('h3', { textContent: brand === 'Standaard' ? 'Staat je telefoon er niet bij?' : brand }), el('div', { className: 'grid' }, ...hits.map((p) => {
+    out.push(el('h3', { textContent: brand === 'Standaard' ? t('Staat je telefoon er niet bij?', 'Is your phone missing?') : brand }), el('div', { className: 'grid' }, ...hits.map((p) => {
       const b = el('button', { onclick: () => choose(p.id) }, thumb(p.id), el('span', { textContent: p.name }));
       b.setAttribute('aria-pressed', prefs.phone ? prefs.phone === p.id : !source.live && p.id === DEFAULT_ID);
       return b;
     })));
   }
-  if (!out.length) out.push(el('p', { className: 'none' }, 'Niets gevonden. ', el('button', { textContent: 'Gebruik de standaardtelefoon', style: 'text-decoration:underline;min-height:44px', onclick: () => choose(DEFAULT_ID) })));
+  if (!out.length) out.push(el('p', { className: 'none' }, t('Niets gevonden. ', 'Nothing found. '), el('button', { textContent: t('Gebruik de standaardtelefoon', 'Use the standard phone'), style: 'text-decoration:underline;min-height:44px', onclick: () => choose(DEFAULT_ID) })));
   $('phones').replaceChildren(...out);
 }
 const panel = (id) => { // een glazen paneel over de werktafel
@@ -352,7 +354,7 @@ $('flip').onclick = () => {
 };
 
 /** Graden op de telefoon aan of uit; uit zie je alleen het toestel. */
-const eye = toggle('Graden op de telefoon', () => setLabels(!prefs.labels));
+const eye = toggle(t('Graden op de telefoon', 'Temperatures on the phone'), () => setLabels(!prefs.labels));
 function setLabels(on) {
   prefs.labels = on; save(); $('labels').setAttribute('aria-pressed', on); eye.setAttribute('aria-checked', on);
   if (!on && selected) pick(null); else { placeDrops(); stage?.wake(400); }
@@ -398,7 +400,7 @@ function tab(name) {
   document.querySelector('.pages').scrollTop = 0;
   if (name === 'history') showHistory();
 }
-$('tabs').onclick = (e) => { const t = e.target.closest('[role=tab]'); if (t) tab(t.id.slice(4)); };
+$('tabs').onclick = (e) => { const b = e.target.closest('[role=tab]'); if (b) tab(b.id.slice(4)); };
 tab('parts');
 
 const arrows = (group) => group.addEventListener('keydown', (e) => {
@@ -416,22 +418,25 @@ const grounds = GROUNDS.map((g) => {
 });
 const markGround = () => GROUNDS.forEach((g, i) => { const on = g === groundById(prefs.ground); grounds[i].setAttribute('aria-checked', on); grounds[i].tabIndex = on ? 0 : -1; });
 function setGround(id) { prefs.ground = id; save(); markGround(); frame(); }
-const choices = el('div', { id: 'grounds' }, ...grounds); choices.setAttribute('role', 'radiogroup'); choices.setAttribute('aria-label', 'Achtergrond'); arrows(choices);
+const choices = el('div', { id: 'grounds' }, ...grounds); choices.setAttribute('role', 'radiogroup'); choices.setAttribute('aria-label', t('Achtergrond', 'Background')); arrows(choices);
 markGround();
-const backdrop = el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Achtergrond' })), choices);
-const sight = stage && el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Graden op de telefoon' }), eye), el('p', { textContent: 'Zet dit uit om alleen de telefoon te bekijken. Dat kan ook met het oog bovenin. Inzoomen doe je met twee vingers, of tik twee keer.' }));
+const backdrop = el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: t('Achtergrond', 'Background') })), choices);
+const sight = stage && el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: t('Graden op de telefoon', 'Temperatures on the phone') }), eye), el('p', { textContent: t('Zet dit uit om alleen de telefoon te bekijken. Dat kan ook met het oog bovenin. Inzoomen doe je met twee vingers, of tik twee keer.', 'Turn this off to see just the phone. The eye at the top does the same. Zoom in with two fingers, or double-tap.') }));
 setLabels(prefs.labels);
 if (!source.live) {
   source.scene = 'game';
   const list = el('select', { id: 'scene', onchange: () => { source.scene = list.value; update(); } }, ...SCENES.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === source.scene })));
-  extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: 'Voorbeeld' }), list, el('i', { className: 'chevron' })), el('p', { textContent: 'In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.' })));
+  extra.push(el('section', { className: 'card' }, el('label', { className: 'pick' }, el('span', { textContent: t('Voorbeeld', 'Example') }), list, el('i', { className: 'chevron' })), el('p', { textContent: t('In de browser zie je voorbeeldwaarden. Kies hier wat de telefoon aan het doen is.', 'In the browser you see example values. Choose what the phone is doing.') })));
 }
-if (stage) extra.push(el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Intro' }), el('button', { id: 'replay', className: 'soft', textContent: 'Speel af', onclick: () => replay() }))));
-const menu = settingsMenu({ root: $('menu'), source, extra, sight: [backdrop, ...(sight ? [sight] : [])], onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? 'Instellingen, er is een update' : 'Instellingen'); }, now: () => ({ parts, sample: last, peak }) });
+if (stage) extra.push(el('section', { className: 'card' }, el('div', { className: 'row' }, el('h3', { textContent: 'Intro' }), el('button', { id: 'replay', className: 'soft', textContent: t('Speel af', 'Play'), onclick: () => replay() }))));
+const tongue = choice(t('Taal', 'Language'), [['nl', 'Nederlands'], ['en', 'English']], setLanguage); tongue.set(LANG);
+const language = el('section', { className: 'card' }, el('h3', { textContent: t('Taal', 'Language') }), tongue.box);
+extra.unshift(language);
+const menu = settingsMenu({ root: $('menu'), source, extra, sight: [backdrop, ...(sight ? [sight] : [])], onTrack: () => showHistory(), onUpdate: (ready) => { $('open-settings').classList.toggle('new', ready); $('open-settings').setAttribute('aria-label', ready ? t('Instellingen, er is een update', 'Settings, update available') : t('Instellingen', 'Settings')); }, now: () => ({ parts, sample: last, peak }) });
 // De instellingen openen op het scherm van de telefoon zelf. Zonder 3D is het een gewoon paneel
 inst = stage && phoneScreen({
   dialog: $('settings'), stage, opener: () => (opener ??= $('open-settings')), hide: (all, labels) => { document.body.classList.toggle('picking', all); document.body.classList.toggle('lifted', labels); },
-  status: (bar) => { const level = last?.battery?.level; bar.firstChild.textContent = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); bar.lastChild.textContent = level === undefined || level === null ? '' : `${Math.round(level)}%`; },
+  status: (bar) => { const level = last?.battery?.level; bar.firstChild.textContent = new Date().toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }); bar.lastChild.textContent = level === undefined || level === null ? '' : `${Math.round(level)}%`; },
 });
 let opener = null;
 const openSettings = (by, to) => { opener = by; menu.reload(); menu.show(); if (inst && stage.phone) inst.open(to); else { plainSettings(); to?.scrollIntoView({ block: 'center' }); } };
@@ -495,11 +500,12 @@ new ResizeObserver(() => showHistory()).observe($('chart'));
 
 // Het lettertype staat ook in de tekeningen op de batterij, dus wacht daar heel even op
 const font = Promise.race([Promise.all([document.fonts?.load('500 20px "Geist Variable"'), document.fonts?.load('700 20px "Geist Variable"')]).catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
-const fresh = !introSeen(known);
+const fresh = !introSeen(known), switched = justSwitched();
 if (stage) stage.rise = 1; // onder beeld tot de opening hem ophaalt
 font.then(() => {
   hush = true; showPhone(); built = true; showView(true); run();
   if (stage && fresh) opening.play({ logoOnly: true, then: () => intro.start(true) }); else opening.play();
+  if (switched && !fresh) { opening.skip(); openSettings($('open-settings'), language); } // je was hier net bezig
 });
 addEventListener('resize', frame);
 wide.addEventListener('change', () => { document.body.classList.remove('sheet-open'); frame(); });

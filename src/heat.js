@@ -2,35 +2,36 @@
  * Alles over warmte: grenzen per onderdeel, kleuren, uitlezen van sensoren en
  * het schatten van onderdelen waar Android geen temperatuur van geeft.
  */
+import { t, LOCALE } from './taal.js';
 
 /** warm = begint op te vallen, hot = te heet voor dit onderdeel (°C) */
 export const PARTS = [
-  { id: 'battery', name: 'Batterij', cool: 18, warm: 38, hot: 44,
-    what: 'Slijt het snelst van warmte. Onder de 38° blijft hij het langst goed.' },
-  { id: 'soc', name: 'Processor', cool: 22, warm: 58, hot: 75,
-    what: 'Rekent alles uit en maakt de meeste warmte. Bij te veel hitte gaat hij vanzelf langzamer werken.' },
-  { id: 'memory', name: 'Geheugen', cool: 22, warm: 52, hot: 68,
-    what: 'Zit tegen de processor aan en warmt daardoor mee op.' },
-  { id: 'modem', name: 'Modem', cool: 22, warm: 50, hot: 65,
-    what: 'Regelt 4G, 5G en wifi. Wordt warm bij slecht bereik of als je een hotspot deelt.' },
-  { id: 'camera', name: 'Camera’s', cool: 20, warm: 44, hot: 55,
-    what: 'Worden warm bij lang filmen, vooral in 4K.' },
-  { id: 'display', name: 'Scherm', cool: 20, warm: 40, hot: 47,
-    what: 'Geeft warmte af als de helderheid hoog staat. Dit is de kant die je voelt.' },
-  { id: 'port', name: 'Laadpoort', cool: 20, warm: 42, hot: 52,
-    what: 'Warmt op tijdens snelladen. Haal de kabel los als hij echt heet wordt.' },
-  { id: 'speaker', name: 'Luidspreker', cool: 20, warm: 42, hot: 52,
-    what: 'Blijft meestal koel en volgt de temperatuur van de behuizing.' },
+  { id: 'battery', name: t('Batterij', 'Battery'), cool: 18, warm: 38, hot: 44,
+    what: t('Slijt het snelst van warmte. Onder de 38° blijft hij het langst goed.', 'Wears out fastest from heat. It lasts longest below 38°.') },
+  { id: 'soc', name: t('Processor', 'Processor'), cool: 22, warm: 58, hot: 75,
+    what: t('Rekent alles uit en maakt de meeste warmte. Bij te veel hitte gaat hij vanzelf langzamer werken.', 'Does all the computing and makes the most heat. If it gets too hot, it slows itself down.') },
+  { id: 'memory', name: t('Geheugen', 'Memory'), cool: 22, warm: 52, hot: 68,
+    what: t('Zit tegen de processor aan en warmt daardoor mee op.', 'Sits right against the processor, so it warms up along with it.') },
+  { id: 'modem', name: t('Modem', 'Modem'), cool: 22, warm: 50, hot: 65,
+    what: t('Regelt 4G, 5G en wifi. Wordt warm bij slecht bereik of als je een hotspot deelt.', 'Handles 4G, 5G and Wi-Fi. Gets warm when reception is poor or when you share a hotspot.') },
+  { id: 'camera', name: t('Camera’s', 'Cameras'), cool: 20, warm: 44, hot: 55,
+    what: t('Worden warm bij lang filmen, vooral in 4K.', 'Get warm during long recordings, especially in 4K.') },
+  { id: 'display', name: t('Scherm', 'Display'), cool: 20, warm: 40, hot: 47,
+    what: t('Geeft warmte af als de helderheid hoog staat. Dit is de kant die je voelt.', 'Gives off heat when brightness is high. This is the side you feel.') },
+  { id: 'port', name: t('Laadpoort', 'Charge port'), cool: 20, warm: 42, hot: 52,
+    what: t('Warmt op tijdens snelladen. Haal de kabel los als hij echt heet wordt.', 'Warms up during fast charging. Unplug the cable if it gets really hot.') },
+  { id: 'speaker', name: t('Luidspreker', 'Speaker'), cool: 20, warm: 42, hot: 52,
+    what: t('Blijft meestal koel en volgt de temperatuur van de behuizing.', 'Usually stays cool and follows the temperature of the housing.') },
 ];
 export const partById = (id) => PARTS.find((x) => x.id === id);
 
 /* ---------- Van graden naar niveau en kleur ---------- */
 
 export const STATES = [
-  { id: 'cool', name: 'Koel' },
-  { id: 'fine', name: 'Prettig' },
-  { id: 'warm', name: 'Warm' },
-  { id: 'hot', name: 'Te heet' },
+  { id: 'cool', name: t('Koel', 'Cool') },
+  { id: 'fine', name: t('Prettig', 'Fine') },
+  { id: 'warm', name: t('Warm', 'Warm') },
+  { id: 'hot', name: t('Te heet', 'Too hot') },
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -176,6 +177,6 @@ export function readParts(sample) {
 /** Het onderdeel dat het verst boven zijn eigen normaal zit. */
 export const hottest = (parts) => parts.reduce((a, b) => (b.level > a.level ? b : a));
 
-const nf = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nf = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** Schattingen krijgen geen cijfer achter de komma: die precisie is er niet. */
 export const fmt = (temp, measured = true) => (measured ? nf.format(temp) : String(Math.round(temp)));
