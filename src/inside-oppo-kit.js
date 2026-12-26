@@ -8,18 +8,18 @@ import { shape, box, wire, pixel, TIN, MIX, ICE } from './inside-pixel-kit.js';
 export { shape, box, wire, TIN, MIX, ICE };
 export const B4 = (q, r = 0.4) => box(q[0], q[1], q[2], q[3], r);
 const pts = (s, r = 0.4) => (s.length === 4 && typeof s[0] === 'number' ? B4(s, r) : shape(s, r));
-const bounds = (s) => [Math.min(...s.map((q) => q[0])), Math.min(...s.map((q) => q[1])), Math.max(...s.map((q) => q[0])), Math.max(...s.map((q) => q[1]))];
+export const bounds = (s) => [Math.min(...s.map((q) => q[0])), Math.min(...s.map((q) => q[1])), Math.max(...s.map((q) => q[0])), Math.max(...s.map((q) => q[1]))];
 const random = (seed) => { let q = seed; return () => ((q = (q * 16807) % 2147483647) / 2147483647); };
 
 /* ---------- De soorten onderdelen: [materiaal, onder, boven, afronding, tekenen] ---------- */
-const TONES = { silver: ['#d2d3d5', '#b4b6ba'], tin: ['#cbc8c0', '#b3afa6'], gold: ['#d5c29b', '#b99f70'], white: ['#e8e6e0', '#d5d2ca'], dark: ['#57585d', '#3f4045'], alu: ['#c4c2bd', '#9c9a95'], brown: ['#9a7442', '#7d5b30'] };
+export const TONES = { silver: ['#d2d3d5', '#b4b6ba'], tin: ['#cbc8c0', '#b3afa6'], gold: ['#d5c29b', '#b99f70'], white: ['#e8e6e0', '#d5d2ca'], dark: ['#57585d', '#3f4045'], alu: ['#c4c2bd', '#9c9a95'], brown: ['#9a7442', '#7d5b30'] };
 
-function sheen(k, s, tone, rim = 'rgba(255,255,255,.85)') {
+export function sheen(k, s, tone, rim = 'rgba(255,255,255,.85)') {
   const { p } = k, [a, b] = TONES[tone] ?? [tone, tone], [x0, y0, x1, y1] = bounds(s);
   p.fill(s, p.grad(x0, y0, x1, y1, [[0, a], [0.55, b], [1, a]])); p.brush(s, x0, x1, 0.06, 13); p.line(s, rim, 0.3); p.line(s, 'rgba(50,46,40,.55)', 0.1);
 }
 
-const TYPES = {
+export const TYPES = {
   /** Zilveren afschermkap. o: tone, qr [x, y, maat], dots, pin [x, y], marks [[x0, y0, x1, y1]] */
   can: ['metal', 0.4, 1.35, 0.25, (k, px, s, o) => {
     sheen(k, s, o.tone ?? 'silver'); if (o.dots) px.dimples(s, 0.9, 'rgba(255,255,255,.34)', 0.1);
@@ -145,14 +145,14 @@ function battery(k, px, o) {
 
 /**
  * d: places, tubes, glass, well (vorm van de holte), board [vormen], parts [[soort, vorm, opties]], battery, posts [[x, y]] (schroefdraadbussen),
- * screws [[x, y]], cables [[punten, kleur, dikte]], chips, fields, gold [[x0, y0, x1, y1]] (contacten op het frame), extra(k, px) en over(k, px).
+ * rim (vaste kleur van de rand), screws [[x, y]], cables [[punten, kleur, dikte]], chips, fields, gold [[x0, y0, x1, y1]] (contacten op het frame), extra(k, px) en over(k, px).
  */
 export function oppo(d) {
   const parts = d.parts.map(([type, s, o = {}]) => { const [mat, z0, z1, round, draw] = TYPES[type]; return { mat: o.mat ?? mat, z0: o.z?.[0] ?? z0, z1: o.z?.[1] ?? z1, round, draw, o, s: pts(s, o.r ?? (type === 'can' || type === 'black' || type === 'copper' ? 0.5 : 0.4)) }; });
   const BASE = new Set(['print', 'metal', 'cell']), boards = d.board.map((q) => shape(q, 0.5)), cell = box(...d.battery.box, d.battery.round ?? 1);
   const cables = (d.cables ?? []).map(([mid, col, w = 0.7]) => ({ mid, col, w, s: wire(mid, w) }));
   return {
-    tone: true, places: d.places, sockets: [], tubes: d.tubes, glass: d.glass ?? '#4f9f86', prisms: [],
+    tone: true, places: d.places, sockets: [], tubes: d.tubes, glass: d.glass ?? '#4f9f86', prisms: (d.prisms ?? []).map(([q, h]) => [pts(q, 0.7), h]),
     pieces: [
       ...boards.map((s) => [s, 'floor', 0.4, 'print']),
       [cell, 'floor', d.battery.z ?? 2, 'cell', 0.6],
@@ -162,7 +162,7 @@ export function oppo(d) {
     chips: d.chips ?? [], fields: d.fields ?? [], screws: [],
     base(k) {
       const px = pixel(k), { p, g, B, D, O, path } = k;
-      g.fillStyle = k.tone ?? '#c9ccd1'; g.fillRect(0, 0, 90, 180); g.fillStyle = p.grad(0, 0, 77, 164, [[0, 'rgba(255,255,255,.24)'], [0.3, 'rgba(0,0,0,.08)'], [0.6, 'rgba(255,255,255,.14)'], [1, 'rgba(0,0,0,.12)']]); g.fillRect(0, 0, 90, 180);
+      g.fillStyle = d.rim ?? k.tone ?? '#c9ccd1'; g.fillRect(0, 0, 90, 180); g.fillStyle = p.grad(0, 0, 77, 164, [[0, 'rgba(255,255,255,.24)'], [0.3, 'rgba(0,0,0,.08)'], [0.6, 'rgba(255,255,255,.14)'], [1, 'rgba(0,0,0,.12)']]); g.fillRect(0, 0, 90, 180);
       const well = shape(d.well, 1.2); p.fill(well, d.wellCol ?? '#1b1c20'); p.line(well, 'rgba(0,0,0,.6)', 0.4);
       d.under?.(k, px);
       boards.forEach((s, i) => k.board(s, d.pcb ?? ['#2a2621', 'rgba(150,132,104,.24)', 'rgba(0,0,0,.45)'], 87 + i * 13, 300));

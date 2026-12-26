@@ -25,7 +25,15 @@ import { fairphone5 } from './inside-fairphone5.js';
 import { fairphone6 } from './inside-fairphone6.js';
 import { xiaomi15 } from './inside-xiaomi15.js';
 import { nothing3a } from './inside-nothing3a.js';
+import { Lights } from './lights.js';
 import { nothing1 } from './inside-nothing1.js';
+import { nothing3 } from './inside-nothing3.js';
+import { nothing2a, nothing2aplus } from './inside-nothing2a.js';
+import { nothing3apro } from './inside-nothing3apro.js';
+import { nothing3alite } from './inside-nothing3alite.js';
+import { nothing4b } from './inside-nothing4b.js';
+import { nothing4a } from './inside-nothing4a.js';
+import { nothing4apro } from './inside-nothing4apro.js';
 import { xiaomi14 } from './inside-xiaomi14.js';
 import { oneplus12 } from './inside-oneplus12.js';
 import { oneplus13 } from './inside-oneplus13.js';
@@ -85,7 +93,7 @@ import { buildDeck } from './decks.js';
 import { buildApple, buildAppleFront } from './apple3d.js';
 
 const INSIDES = { s25: [buildInsideS25, layoutS25], s25plus: [buildInsideS25, layoutS25], a57: [buildInsideA57, layoutA57] };
-for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, oneplus13, findx10promax, findx10, findx9, findx9pro, findx9ultra, oneplus15, oneplus13r, oneplusnord5, oneplusnordce5, oneplus15r, xiaomi15, xiaomi14, nothing3a, nothing1, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
+for (const [kind, model] of Object.entries({ s25ultra, s24, s24plus, s24ultra, s23, s23ultra, a56, a55, a16, s26, s26plus, s26ultra, s26fe, pixel10, pixel10pro, pixel10proxl, pixel10a, pixel10fold, pixel9proxl, pixel9pro, pixel9, pixel9a, pixel8pro, pixel8, fairphone5, fairphone6, oneplus12, oneplus13, findx10promax, findx10, findx9, findx9pro, findx9ultra, oneplus15, oneplus13r, oneplusnord5, oneplusnordce5, oneplus15r, xiaomi15, xiaomi14, nothing3a, nothing1, nothing3, nothing2: nothing3, nothing2a, nothing2aplus, nothing3apro, nothing3alite, nothing4a, nothing4apro, nothing4b, iphone14, iphone14plus, iphone15, iphone15plus, iphone16, iphone16plus, iphone17, iphone16e, iphone17e, iphoneair, iphoneduo, iphoneduo2, iphone16pro, iphone16promax, iphone14pro, iphone14promax, iphone15pro, iphone15promax, iphone17pro, iphone17promax, iphone18pro, iphone18promax, zfold8, zfold8b, zfold8ultra, zfold8ultrab, zfold7, zfold7b, zflip8, zflip8b, zflip7, zflip7b, zflip7fe, zflip7feb })) INSIDES[kind] = [(o) => assemble({ ...o, model }), (_, lenses) => place(model, lenses)];
 const ICONS = { apple: siApple, google: siGoogle, samsung: siSamsung, oneplus: siOneplus, xiaomi: siXiaomi, fairphone: siFairphone };
 const V = (x) => new THREE.Color(x);
 const lum = (hex) => { const k = V(hex); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
@@ -916,8 +924,9 @@ export function buildPhone(ph, color, shared) {
     m.map = t; add(exterior, new THREE.PlaneGeometry(14.6, 6.4), m, 0.6, Y(ph.logo.y * H + (ph.marks === true ? 13.7 : ph.marks)), face + 0.02);
   }
 
+  const lights = new Lights();
   if (ph.deck) buildDeck(ph, color, {
-    add, X, Y, base: face, M, outside, tex, group: exterior, logo: (w) => logoMesh({ icon: 'fairphone', w }, M.logo, color),
+    add, X, Y, base: face, M, outside, tex, group: exterior, lights, logo: (w) => logoMesh({ icon: 'fairphone', w }, M.logo, color),
     // Metalen stuk van de ronde rand, waar het achterglas niet omheen loopt
     wrap: (side, y0, y1, mat) => { const s = side === 'left' ? -1 : 1, q = [{ x: (s * W) / 2, y: Y(s < 0 ? y0 : y1), nx: s, ny: 0 }, { x: (s * W) / 2, y: Y(s < 0 ? y1 : y0), nx: s, ny: 0 }]; shell.add(new THREE.Mesh(sweep(q, [profile(0.03).at(-1)], { from: 0, to: 0.5 }), mat)); },
   });
@@ -1121,7 +1130,7 @@ export function buildPhone(ph, color, shared) {
   screen.userData.part = 'display'; targets.push(screen);
 
   return {
-    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, size: { W, H, T }, fold, bezel: bz, mid,
+    root, shell, lid: ph.front ? front : exterior, side: ph.front ? -1 : 1, exterior, internals, lay, anchors, targets, screen, lights, size: { W, H, T }, fold, bezel: bz, mid,
     dispose() {
       const keep = new Set([...Object.values(sharedTex), ...Object.values(sharedTex.eyes)]);
       root.traverse((o) => {

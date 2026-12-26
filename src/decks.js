@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { outline, sweep, slab, ring, disc, lensDisc, canvasTexture } from './shapes.js';
 import { marble } from './backs.js';
+import { NOTHING_DECKS } from './decks-nothing.js';
+import { lamps } from './lights.js';
 
 const TAU = Math.PI * 2, FONT = '"Geist Variable", sans-serif';
 const circ = (r, seg = 40) => outline(r * 2, r * 2, r, 2, seg);
@@ -100,6 +102,7 @@ const capsule = (g, [x0, y0, x1, y1], fill, line) => { g.beginPath(); g.roundRec
 const MAIN = { well: 0.66, iris: 0.36, coat: 'blue', sheen: 0.06, wall: '#202126' }, WIDE = { well: 0.6, iris: 0.3, coat: 'teal', sheen: 0.06, wall: '#202126' }, PERI = { box: [0.58, 0.62], iris: 0.4, coat: 'blue' }, DIM = { well: 0.55, iris: 0.26, coat: 'grey', sheen: 0.04 };
 
 const DECKS = {
+  ...NOTHING_DECKS({ eye: (...q) => eye(...q), raise: (...q) => raise(...q), sheet: (...q) => sheet(...q), circ, outline }),
   findx10(k, color) {
     const body = k.gloss(color.isle), black = k.gloss('#0b0b0d'), steel = k.metal(color.ring ?? '#8b8e94', 0.22);
     raise(k, [1.9, 2.2, 70.4, 51.4], 12, 0.42, k.ink(color.isle, 0.15));
@@ -270,9 +273,10 @@ const xiaomiGlass = (cx, cy, w, h, flash, silver) => canvasTexture(Math.round(w 
   g.beginPath(); g.arc(26.9, 42.7, 0.42, 0, TAU); g.fillStyle = silver ? '#26272a' : '#26272b'; g.fill();
 });
 
-export function buildDeck(ph, color, { add, X, Y, base, M, outside, tex, group, logo, wrap }) {
+export function buildDeck(ph, color, { add, X, Y, base, M, outside, tex, group, logo, wrap, lights }) {
   const put = (geo, mat, x, y, z) => add(group, geo, mat, x, y, base + z);
   const k = {
+    ...lamps(lights, { put, X, Y, outside }),
     M, X, Y, outside, color,
     metal: (c, rough) => outside({ color: c, metalness: 0.95, roughness: rough }, 0.8),
     gloss: (c) => outside({ color: c, metalness: 0.2, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03 }, 0.7, true),

@@ -24,6 +24,14 @@ const FROM = {
   oneplusnord5: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten en de folie over de batterij zijn weggelaten.'],
   oneplusnordce5: ['foto’s uit OnePlus’ eigen reparatiehandleiding', 'De afdekplaten en de folie over de batterij zijn weggelaten.'],
   nothing1: ['reparatiefoto’s van iFixit', 'De plaat met de lichtstrips en de draadloze oplader, en de kapjes over de printplaat, zijn weggelaten.'],
+  nothing3: ['foto’s uit Nothings eigen reparatiehandleiding', 'De plaat met de Glyph Matrix en de draadloze oplader is weggelaten.'],
+  nothing2a: ['reparatiefoto’s van iFixit', 'De platen met de lichtstrips en de antennes zijn weggelaten; de brede lintkabel over de batterij ligt nog op zijn plek.'],
+  nothing2aplus: ['reparatiefoto’s van de (2a) van iFixit', 'De Plus is vanbinnen hetzelfde gebouwd. De platen met de lichtstrips en de antennes zijn weggelaten.'],
+  nothing3apro: ['foto’s uit Nothings eigen reparatiehandleiding', 'De platen met de lichtstrips en de antennes zijn weggelaten.'],
+  nothing3alite: ['de reparatiehandleiding van zijn tweelingbroer, de CMF Phone 2 Pro', 'Van de (3a) Lite zelf bestaat geen handleiding: de twee delen hun maat, chip, batterij en indeling. De kleine macrocamera is een inschatting.'],
+  nothing4a: ['foto’s uit Nothings eigen reparatiehandleiding', 'De plaat met de lampjes is weggelaten.'],
+  nothing4apro: ['foto’s uit Nothings eigen reparatiehandleiding', 'De camera-ruit met de Glyph Matrix is weggelaten.'],
+  nothing4b: ['de (3a) Lite, want van binnen zijn van dit toestel nog geen foto’s te vinden', 'Dit binnenwerk is dus een inschatting; de camera’s zitten wel op hun echte plek.'],
   nothing3a: ['foto’s uit Nothings eigen reparatiehandleiding', 'De platen met de lichtstrips en de antennes zijn weggelaten.'],
 };
 

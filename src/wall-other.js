@@ -4,6 +4,8 @@
  * Rechte foto's zijn er van OnePlus 13 (blauw en zand), OnePlus 12 (licht en donker), Xiaomi 14 (groen),
  * Xiaomi 15 (oranje met paars, en zilver), Nothing 1 en 3a en beide Fairphones. De andere kleuren zijn daarvan afgeleid.
  */
+import { NOTHING_WALLS } from './wall-nothing.js';
+
 const TAU = Math.PI * 2;
 const lin = (g, x0, y0, x1, y1, list) => { const q = g.createLinearGradient(x0, y0, x1, y1), c = list.split(' '); c.forEach((v, i) => { const [col, at] = v.split('@'); q.addColorStop(at === undefined ? i / (c.length - 1) : +at, `#${col}`); }); return q; };
 const rad = (g, x, y, r, list) => { const q = g.createRadialGradient(x, y, 0, x, y, r), c = list.split(' '); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), `#${v}`)); return q; };
@@ -156,7 +158,7 @@ const WALLS = {
   ...Object.fromEntries(Object.entries(FIND).map(([n, [draw, ink, shadow]]) => [n, [tall, draw, ink, shadow]])),
   op13blue: [op13, crystal(CRYSTAL.blue), LIGHT, 'rgba(24,52,78,.75)'], op13dune: [op13, crystal(CRYSTAL.dune), LIGHT, 'rgba(84,44,24,.75)'], op13ash: [op13, crystal(CRYSTAL.ash), LIGHT, 'rgba(20,20,26,.75)'], op12light: [op12, glass(false), LIGHT], op12dark: [op12, glass(true), LIGHT],
   x14green: [x14, loops(LOOP.green), DARK], x14black: [x14, loops(LOOP.black), DARK], x14white: [x14, loops(LOOP.white), DARK], x14pink: [x14, loops(LOOP.pink), DARK], x15: [x15, sunset, LIGHT], x15silver: [[14, 12, 272, 770], liquid, DARK],
-  nothing: [[948, 42, 1802, 1932], nothing, LIGHT], nothing1: [[34, 32, 590, 1268], anemone, DARK], fair5: [[714, 133, 1135, 1056], drop, LIGHT], fair6: [[135, 37, 676, 1218], fern, LIGHT],
+  nothing: [[948, 42, 1802, 1932], nothing, LIGHT], nothing1: [[34, 32, 590, 1268], anemone, DARK], ...NOTHING_WALLS, fair5: [[714, 133, 1135, 1056], drop, LIGHT], fair6: [[135, 37, 676, 1218], fern, LIGHT],
 };
 /** Tekent de achtergrond over een scherm van w bij h mm en geeft de kleur van de klok terug, met zo nodig een schaduw erachter. */
 export function otherWall(g, w, h, name) {

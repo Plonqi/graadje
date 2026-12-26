@@ -2,6 +2,8 @@
  * Ruggen met een eigen tekening: marmer, leer, hout, golven en de doorzichtige ruggen van Nothing en Fairphone.
  * Getekend in mm, van achteren gezien; `k` is het aantal beeldpunten per mm.
  */
+import { NOTHING_ART } from './backs-nothing.js';
+
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const TAU = Math.PI * 2, FONT = '"Geist Variable", sans-serif';
 
@@ -162,6 +164,7 @@ export const OTHER_ART = {
   }, { k: 8 }),
   nothing: Object.assign(nothing, { k: 14 }),
   nothing1: Object.assign(nothing1, { k: 14 }),
+  ...NOTHING_ART,
   fair5clear: Object.assign(fair5clear, { k: 12 }),
   /** Verzonken vlak onderaan de Fairphone (Gen. 6). */
   fair6: Object.assign((g, W, H, c, color) => {

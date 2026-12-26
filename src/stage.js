@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { buildPhone } from './phone3d.js';
 import { outline, sweep, canvasTexture } from './shapes.js';
 import { rampRgb, clamp } from './heat.js';
+import { PLAY } from './lights.js';
 import { GlassLayer } from './glass.js';
 import { cutouts, innerHole } from './onphone.js';
 
@@ -44,7 +45,7 @@ export class Stage {
     this.now = { yaw: HOME.yaw, pitch: HOME.pitch, open: 0, heat: 0, fold: 0, near: 0, span: 1, zx: 0, zy: 0 }; // span = het deel van het beeld dat je ziet, zx en zy = waar dat begint
     this.speed = 0;
     this.to = { ...this.now };
-    this.levels = {}; this.shown = {};
+    this.levels = {}; this.shown = {}; this.lit = true; this.glow = 1; this.beat = PLAY; this.rows = this.charge = null;
     this.selected = null;
     this.markers = [];
     this.controls();
@@ -100,7 +101,7 @@ export class Stage {
   setPhone(ph, color, { keepPose = true } = {}) {
     if (this.phone) { this.pivot.remove(this.phone.root); this.phone.dispose(); this.markers = []; }
     this.phone = buildPhone(ph, color, this.shared); this.spec = ph; this.slow = 0; this.settled = performance.now() + 3500;
-    this.pivot.add(this.phone.root);
+    this.pivot.add(this.phone.root); for (const b of this.phone.lights.boards) b.rows = this.rows;
     const { W, H } = this.phone.size, { fold } = this.phone;
     this.shared.uSize.value.set(W, H); if (!fold || (this.borrowed && !fold.tall)) { this.now.fold = this.to.fold = 0; this.borrowed = false; }
     if (fold?.tall && this.to.near && !this.to.fold) { this.now.fold = this.to.fold = 1; this.borrowed = true; }
@@ -429,6 +430,10 @@ export class Stage {
       this.shown[id] += d * (1 - Math.exp(-dt * 3)); repaint = busy = true;
     }
     if (repaint) this.paintHeat();
+    if (this.phone?.lights.any) { // de lichten op de rug: alleen meetekenen zolang er iets beweegt
+      if (this.beat < PLAY) { this.beat = Math.min(PLAY, this.beat + dt); busy = true; }
+      const d = (this.lit ? 1 : 0) - this.glow; if (d) { this.glow = Math.abs(d) < 0.01 ? +this.lit : this.glow + d * (1 - Math.exp(-dt * 9)); busy = true; }
+    }
     return busy;
   }
 
@@ -445,6 +450,7 @@ export class Stage {
       yaw += (front - yaw) * s; pitch += -pitch * s + 0.16 * swing; roll = -(Math.PI / 2) * s * this.closeup().roll - 0.05 * swing; open *= shut; heat *= shut;
     }
     this.pivot.rotation.set(pitch, yaw, roll);
+    if (p.lights.any) { p.lights.dim = clamp(1 - heat * 1.2); p.lights.on = this.glow; p.lights.level = this.charge; p.lights.t = this.beat; p.lights.apply(); }
     // Het achterglas komt los, tilt op en verdwijnt
     p.lid.position.z = open * open * 46 * p.side;
     this.lift(p.lid, this.fadeMats, open);
@@ -468,8 +474,16 @@ export class Stage {
     for (const [m, q] of mats) {
       const clear = alpha < 0.995 || q.clear;
       if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
-      m.opacity = alpha * q.base; m.depthWrite = q.write && (!clear || alpha > 0.5);
+      m.opacity = alpha * q.base * (m.userData.glow ?? 1); m.depthWrite = q.write && (!clear || alpha > 0.5);
     }
+  }
+
+  /** De lichten van een Nothing Phone aan of uit; aan begint met een spelletje. */
+  setLights(on, play = on) { this.lit = !!on; if (this.calm) this.glow = +this.lit; if (play && on && !this.calm) this.beat = 0; this.kick(); }
+  /** Wat er op de Glyph Matrix staat (regels), en hoe vol de batterij is als hij laadt (0 tot 1). */
+  setReadout(rows, charge = null) {
+    this.rows = rows; const same = this.charge === charge && this.phone?.lights.boards.every((b) => String(b.rows) === String(rows)); this.charge = charge;
+    for (const b of this.phone?.lights.boards ?? []) b.rows = rows; if (!same && this.phone?.lights.any) this.kick();
   }
 
   /** Schermpositie van een onderdeel, voor de druppels. */
