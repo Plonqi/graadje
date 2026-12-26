@@ -4,7 +4,7 @@ Lees dit eerst. De app is af; er komen alleen nog updates. Praat Nederlands met 
 
 ## Stand van zaken
 
-- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.11, code 28).
+- Online: de versie in `uitgave/versie.json` (26 december 2026: 2.12, code 29).
 - 81 modellen, buiten allemaal nagemeten; waarvan het binnenwerk komt staat in de tabel in `README.md` en in `src/how.js`. Bij benadering: `standaard` (een toestel dat de app niet kent) en het binnenwerk van de Nothing Phone (2) en (4b), waar geen bruikbare foto's van te vinden waren.
 - Wat nog een inschatting is: waar chips onder een afschermkap zitten, en de schermachtergrond van sommige kleuren (zie bovenin `src/wall-pixel9.js` en `src/wall-other.js`).
 - Zes achtergronden, te kiezen bij Instellingen: de blauwe mat (standaard), eikenhout, marmer, snijmat, leisteen en leer. Het gereedschap (pincet, spudger, schroefjes) ligt alleen op de blauwe mat.
@@ -33,6 +33,7 @@ De APK moet ondertekend zijn met de sleutel met SHA-256 `feb9ed7b9dddf4560f6da11
 
 - Hij staat **niet** in deze repository en mag er ook nooit in, want die is openbaar.
 - De gebruiker heeft hem als bestand `debug.keystore` gekregen. Staat hij niet in `~/.android/debug.keystore`, vraag de gebruiker dan dat bestand bij het gesprek te voegen en zet het daar neer. Doe dat vóór het bouwen: Gradle maakt anders stil een nieuwe.
+- Controleer hem niet apart en begin er niet over: dat wil de gebruiker niet. `tools/uitgave.sh` kijkt er vanzelf naar.
 
 ## Afspraken
 
@@ -64,7 +65,7 @@ Android-schil in Java met een WebView; de interface staat in `web/`, de bron in 
 
 **Lichten** (`src/lights.js`). In een deck: `k.beam(lijn, breedte, {zones, at, meter})` voor een strip, `k.led(punten)` voor een lampje, `k.matrix(...)` voor het ronde schermpje. `at` is wanneer hij in het patroon aan de beurt is, `meter: true` laat hem bij het laden de batterij aangeven. `stage.setLights()` en `setReadout()` sturen ze aan, de knop zit in `main.js`, en `tools/controle/lichten.cjs` klikt alles door.
 
-**Intro** (`src/intro.js`). Vier stappen (`STEPS` is de tekst, `ACTS` wat de telefoon doet), één keer bij het openen (`intro-gezien` in de opslag) en daarna via Instellingen. Zolang hij speelt bewaart `main.js` geen keuzes (`own`) en bepaalt `blend` hoeveel ruimte de kaart krijgt. De andere controles slaan hem over (`hulp.cjs`); `intro.cjs` test hem en `intro-film.cjs` maakt er beelden van. Staat nog niet online: er is nog geen nieuwe `uitgave/` mee gemaakt.
+**Intro** (2.12, `src/intro.js`). Vier stappen (`STEPS` is de tekst, `ACTS` wat de telefoon doet), één keer bij het openen (`intro-gezien` in de opslag) en daarna via Instellingen. Zolang hij speelt bewaart `main.js` geen keuzes (`own`) en bepaalt `blend` hoeveel ruimte de kaart krijgt. De andere controles slaan hem over (`hulp.cjs`); `intro.cjs` test hem en `intro-film.cjs` maakt er beelden van.
 
 **Uitklappen** (`src/fold3d.js`, `fold` op het toestel). `tall: true` is een Flip (scharnier onder), anders een Fold. `fold.open.inside` is het binnenwerk van de tweede helft (`slot: 1`). Bij een Fold is die getekend van voren met het scharnier links (`front: true`), bij een Flip met het scharnier boven. `holds` zijn onderdelen die in de tweede helft zitten: bij een Flip de laadpoort. Een dichte Flip klapt eerst open als je de instellingen opent (`borrowed` in `src/stage.js`).
 

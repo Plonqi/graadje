@@ -12,6 +12,7 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 
 De temperaturen op deze beelden zijn voorbeelden.
 
+- **Intro**: de eerste keer laat je eigen telefoon in vier stappen zien wat de app kan. Opnieuw afspelen kan bij Instellingen.
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.

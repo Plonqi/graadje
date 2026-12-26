@@ -1,9 +1,8 @@
 {
-  "versie": "2.11",
-  "code": 28,
+  "versie": "2.12",
+  "code": 29,
   "nieuw": [
-    "Tien Nothing Phones erbij: de (1), (2), (2a), (2a) Plus, (3), (3a) Pro, (3a) Lite, (4a), (4a) Pro en (4b)",
-    "De lichten op de rug werken: tik erop, of op de knop Lichten. Aan de lader zie je hoe vol de batterij is",
-    "Het ronde schermpje van de (3) en (4a) Pro toont graden, batterij en klok"
+    "Een intro met animaties: je eigen telefoon draait de mat op, gaat open, kleurt op en doet voor hoe je draait en inzoomt",
+    "Je ziet hem één keer vanzelf. Opnieuw afspelen kan bij Instellingen, onder Intro"
   ]
 }
