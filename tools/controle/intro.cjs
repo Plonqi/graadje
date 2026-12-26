@@ -6,7 +6,7 @@ const ok = (n, v) => console.log(v ? 'goed ' : 'FOUT ', n);
   const open = async (calm, prefs = {}) => {
     const p = await (await b.newContext({ viewport: { width: +W, height: +H }, reducedMotion: calm ? 'reduce' : 'no-preference' })).newPage();
     p.on('pageerror', (e) => ok(e.message, false)); p.on('console', (m) => m.type() === 'error' && ok(m.text().slice(0, 200), false));
-    await p.goto(`file://${ROOT}/web/index.html`); await p.evaluate((q) => localStorage.setItem('graadje', q), JSON.stringify({ phone: id, ...prefs })); await p.reload(); await p.waitForTimeout(1200); return p;
+    await p.goto(`file://${ROOT}/web/index.html`); await p.evaluate((q) => { localStorage.setItem('graadje', q); localStorage.setItem('intro-gezien', '0'); }, JSON.stringify({ phone: id, ...prefs })); await p.reload(); await p.waitForTimeout(1200); return p;
   };
   const shot = (p, n) => p.screenshot({ path: `${S}/intro-${id}-${W}-${n}.png` }), saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('graadje')));
   const step = (p) => p.evaluate(() => +document.getElementById('intro').dataset.step), away = (p) => p.evaluate(() => document.getElementById('intro').hidden);
@@ -34,7 +34,7 @@ const ok = (n, v) => console.log(v ? 'goed ' : 'FOUT ', n);
   await p.context().close();
 
   // Met beweging: snel doortikken en alles laten uitspelen
-  p = await open(false); await p.waitForTimeout(3500); await shot(p, 'a');
+  p = await open(false); await p.waitForSelector('#intro'); await p.waitForTimeout(3500); await shot(p, 'a');
   await p.mouse.click(+W / 2, 200); await p.waitForTimeout(6000); ok('tik ernaast gaat verder', (await step(p)) === 1); ok('graden zijn opgekomen', (await fits(p)).n === 8); await shot(p, 'b');
   await p.click('#intro .main'); await p.waitForTimeout(300); await p.click('#intro .main'); await p.waitForTimeout(300); await p.click('#intro .main'); await p.waitForTimeout(6000);
   ok('snel doortikken komt goed uit', (await away(p)) && (await p.locator('.drop:not(.off)').count()) === 8 && !/touring|arriving|popping/.test(await p.evaluate(() => document.body.className))); await shot(p, 'c');

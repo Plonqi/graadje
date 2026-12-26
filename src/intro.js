@@ -1,7 +1,8 @@
 /*
  * De intro: vier stappen met je eigen telefoon in de hoofdrol. Hij draait de mat op, gaat open,
  * kleurt op van koel naar warm en laat zien hoe je draait en inzoomt.
- * Speelt één keer vanzelf af, en daarna alleen vanuit Instellingen. Alles stopt vanzelf: na elke
+ * Speelt één keer vanzelf af voor wie Graadje nog niet kent, en daarna alleen vanuit Instellingen.
+ * Wat je bij elke start ziet, staat in opening.js. Alles stopt vanzelf: na elke
  * beweging staat het beeld stil, want de app mag je telefoon niet opwarmen.
  */
 import { glass } from './glass.js';
@@ -9,10 +10,29 @@ import { rampCss } from './heat.js';
 import { el } from './widget.js';
 
 const SEEN = 'intro-gezien';
-export const introSeen = () => { try { return !!localStorage.getItem(SEEN); } catch { return true; } }; // zonder opslag kwam hij elke keer terug
+/** Heeft deze gebruiker de intro al gehad? `known`: er waren al keuzes bewaard, dus het is geen nieuw iemand. */
+export function introSeen(known) {
+  try {
+    let v = localStorage.getItem(SEEN);
+    if (v === null) localStorage.setItem(SEEN, v = known ? '1' : '0'); // 0 = begonnen maar nog niet af: dan komt hij terug
+    return v !== '0';
+  } catch { return true; } // zonder opslag kwam hij elke keer terug
+}
 
-const TURN = Math.PI * 2;
-const soft = (t) => t * t * (3 - 2 * t), land = (t) => 1 - (1 - t) ** 4;
+/** Bewegingen die je kunt afbreken. move roept fn(0 tot 1) aan bij elk beeld, en komt nooit klaar na stop(). */
+export function mover(calm) {
+  let turn = 0;
+  const move = (ms, fn) => new Promise((ready) => {
+    const mine = turn; if (calm) { fn(1); ready(); return; }
+    let t0 = null;
+    const step = (t) => { if (mine !== turn) return; t0 ??= t; const k = Math.min(1, (t - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(step); else ready(); };
+    requestAnimationFrame(step);
+  });
+  return { move, pause: (ms) => move(ms, () => {}), stop: () => { turn++; } };
+}
+
+export const TURN = Math.PI * 2, land = (t) => 1 - (1 - t) ** 4;
+const soft = (t) => t * t * (3 - 2 * t);
 
 const STEPS = [
   { title: 'Welkom bij Graadje', text: 'Zie hoe warm je telefoon is, op elk onderdeel.' },
@@ -49,17 +69,9 @@ export function makeIntro({ stage, calm, show, place, done }) {
   body.append(root);
   glass(card, { bezel: 34, bend: 64, blur: 9, milk: 0.5, light: 0.66 }); glass(skip, { bezel: 20, bend: 34, blur: 2.4, milk: 0.4, light: 0.5 });
 
-  let at = -1, on = false, turn = 0; // turn telt op bij elke stap: een oude beweging merkt zo dat hij moet stoppen
+  let at = -1, on = false; const { move, pause, stop } = mover(calm);
   const rest = [...document.querySelectorAll('#stage, #top, #dock, #sheet')];
 
-  /** Roept fn(0 tot 1) aan bij elk beeld. Komt nooit klaar als er intussen een andere stap begon. */
-  const move = (ms, fn) => new Promise((ready) => {
-    const mine = turn; if (calm) { fn(1); ready(); return; }
-    let t0 = null;
-    const step = (t) => { if (mine !== turn) return; t0 ??= t; const k = Math.min(1, (t - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(step); else ready(); };
-    requestAnimationFrame(step);
-  });
-  const pause = (ms) => move(ms, () => {});
   const spin = (ms, by, curve = soft) => { const from = stage.to.yaw; return move(ms, (k) => { stage.to.yaw = from + by * curve(k); stage.kick(); }); };
   const finger = (n, x, y, down) => { fingers[n].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; fingers[n].classList.toggle('down', down); };
   const lift = () => fingers.forEach((f) => f.classList.remove('down'));
@@ -93,7 +105,7 @@ export function makeIntro({ stage, calm, show, place, done }) {
   ];
 
   function clean() { // breek af wat er nog bezig was
-    turn++; lift(); body.classList.remove('popping');
+    stop(); lift(); body.classList.remove('popping');
     if (stage.rise) { stage.rise = 0; stage.aim(); }
     if (stage.zoom > 1) stage.zoomOut();
   }
@@ -138,7 +150,7 @@ export function makeIntro({ stage, calm, show, place, done }) {
     /** first: bij het openen van de app, als de telefoon nog niet in beeld is. */
     start(first = false) {
       if (on) return;
-      on = true; turn++; root.hidden = false; for (const e of rest) e.inert = true;
+      on = true; stop(); root.hidden = false; for (const e of rest) e.inert = true;
       body.classList.remove('arriving'); body.classList.add('touring'); stage.setFold(false, true);
       if (first) place(1); else glide();
       void root.offsetWidth; root.classList.add('on'); card.focus({ preventScroll: true }); go(0, first);

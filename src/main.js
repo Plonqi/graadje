@@ -11,6 +11,7 @@ import { settingsMenu, toggle } from './settings.js';
 import { phoneScreen } from './onphone.js';
 import { TRACKS, say } from './info.js';
 import { makeIntro, introSeen } from './intro.js';
+import { makeOpening } from './opening.js';
 import { el } from './widget.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,8 @@ const source = native ? nativeSource(native) : demoSource();
 /* ---------- Voorkeuren ---------- */
 const KEY = 'graadje';
 let prefs = { phone: null, color: {}, view: 'inside', range: 24, labels: true, lights: true, ground: 'blauw' }; // phone null = zelf herkennen, labels = de graden op de telefoon
-try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* geen opslag */ }
+let known = false; // had deze gebruiker al keuzes bewaard?
+try { const kept = localStorage.getItem(KEY); known = !!kept; prefs = { ...prefs, ...JSON.parse(kept) }; } catch { /* geen opslag */ }
 let intro = null, own = null; // own = de keuzes van de gebruiker, zolang de intro met de weergave speelt
 const save = () => { if (own) return; try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* geen opslag */ } };
 
@@ -91,13 +93,13 @@ for (const id of stage ? ['picker'] : ['picker', 'settings']) glass($(id), { bez
 
 // Waar een druppel het liefst hangt ten opzichte van zijn onderdeel, in px bij een telefoon van 520 px hoog
 const LEAN = { soc: [4, -10], memory: [-6, 30], modem: [30, 26], camera: [-6, 6], port: [0, 4], speaker: [-10, 0] };
-let built = false, lean = LEAN;
+let built = false, hush = false, lean = LEAN; // hush = de opening houdt de graden nog even weg
 
 function placeDrops() {
   if (!built || !stage?.phone) return;
   const W = box.clientWidth, H = box.clientHeight, m = { ...stage.margin }, zoomed = stage.zoom > 1;
   if (zoomed) { if (low.matches) m.right = W - $('dock').offsetLeft; else m.bottom = H - $('dock').offsetTop + 10; } // blijf van de knoppen af
-  const back = stage.partness > 0.12, front = stage.partness < -0.12 && stage.side > 0, on = prefs.view !== 'outside';
+  const back = stage.partness > 0.12, front = stage.partness < -0.12 && stage.side > 0, on = prefs.view !== 'outside' && !hush;
   const k = stage.scale() / 520, list = [];
   for (const p of PARTS) {
     const D = drops[p.id], show = on && (prefs.labels || p.id === selected) && (p.id === 'display' ? back || front : back);
@@ -128,7 +130,7 @@ function placeDrops() {
     if (calmNow) break;
   }
   for (const { D, at, w, h, x, y } of list) {
-    D.b.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px)`;
+    const spot = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px)`; D.b.style.transform = spot; D.b.style.setProperty('--spot', spot); // --spot: zo groeit hij bij het opkomen op zijn eigen plek
     // Hangt de druppel ernaast, dan wijst een lijntje het onderdeel aan
     const nx = Math.min(x + w / 2, Math.max(x - w / 2, at.x)), ny = Math.min(y + h / 2, Math.max(y - h / 2, at.y));
     const far = Math.hypot(at.x - nx, at.y - ny) > 7;
@@ -336,7 +338,7 @@ const openPicker = panel('picker'), plainSettings = panel('settings');
 $('open-picker').onclick = () => { $('search').value = ''; listPhones(); openPicker(); };
 $('search').oninput = listPhones;
 // De terugknop van Android sluit eerst wat openstaat
-window.graadjeBack = () => { if (intro?.back()) return true; const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
+window.graadjeBack = () => { if (opening.skip() || intro?.back()) return true; const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; } if (sheetOpen()) { openSheet(false); return true; } if (selected) { pick(null); return true; } if (stage?.zoom > 1) { stage.zoomOut(); return true; } return false; };
 
 /* ---------- Bediening ---------- */
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.view; if (v && v !== prefs.view) { prefs.view = v; save(); if (v === 'outside') { pick(null); if (prefs.lights) stage?.setLights(true); } showView(); show(); } };
@@ -457,6 +459,21 @@ if (stage?.glass) {
   $('phone').addEventListener('webglcontextlost', () => on(false)); $('phone').addEventListener('webglcontextrestored', () => { on(true); stage.kick(); });
 }
 
+/* ---------- Openingsanimatie ---------- */
+const opening = makeOpening({
+  stage, calm: calm || !!window.graadjeStil, // graadjeStil: de controles in tools/ beginnen bij de app zelf
+  view: () => prefs.view, hide: (on) => { hush = on; placeDrops(); },
+});
+const AWAY = 5 * 60e3; let left = 0; // zo lang weg, dan is terugkomen weer openen
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { left = Date.now(); return; }
+  const long = left && Date.now() - left > AWAY; left = 0;
+  if (!long || opening.on || intro?.on || sheetOpen() || document.querySelector('dialog[open]') || stage?.lifted > 0) return;
+  if (selected) pick(null);
+  if (stage?.zoom > 1) stage.zoomOut();
+  opening.play();
+});
+
 /* ---------- Meten ---------- */
 let timer = 0, beats = 0;
 function update() {
@@ -478,15 +495,11 @@ new ResizeObserver(() => showHistory()).observe($('chart'));
 
 // Het lettertype staat ook in de tekeningen op de batterij, dus wacht daar heel even op
 const font = Promise.race([Promise.all([document.fonts?.load('500 20px "Geist Variable"'), document.fonts?.load('700 20px "Geist Variable"')]).catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+const fresh = !introSeen(known);
+if (stage) stage.rise = 1; // onder beeld tot de opening hem ophaalt
 font.then(() => {
-  showPhone();
-  // Begin met de echte buitenkant en til daarna het achterglas eraf
-  if (stage && !introSeen()) {
-    built = true; showView(true); run(); intro.start(true);
-  } else if (stage && !calm && prefs.view === 'inside') {
-    showView(true); stage.setView('outside', true); run();
-    setTimeout(() => { built = true; stage.setView(prefs.view); }, 900);
-  } else { built = true; showView(true); run(); }
+  hush = true; showPhone(); built = true; showView(true); run();
+  if (stage && fresh) opening.play({ logoOnly: true, then: () => intro.start(true) }); else opening.play();
 });
 addEventListener('resize', frame);
 wide.addEventListener('change', () => { document.body.classList.remove('sheet-open'); frame(); });

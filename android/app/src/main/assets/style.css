@@ -331,12 +331,33 @@ th { color: var(--soft); }
 .finger::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgb(255 255 255 / .5); border: 2.5px solid #fff; box-shadow: 0 0 0 1px rgb(10 26 56 / .25), 0 5px 14px rgb(var(--shade) / .5); opacity: 0; scale: 1.5; transition: opacity .22s, scale .26s; }
 .finger.down::before { opacity: 1; scale: 1; }
 /* De graden springen een voor een tevoorschijn */
-.popping .drop:not(.off) { animation: pop .55s calc(var(--n) * 85ms) var(--spring) backwards; } .popping #lines g:not(.off) { animation: shine .3s calc(.3s + var(--n) * 85ms) backwards; }
-@keyframes pop { from { opacity: 0; scale: .3; } } @keyframes shine { from { opacity: 0; } }
+.popping .drop:not(.off) { animation: pop .55s calc(var(--n) * var(--beat, 85ms)) var(--spring) backwards; } .popping #lines g:not(.off) { animation: shine .3s calc(.3s + var(--n) * var(--beat, 85ms)) backwards; }
+@keyframes pop { from { opacity: 0; transform: var(--spot) scale(.3); } } @keyframes shine { from { opacity: 0; } }
 /* Na de intro komen de knoppen erbij. Niet de balken zelf: frame() meet waar die staan */
 .arriving #top > * { animation: down .6s cubic-bezier(.2, .9, .25, 1) backwards; } .arriving #dock nav > *, .arriving #extra > * { animation: up .6s cubic-bezier(.2, .9, .25, 1) backwards; }
 @keyframes down { from { translate: 0 -40px; } } @keyframes up { from { translate: 0 50px; } }
 @media (max-height: 700px) { .card-intro { padding: 16px 16px 12px 20px; gap: 8px; } .slide { gap: 3px; } .slide h2 { font-size: 23px; } .slide p { font-size: 16px; line-height: 1.35; } .hello img { width: 52px; height: 52px; } .foot .main { min-height: 44px; } }
+
+/* ---------- Openingsanimatie (zie opening.js) ----------
+   Het logo staat in de pagina zelf en beweegt met css, dus het loopt door terwijl de telefoon nog wordt gebouwd. */
+.opening #top, .opening #dock, .opening #sheet { opacity: 0 !important; visibility: hidden !important; }
+#opening { position: fixed; inset: 0; z-index: 50; display: none; place-content: center; justify-items: center; gap: 18px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.opening #opening { display: grid; }
+#opening .logo { position: relative; width: 132px; height: 132px; }
+#opening img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#opening img:first-child { border-radius: 31px; box-shadow: 0 0 0 1px rgb(255 255 255 / .28), 0 3px 8px rgb(var(--shade) / .35), 0 22px 46px -10px rgb(var(--shade) / .75); animation: tile .7s cubic-bezier(.25, 1.5, .4, 1) backwards; }
+#opening img:last-child { animation: glass .62s .16s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+#opening b { font-size: 42px; line-height: 1.15; font-weight: 650; letter-spacing: -0.035em; color: #fff; text-shadow: 0 1px 2px rgb(var(--shade) / .55), 0 4px 18px rgb(var(--shade) / .6); }
+#opening i { --n: 0; display: inline-block; font-style: normal; animation: letter .5s calc(.26s + var(--n) * 35ms) cubic-bezier(.2, .9, .25, 1) backwards; }
+#opening i:nth-child(2) { --n: 1; } #opening i:nth-child(3) { --n: 2; } #opening i:nth-child(4) { --n: 3; } #opening i:nth-child(5) { --n: 4; } #opening i:nth-child(6) { --n: 5; } #opening i:nth-child(7) { --n: 6; }
+@keyframes tile { from { opacity: 0; transform: scale(.3) rotate(-24deg); } }
+@keyframes glass { from { opacity: 0; transform: translateY(-46px) scale(1.5); } }
+@keyframes letter { from { opacity: 0; transform: translateY(26px); } }
+#opening .logo, #opening b { transition: opacity .34s, transform .5s cubic-bezier(.5, 0, .8, .4); }
+#opening.away .logo { opacity: 0; transform: translateY(-70px) scale(1.25); } #opening.away b { opacity: 0; transform: translateY(-34px); }
+.quick { --beat: 48ms; }
+.arriving #sheet { animation: shine .5s backwards; }
+@media (prefers-reduced-motion: reduce) { .opening #opening { display: none; } }
 
 /* ---------- Breed scherm: gegevens blijven openstaan ---------- */
 @media (min-width: 900px) and (min-height: 521px) {

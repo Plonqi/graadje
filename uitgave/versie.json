@@ -1,8 +1,8 @@
 {
-  "versie": "2.12",
-  "code": 29,
+  "versie": "2.13",
+  "code": 30,
   "nieuw": [
-    "Een intro met animaties: je eigen telefoon draait de mat op, gaat open, kleurt op en doet voor hoe je draait en inzoomt",
-    "Je ziet hem één keer vanzelf. Opnieuw afspelen kan bij Instellingen, onder Intro"
+    "Een openingsanimatie: het logo valt op zijn plek, je telefoon draait de mat op, gaat open en de temperaturen springen tevoorschijn. Tikken slaat hem over",
+    "De uitleg in vier stappen komt alleen nog bij nieuwe gebruikers. Afspelen kan bij Instellingen, onder Intro"
   ]
 }

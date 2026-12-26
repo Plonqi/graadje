@@ -12,7 +12,8 @@ Zie hoe warm de onderdelen van je telefoon zijn, op een draaibaar 3D-model van j
 
 De temperaturen op deze beelden zijn voorbeelden.
 
-- **Intro**: de eerste keer laat je eigen telefoon in vier stappen zien wat de app kan. Opnieuw afspelen kan bij Instellingen.
+- **Openingsanimatie**: bij het openen valt het logo op zijn plek, draait je telefoon de mat op en gaat hij open. Tikken slaat hem over.
+- **Uitleg**: de eerste keer laat je eigen telefoon in vier stappen zien wat de app kan. Opnieuw afspelen kan bij Instellingen.
 - **Binnenin**: het achterglas (bij sommige iPhones het scherm) gaat eraf en je ziet batterij, processor, geheugen, modem, camera's, laadpoort en luidspreker. De temperatuur staat op het onderdeel zelf.
 - **Warmte**: hoe de warmte zich over de telefoon verdeelt, voor en achter.
 - **Buitenkant**: je toestel in de kleur die je zelf hebt. De iPhone Duo en de Galaxy Z-toestellen klap je open met de knop **Openklappen**.
@@ -182,7 +183,8 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/settings.js` | het instellingenmenu |
 | `src/onphone.js` | legt de instellingen op het scherm van de telefoon in beeld |
 | `src/info.js`, `src/widget.js` | wat er op een widget kan staan, en het kiezen daarvan |
-| `src/intro.js` | de intro: vier stappen met bewegingen, de eerste keer vanzelf en daarna vanuit Instellingen |
+| `src/opening.js` | de openingsanimatie, elke keer dat je de app opent |
+| `src/intro.js` | de uitleg voor nieuwe mensen: vier stappen met bewegingen, daarna vanuit Instellingen |
 | `src/main.js` | de interface |
 | `android/.../Sensors.java` | leest de sensoren |
 | `android/.../Heat.java`, `Info.java` | dezelfde berekening als `heat.js` en `info.js`, voor als de app dicht is |
