@@ -211,4 +211,4 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 
 ## Licentie
 
-De code valt onder de licentie in [`LICENSE`](LICENSE). Het lettertype Geist heeft een eigen licentie, zie [`web/fonts/LICENSE.txt`](web/fonts/LICENSE.txt). Merknamen en logo's zijn van hun eigenaren; Graadje is niet verbonden aan deze fabrikanten.
+Graadje is van de maker en is niet open source. Je mag de app gebruiken, maar niet kopiëren, aanpassen of verspreiden zonder toestemming. Zie [`LICENSE`](LICENSE). Het lettertype Geist heeft een eigen licentie, zie [`web/fonts/LICENSE.txt`](web/fonts/LICENSE.txt). Merknamen en logo's zijn van hun eigenaren; Graadje is niet verbonden aan deze fabrikanten.
