@@ -13,7 +13,7 @@ const at = (x, y, r = 7) => ({ x, y, r, up: 2, ring: 'deck' });
 const key = (H, side, a, b, o = {}) => ({ side, y: (a + b) / 2 / H, len: b - a, w: 2.5, ...o });
 
 export function otherPhones({ base, c, p }) {
-  const oneplus = { ...base, brand: 'OnePlus', logo: { icon: 'oneplus', w: 11.8, y: 0.524, x: 0.512 } };
+  const oneplus = { ...base, brand: 'OnePlus', finish: 'satin', logo: { icon: 'oneplus', w: 11.8, y: 0.524, x: 0.512 } };
   // De nieuwere OnePlussen en de Find X'en: vlakke rand, dus dezelfde bouw; alleen de maten verschillen
   const flat = (W, H, r, o = {}) => ({
     r, edge: 0.7, edgeB: 0.9, view: { x0: 1.55, y0: 1.6, x1: W - 1.55, y1: H - 1.6, r: r - 1.5 }, hole: { kind: 'punch', r: 1.9, y: 6 },
@@ -40,20 +40,20 @@ export function otherPhones({ base, c, p }) {
   return [
     p('oneplus-15', 'OnePlus 15', plus(76.67, 161.42, 39.7, 80, 14), {
       codes: ['CPH2747', 'CPH2745', 'CPH2749', 'PLK110'], size: [76.67, 161.42, 8.1], ...flat(76.67, 161.42, 11.4), deck: 'op15', inside: 'oneplus15',
-      lenses: [at(18.8, 17.6), at(37.8, 16.8), at(18.8, 37.3)], buttons: keys(161.42, [[29, 49], [56, 66]], [[29, 38]]),
+      lenses: [at(17.7, 17), at(37.1, 16), at(17.7, 37)], buttons: keys(161.42, [[29, 49], [56, 66]], [[29, 38]]),
       colors: [
-        c('Infinite Black', '#1e1f23', '#2b2c31', { glow: '2e2f33 222327 1d1e22 191a1d', mark: '#0c0d10', isle: '#202125', ring: '#3a3b41', wall: 'op15black' }),
-        c('Ultra Violet', '#dfd9e8', '#c4bdd3', { glow: 'e8e3ef e2dcea dbd4e5 d0c9de', mark: '#9b93ac', isle: '#d8d1e3', ring: '#c3bdd0', wall: 'op15violet' }),
-        c('Sand Storm', '#d9d4d0', '#c6c0ba', { glow: 'e2ded9 dbd6d2 d6d1cd cbc6c2', mark: '#8f8981', isle: '#d4cfca', ring: '#bfb8b1', wall: 'op15sand' }),
+        c('Infinite Black', '#1e1f23', '#2b2c31', { glow: '2e2f33 222327 1d1e22 191a1d', art: 'frostDark', mark: '#0c0d10', isle: '#202125', ring: '#3a3b41', wall: 'op15black' }),
+        c('Ultra Violet', '#dfd9e8', '#c4bdd3', { glow: 'eae5f2 dfd9ea d1cbde c1bbd0', art: 'frost', mark: '#9b93ac', isle: '#e3dcee', ring: '#c3bdd0', wall: 'op15violet' }),
+        c('Sand Storm', '#d9d4d0', '#c6c0ba', { glow: 'e2ded9 dbd6d2 d6d1cd cbc6c2', art: 'frost', mark: '#2a2826', isle: '#ddd8d3', ring: '#bfb8b1', wall: 'op15sand' }),
       ],
     }),
     p('oneplus-15r', 'OnePlus 15R', plus(77, 163.4, 39.5, 80.4, 14), {
       codes: ['CPH2769', 'CPH2767'], size: [77, 163.4, 8.3], ...flat(77, 163.4, 11.8), deck: 'op15r', inside: 'oneplus15r',
       lenses: [at(16.25, 15.9), at(16.25, 36.4)], buttons: keys(163.4, [[29, 49], [56, 66]], [[29, 38]]),
       colors: [
-        c('Charcoal Black', '#3f4042', '#2e2f32', { glow: '4a4b4d 404143 3c3d3f 37383a', mark: '#141517', isle: '#3a3b3e', wall: 'op15black' }),
-        c('Mint Breeze', '#e2ecd4', '#c4d0b6', { glow: 'eef6e2 e6f0d9 dfe9d0 d6e2c8', mark: '#a9b69c', isle: '#c3d0b6', wall: 'op15green' }),
-        c('Electric Violet', '#bdb8d6', '#a39dc2', { glow: 'd6d2ea c2bdda b4aecf aca7c8', mark: '#f4f2fb', isle: '#aaa4c8', wall: 'op15violet' }),
+        c('Charcoal Black', '#3f4042', '#2e2f32', { glow: '4a4b4d 404143 3c3d3f 37383a', art: 'frostDark', mark: '#141517', isle: '#3a3b3e', wall: 'op15black' }),
+        c('Mint Breeze', '#e2ecd4', '#c4d0b6', { glow: 'f3fbe6 eaf4dc dfe9d1 d2ddc5', art: 'frost', mark: '#a9b69c', isle: '#dfeacf', wall: 'op15green' }),
+        c('Electric Violet', '#bdb8d6', '#a39dc2', { glow: 'd6d2ea c2bdda b4aecf aca7c8', art: 'thread', mark: '#f4f2fb', isle: '#c6c0de', wall: 'op15violet' }),
       ],
     }),
     p('oneplus-13', 'OnePlus 13', oneplus, {
@@ -63,17 +63,17 @@ export function otherPhones({ base, c, p }) {
       antennas: { left: [26, 69.2], right: [25.5, 118], top: [13.1, 63.1], bottom: [30, 46.6], half: 0.45 },
       ports: { bottom: [['sim', 52.7, 68.1], ['hole', 49.9], ['usb', 38.25], ['hole', 26.8], ['slot', 16, 21.9], ['slot', 9.4, 15.2]], top: [46.3, 53.2, 60.3], topSlot: [23.1, 27.1] },
       colors: [
-        c('Midnight Ocean', '#27467f', '#c9ccd1', { glow: '4666a6 2f4e92 203c74 14305f', art: 'leather', mark: '#8094bd', disc: '#dcdddf', wall: 'op13blue' }),
+        c('Midnight Ocean', '#27467f', '#c9ccd1', { glow: '4b6088 34486f 263857 182742', art: 'hide', hmark: '#8292b2', mark: '#8094bd', disc: '#dcdddf', wall: 'op13blue' }),
         c('Black Eclipse', '#29292b', '#4a4b4f', { glow: '4b4b4d 373739 28282a 1b1b1d', art: 'wood', mark: '#121214', disc: '#2f3034', darkDisc: true, wall: 'op13ash' }),
-        c('Arctic Dawn', '#eeeff0', '#d3d5d8', { glow: 'fafafa f3f3f4 ebecee e2e3e6', art: 'pebble', mark: '#b2b5ba', disc: '#dfe0e2', wall: 'op13dune' }),
+        c('Arctic Dawn', '#eeeff0', '#d3d5d8', { glow: 'fafafa f3f3f4 ebecee e2e3e6', art: 'hideWhite', mark: '#b2b5ba', disc: '#dfe0e2', wall: 'op13dune' }),
       ],
     }),
     p('oneplus-13r', 'OnePlus 13R', plus(75.8, 161.7, 38.5, 81, 11.6), {
       codes: ['CPH2645', 'CPH2691', 'CPH2647'], size: [75.8, 161.7, 8], ...flat(75.8, 161.7, 9.8), deck: 'op13r', inside: 'oneplus13r',
       lenses: [at(21, 22.9), at(38.1, 22.9), at(21, 40)], buttons: keys(161.7, [[31, 50], [61.5, 72]], [[31.5, 39, { kind: 'slider' }]]),
       colors: [
-        c('Astral Trail', '#bfbab7', '#cbc7c3', { glow: 'dedad6 c3bebb b4afac a5a09d', art: 'silk', mark: '#77726e', disc: '#dddbd8', wall: 'op13dune' }),
-        c('Nebula Noir', '#3b3c40', '#47484d', { glow: '515257 414246 3a3b3f 333438', art: 'silk', mark: '#141518', disc: '#404147', darkDisc: true, wall: 'op13blue' }),
+        c('Astral Trail', '#bfbab7', '#cbc7c3', { glow: 'e4dcd9 cbc5c2 b3adaa 9e9996', art: 'spin', mark: '#77726e', disc: '#dddbd8', wall: 'op13dune' }),
+        c('Nebula Noir', '#3b3c40', '#47484d', { glow: '515257 414246 3a3b3f 333438', art: 'frostDark', mark: '#141518', disc: '#404147', darkDisc: true, wall: 'op13blue' }),
       ],
     }),
     p('oneplus-12', 'OnePlus 12', oneplus, {
@@ -83,27 +83,27 @@ export function otherPhones({ base, c, p }) {
       antennas: { left: [71.4], right: [25.5], top: [12.2, 63.6], bottom: [30, 45.8], half: 0.45 },
       ports: { bottom: [['sim', 52.1, 67.7], ['hole', 49.2], ['usb', 37.8], ['slot', 16.4, 22.6], ['slot', 9.2, 15.3]], top: [53.5, 60.8], topSlot: [23.9, 27.6] },
       colors: [
-        c('Flowy Emerald', '#5f9187', '#8fb5ac', { glow: '7db3a8 69a094 528577 3f6b60', art: 'marble', wrapTone: '#5d9085', mark: '#1d3331', disc: '#a5c6be', wall: 'op12dark' }),
-        c('Silky Black', '#2a2b2f', '#5a5b60', { glow: '46474c 34353a 26272b 1a1b1e', art: 'silk', wrapTone: '#2b2c30', mark: '#0c0c0e', disc: '#6d6e74', wall: 'op12dark' }),
-        c('Glacial White', '#f0f1f3', '#cfd1d5', { glow: 'fbfbfc f4f5f7 eaebee dfe1e4', wrapTone: '#eceef0', mark: '#4c4f55', disc: '#d6d7da', lite: true, wall: 'op12light' }),
+        c('Flowy Emerald', '#5f9187', '#8fb5ac', { glow: '7db3a8 69a094 528577 3f6b60', art: 'marble', wrapTone: '#54857b', mark: '#1d3331', disc: '#a5c6be', wall: 'op12dark' }),
+        c('Silky Black', '#2a2b2f', '#5a5b60', { glow: '46474c 34353a 26272b 1a1b1e', art: 'frostDark', wrapTone: '#2b2c30', mark: '#0c0c0e', disc: '#6d6e74', wall: 'op12dark' }),
+        c('Glacial White', '#f0f1f3', '#cfd1d5', { glow: 'fbfbfc f4f5f7 eaebee dfe1e4', wrapTone: '#eceef0', art: 'frost', mark: '#4c4f55', disc: '#d6d7da', lite: true, wall: 'op12light' }),
       ],
     }),
     p('oneplus-nord-5', 'OnePlus Nord 5', plus(77, 163.4, 38.5, 81.5, 13), {
       codes: ['CPH2709', 'CPH2707'], size: [77, 163.4, 8.1], ...flat(77, 163.4, 11.2), deck: 'nord5', inside: 'oneplusnord5',
       lenses: [at(15.7, 15), at(15.7, 30.1)], buttons: keys(163.4, [[28.5, 48], [55, 64.5]], [[28.5, 37.5]]),
       colors: [
-        c('Phantom Grey', '#4f4e59', '#45444d', { glow: '64636f 55545f 4b4a55 43424c', mark: '#2b2a33', isle: '#4a4954', wall: 'nordgrey' }),
-        c('Dry Ice', '#d4dde9', '#b9c3d1', { glow: 'e0e7f2 d6dfeb d0dae8 c6d2e1', mark: '#aab6c6', isle: '#cbd5e3', wall: 'nordblue' }),
-        c('Marble Sands', '#efedea', '#d8d4cd', { glow: 'f7f6f4 f2f0ed efedea e8e5e0', art: 'silk', mark: '#c3beb5', isle: '#e2ded7', wall: 'nordsand' }),
+        c('Phantom Grey', '#4f4e59', '#45444d', { glow: '64636f 55545f 4b4a55 43424c', art: 'frostDark', mark: '#2b2a33', isle: '#4a4954', wall: 'nordgrey' }),
+        c('Dry Ice', '#d4dde9', '#b9c3d1', { glow: 'e0e7f2 d6dfeb d0dae8 c6d2e1', art: 'frost', mark: '#aab6c6', isle: '#dce5f1', wall: 'nordblue' }),
+        c('Marble Sands', '#efedea', '#d8d4cd', { glow: 'f7f6f4 f2f0ed efedea e8e5e0', art: 'sands', mark: '#cfcac2', isle: '#ebe8e3', wall: 'nordsand' }),
       ],
     }),
     p('oneplus-nord-ce5', 'OnePlus Nord CE5', plus(76, 163.58, 39.5, 81, 13), {
       codes: ['CPH2719', 'CPH2717'], size: [76, 163.58, 8.17], ...flat(76, 163.58, 9.8, { view: { x0: 2.3, y0: 2.2, x1: 73.7, y1: 159.9, r: 8 } }), deck: 'nordce5', inside: 'oneplusnordce5',
       lenses: [at(16.3, 16.1), at(16.3, 36.9)], buttons: keys(163.58, [[37.5, 57], [64, 73.5]], []),
       colors: [
-        c('Black Infinity', '#353536', '#2c2c2e', { glow: '4c4c4e 3c3c3e 333335 2a2a2c', mark: '#161617', isle: '#363638', wall: 'nordgrey' }),
-        c('Marble Mist', '#ecedee', '#d3d5d9', { glow: 'f3f4f5 eeeff0 eaecee e2e5e8', art: 'silk', mark: '#bfc2c7', isle: '#e0e2e5', wall: 'nordsand' }),
-        c('Nexus Blue', '#7d94b4', '#6d84a4', { glow: '98adca 859cbc 7890b0 6c84a4', mark: '#4f6584', isle: '#728aab', wall: 'nordblue' }),
+        c('Black Infinity', '#353536', '#2c2c2e', { glow: '4c4c4e 3c3c3e 333335 2a2a2c', art: 'frostDark', mark: '#161617', isle: '#48484b', flash: '#8a8a8d', wall: 'nordgrey' }),
+        c('Marble Mist', '#ecedee', '#d3d5d9', { glow: 'eceef0 e8eaec e4e7ea dcdfe3', art: 'mist', mark: '#ffffff', isle: '#e6e8ea', wall: 'nordsand' }),
+        c('Nexus Blue', '#7d94b4', '#6d84a4', { glow: '98adca 859cbc 7890b0 6c84a4', art: 'frost', mark: '#4f6584', isle: '#8299ba', wall: 'nordblue' }),
       ],
     }),
     p('find-x10-pro-max', 'Find X10 Pro Max', find(76.57, 161.32, 38.2, 130.7, [at(17.3, 17.1), at(38.6, 19), at(17.5, 39.4)]), {

@@ -3,6 +3,7 @@
  * Getekend in mm, van achteren gezien; `k` is het aantal beeldpunten per mm.
  */
 import { NOTHING_ART } from './backs-nothing.js';
+import { ONEPLUS_ART } from './backs-oneplus.js';
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const TAU = Math.PI * 2, FONT = '"Geist Variable", sans-serif';
@@ -17,7 +18,7 @@ function dotText(g, text, h) {
 
 /** Marmer van de groene OnePlus 12: donkere vegen, schuin omhoog. */
 export function marble(g, W, H, seed = 11) {
-  const rnd = random(seed * 7919), q = g.createLinearGradient(0, 0, W * 0.3, H); ['7db3a8', '69a094', '528577', '3f6b60'].forEach((c, i) => q.addColorStop(i / 3, `#${c}`)); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  const rnd = random(seed * 7919), q = g.createLinearGradient(0, 0, W * 0.3, H); ['80b0a6', '64978c', '4a7b71', '315b54'].forEach((c, i) => q.addColorStop(i / 3, `#${c}`)); g.fillStyle = q; g.fillRect(0, 0, W, H);
   const veil = (x, y, len, w, a, col) => { g.save(); g.translate(x, y); g.rotate(-0.98 + (rnd() - 0.5) * 0.22); g.beginPath(); g.moveTo(-len / 2, 0); const p = [0, 1, 2, 3].map(() => (rnd() - 0.5) * w * 2.4); g.bezierCurveTo(-len / 4, p[0] - w / 2, len / 4, p[1] - w / 2, len / 2, p[2]); g.bezierCurveTo(len / 4, p[1] + w / 2, -len / 4, p[0] + w / 2, -len / 2, 0); g.fillStyle = `rgba(${col},${a})`; g.fill(); g.restore(); };
   g.save(); g.filter = 'blur(9px)'; for (let i = 0; i < H * 0.42; i++) veil(rnd() * W, rnd() * H, 18 + rnd() * 46, 2 + rnd() * 5, 0.04 + rnd() * 0.09, rnd() > 0.24 ? '24,66,58' : '186,226,216'); g.restore();
   g.save(); g.filter = 'blur(2.4px)'; for (let i = 0; i < H * 0.95; i++) veil(rnd() * W, rnd() * H, 5 + rnd() * 26, 0.2 + rnd() * 1.1, 0.07 + rnd() * 0.17, rnd() > 0.12 ? '22,58,52' : '196,232,222'); g.restore();
@@ -145,11 +146,12 @@ function fair5clear(g, W, H) {
 }
 
 export const OTHER_ART = {
+  ...ONEPLUS_ART,
   marble: Object.assign((g, W, H) => marble(g, W, H), { k: 8 }),
   // OnePlus 13: blauw met een nerf als leer, wit met een fijne korrel, zwart met een houtnerf
   leather: Object.assign((g, W, H) => { grain(g, W, H, 11000, 0.62, 'rgba(6,14,38,.24)', 'rgba(150,180,235,.12)'); noise(g, W, H, 26000, 0.13, 'rgba(255,255,255,.035)', 'rgba(0,0,0,.07)'); }, { k: 12 }),
   pebble: Object.assign((g, W, H) => { grain(g, W, H, 4200, 0.9, 'rgba(150,152,160,.11)', 'rgba(255,255,255,.6)'); noise(g, W, H, 30000, 0.14, 'rgba(255,255,255,.4)', 'rgba(120,122,130,.07)'); }, { k: 12 }),
-  wood: Object.assign((g, W, H) => { const rnd = random(31337); g.lineCap = 'round'; for (let i = 0; i < 5200; i++) { const x = rnd() * W * 1.2 - 6, y = rnd() * H, l = 1.5 + rnd() * 9; g.lineWidth = 0.06 + rnd() * 0.16; g.strokeStyle = i % 3 ? `rgba(0,0,0,${0.12 + rnd() * 0.3})` : `rgba(255,255,255,${0.03 + rnd() * 0.1})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - l * 0.05, y + l / 2, x - l * 0.2, y + l); g.stroke(); } }, { k: 12 }),
+  wood: Object.assign((g, W, H) => { const rnd = random(31337); g.lineCap = 'round'; for (let i = 0; i < 15000; i++) { const x = rnd() * W * 1.1 - 3, y = rnd() * H, l = 0.8 + rnd() * 4.5; g.lineWidth = 0.05 + rnd() * 0.12; g.strokeStyle = i % 2 ? `rgba(0,0,0,${0.1 + rnd() * 0.26})` : `rgba(255,255,255,${0.02 + rnd() * 0.075})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - l * 0.03, y + l / 2, x - l * 0.16, y + l); g.stroke(); } }, { k: 12 }),
   silk: Object.assign((g, W, H) => noise(g, W, H, 42000, 0.12, 'rgba(255,255,255,.07)', 'rgba(0,0,0,.12)'), { k: 10 }),
   skin: Object.assign((g, W, H) => { grain(g, W, H, 5200, 0.8, 'rgba(150,100,118,.13)', 'rgba(255,255,255,.32)'); }, { k: 12 }),
   // Xiaomi 15 Liquid Silver: golven in glanzend zilver

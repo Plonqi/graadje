@@ -168,6 +168,7 @@ Voeg in `src/phones.js` een regel toe met maten in millimeters, de plek van de c
 | `src/inside-oneplus13.js`, `-oneplus12`, `-xiaomi15`, `-xiaomi14`, `-nothing1`, `-nothing3a`, `-fairphone6`, `-fairphone5` | het binnenwerk van die toestellen |
 | `src/inside-nothing2.js`, `-nothing2a` (ook de Plus), `-nothing3`, `-nothing3apro`, `-nothing3alite`, `-nothing4a`, `-nothing4apro`, `-nothing4b` | het binnenwerk van de andere Nothing Phones |
 | `src/inside-nothing-kit.js` | tekengereedschap voor de Nothing Phones, boven op dat van Oppo |
+| `src/decks-oneplus.js`, `src/backs-oneplus.js` | de camera's en de matte ruggen van de OnePlussen |
 | `src/decks-nothing.js`, `src/backs-nothing.js`, `src/wall-nothing.js` | hun camera's, ruggen en schermachtergronden |
 | `src/lights.js` | de lichten van de Nothing Phones: strips, lampjes, het ronde schermpje en het patroon |
 | `src/wall-other.js` | de schermachtergronden van OnePlus, Xiaomi, Nothing en Fairphone |

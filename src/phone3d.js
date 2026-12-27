@@ -648,13 +648,13 @@ export function buildPhone(ph, color, shared) {
   const add = (group, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); group.add(m); return m; };
 
   const dark = lum(color.back) < 0.12;
-  const gloss = ph.finish === 'gloss';
+  const gloss = ph.finish === 'gloss', satin = ph.finish === 'satin'; // satin: fluweelmat glas, zonder glimlaag
   /** De kleuren van de iPhones zijn afgelezen onder studiolicht; dit haalt het verschil met het licht in de app eruit. */
   const studio = (x, f = 1.45) => { const q = V(x); return q.setRGB(q.r * f + 0.007, q.g * f + 0.007, q.b * f + 0.007); };
-  const metal = ph.apple && ph.unibody ? { metalness: 0.42, roughness: 0.5 } : ph.plastic ? { metalness: 0.08, roughness: 0.5 } : { metalness: 0.92, roughness: ph.polish ? 0.13 : 0.34 };
+  const metal = ph.apple && ph.unibody ? { metalness: 0.42, roughness: 0.5 } : ph.plastic ? { metalness: 0.08, roughness: 0.5 } : { metalness: satin ? 0.7 : 0.92, roughness: ph.polish ? 0.13 : satin ? 0.5 : 0.34 };
   const M = {
     frame: outside({ color: ph.apple ? studio(color.frame, ph.unibody ? 1.45 : 1.2) : color.frame, ...metal }),
-    back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow, color.art, W, H, ph.deck && { ...color, tones: color.tones && Object.fromEntries(Object.entries(color.tones).map(([k, v]) => [k, Array.isArray(v) ? v.map(untone) : /^#/.test(v) ? untone(v) : v])) }), metalness: 0.05, roughness: gloss ? 0.3 : 0.5, clearcoat: gloss ? 0.8 : 0.2, clearcoatRoughness: gloss ? 0.05 : 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
+    back: ph.apple && ph.unibody ? outside({ color: studio(color.back), map: tex.sheen, ...metal }) : color.glow ? outside({ color: new THREE.Color(1.17, 1.17, 1.17), map: glowTexture(color.glow, color.art, W, H, ph.deck && { ...color, tones: color.tones && Object.fromEntries(Object.entries(color.tones).map(([k, v]) => [k, Array.isArray(v) ? v.map(untone) : /^#/.test(v) ? untone(v) : v])) }), metalness: 0.05, roughness: gloss ? 0.3 : satin ? 0.66 : 0.5, clearcoat: gloss ? 0.8 : satin ? 0 : 0.2, clearcoatRoughness: gloss ? 0.05 : 0.5 }, 1, true) : outside({ color: ph.apple ? studio(color.back) : color.top ?? color.back, map: color.top && !ph.visor ? tex.sheenDeep : tex.sheen, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : ph.unibody ? 0.42 : 0.46, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: gloss ? 0.04 : 0.45 }, 1, true),
     island: outside({ color: ph.wall === 's26' || ph.wall === 'z' ? color.top ?? color.back : color.back, metalness: ph.unibody ? 0.75 : 0.05, roughness: gloss ? 0.24 : 0.42, clearcoat: gloss ? 1 : 0.25, clearcoatRoughness: 0.3 }, 1, true),
     islandGloss: outside({ color: color.back, metalness: 0.05, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 }, 1, true),
     glass: outside({ color: '#07080a', metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }, 0.85, true),
@@ -699,7 +699,7 @@ export function buildPhone(ph, color, shared) {
     ...(F ? [] : rebate.map((q) => q.map(([d, z]) => [d === 1.4 ? 1.9 : d + e, z]))),
     ...(ph.front ? [[[1.9, -T2 + 1.6], [1.9, -T2 + lip]], [[1.9, -T2 + lip], [eF + 0.5, -T2 + lip]], [[eF + 0.5, -T2 + lip], [eF, -T2]]] : []), // gaat van voren open: ook daar een sponning
   ]), M.frame));
-  if (ph.wrap) shell.add(new THREE.Mesh(sweep(pts, profile().slice(-1)), outside({ color: color.wrapTone, metalness: 0.05, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3 }, 1, true))); // het achterglas loopt om de rand heen
+  if (ph.wrap) shell.add(new THREE.Mesh(sweep(pts, profile().slice(-1)), outside({ color: color.wrapTone, metalness: 0.05, roughness: satin ? 0.62 : 0.42, clearcoat: satin ? 0 : 0.4, clearcoatRoughness: 0.3 }, 1, true))); // het achterglas loopt om de rand heen
   let seam; const spine = [];
   if (F) {
     // Vouwtoestel, dicht: kier tussen de twee platen, vlakke randen rond het glas en de rug van het scharnier
